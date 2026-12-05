@@ -8,7 +8,7 @@ on:
   # started when the dispatch API is not available to the token in use.
   push:
     paths:
-      - benchmark-trigger.txt
+      - .github/triggers/benchmark-trigger.txt
   workflow_dispatch:
     inputs:
       steps:

@@ -5,7 +5,7 @@ name: hero
 on:
   push:
     paths:
-      - hero-trigger.txt
+      - .github/triggers/hero-trigger.txt
   workflow_dispatch:
 
 jobs:

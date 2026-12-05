@@ -6,7 +6,7 @@ name: quick-sample
 on:
   push:
     paths:
-      - quick-sample-trigger.txt
+      - .github/triggers/quick-sample-trigger.txt
   workflow_dispatch:
 
 jobs:

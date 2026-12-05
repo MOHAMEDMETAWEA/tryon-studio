@@ -28,6 +28,9 @@
   .gallery figure { margin: 0; background: #fff; border: 1px solid #e3e4e8; border-radius: 12px; padding: 10px; }
   .gallery img { width: 100%; border-radius: 6px; display: block; }
   .gallery figcaption { font-size: 13px; color: #55595f; margin-top: 8px; }
+  .hero { margin: 0 0 8px; background: #fff; border: 1px solid #e3e4e8; border-radius: 12px; padding: 10px; }
+  .hero img { width: 100%; max-width: 420px; border-radius: 8px; display: block; }
+  .hero figcaption { font-size: 13px; color: #55595f; margin-top: 8px; }
   .note { margin-top: 24px; font-size: 14px; color: #55595f; border-left: 3px solid #d6d8dd; padding-left: 12px; }
   code { background: #eceef2; padding: 1px 5px; border-radius: 4px; font-size: 13px; }
 </style>
@@ -37,6 +40,45 @@
   <h1>tryon-studio</h1>
   <p class="lede">A person photo and a garment photo in, an image of that person wearing that garment out. Open weights only, no hosted AI API.</p>
 
+  <h2 class="h2">A real result</h2>
+  <p class="sub">FASHN VTON v1.5, Apache-2.0 open weights, no hosted AI API. This is the quality engine on a CPU runner: the person and the navy tee below are AI-generated test images, and the time under the image is the measured wall time for that render, not an estimate.</p>
+  <figure class="hero">
+    <img src="/gallery/tee.png" alt="a generated person wearing the navy tee">
+    <figcaption>576&times;768 &middot; 8 sampling steps &middot; 752.6 s on 4 vCPU</figcaption>
+  </figure>
+
+  <h2 class="h2">What the quality engine produces</h2>
+  <p class="sub">FASHN VTON v1.5, Apache-2.0 weights, CPU only. Each image below was rendered from the same person and the garment shown, on a 4 vCPU / 16 GB runner, and the time under it is the measured wall time for that image, not an estimate.</p>
+  <div class="gallery">
+    <figure><img src="/gallery/tee.png" alt="navy tee"><figcaption>t-shirt &middot; 576&times;768 &middot; 752.6 s</figcaption></figure>
+    <figure><img src="/gallery/shirt.png" alt="white shirt"><figcaption>formal shirt &middot; 576&times;768 &middot; 744.1 s</figcaption></figure>
+    <figure><img src="/gallery/trousers.png" alt="charcoal trousers"><figcaption>trousers &middot; 576&times;768 &middot; 741.7 s</figcaption></figure>
+    <figure><img src="/gallery/dress.png" alt="black slip dress"><figcaption>dress &middot; 576&times;768 &middot; 737.6 s</figcaption></figure>
+    <figure><img src="/gallery/jacket.png" alt="camel blazer"><figcaption>jacket &middot; 576&times;768 &middot; 746.2 s</figcaption></figure>
+    <figure><img src="/gallery/sweatshirt.png" alt="olive sweatshirt"><figcaption>sweatshirt, worn-garment input &middot; 576&times;768 &middot; 756.2 s</figcaption></figure>
+  </div>
+  <p class="note">
+    Every pair above, with the criteria each passes and fails, is in the
+    repository: <code>docs/evaluation-fashn.md</code>. The render is honest about
+    its limits: 576&times;768 is below product-page resolution, wool texture is
+    lost at that size, and colour drifts on white, black and camel garments.
+  </p>
+
+  <p class="note">
+    This page runs on a free instance: 0.1 CPU, and it sleeps when nobody is using
+    it, so the first request after a quiet spell can take up to a minute to wake.
+    A try-on then takes about fifteen to twenty seconds here - measured on this
+    server, not estimated. The same code takes half a second on a normal core.
+  </p>
+
+  <p class="note">
+    This page runs on a free instance: 0.1 CPU, and it sleeps when nobody is using
+    it, so the first request after a quiet spell can take up to a minute to wake.
+    A try-on then takes about fifteen to twenty seconds here - measured on this
+    server, not estimated. The same code takes half a second on a normal core.
+  </p>
+  <h2 class="h2">Try it here</h2>
+  <p class="sub">This interactive engine is the fast CPU baseline: it warps the garment onto a torso estimate in about fifteen seconds on this free instance, and it is honest about being a composite, not a generated photograph. The renders above are the engine that actually makes a photograph, and they need a GPU and minutes, so they are shown as finished results rather than run live.</p>
   <form id="f">
     <div class="row">
       <div>
@@ -85,38 +127,6 @@
     <div class="meta" id="meta"></div>
   </div>
 
-
-  <h2 class="h2">What the quality engine produces</h2>
-  <p class="sub">FASHN VTON v1.5, Apache-2.0 weights, CPU only. Each image below was rendered from the same person and the garment shown, on a 4 vCPU / 16 GB runner, and the time under it is the measured wall time for that image, not an estimate.</p>
-  <div class="gallery">
-    <figure><img src="/gallery/tee.png" alt="navy tee"><figcaption>t-shirt &middot; 576&times;768 &middot; 752.6 s</figcaption></figure>
-    <figure><img src="/gallery/shirt.png" alt="white shirt"><figcaption>formal shirt &middot; 576&times;768 &middot; 744.1 s</figcaption></figure>
-    <figure><img src="/gallery/trousers.png" alt="charcoal trousers"><figcaption>trousers &middot; 576&times;768 &middot; 741.7 s</figcaption></figure>
-    <figure><img src="/gallery/dress.png" alt="black slip dress"><figcaption>dress &middot; 576&times;768 &middot; 737.6 s</figcaption></figure>
-    <figure><img src="/gallery/jacket.png" alt="camel blazer"><figcaption>jacket &middot; 576&times;768 &middot; 746.2 s</figcaption></figure>
-    <figure><img src="/gallery/sweatshirt.png" alt="olive sweatshirt"><figcaption>sweatshirt, worn-garment input &middot; 576&times;768 &middot; 756.2 s</figcaption></figure>
-  </div>
-  <p class="note">
-    Every pair above, with the criteria each passes and fails, is in the
-    repository: <code>docs/evaluation-fashn.md</code>. The render is honest about
-    its limits: 576&times;768 is below product-page resolution, wool texture is
-    lost at that size, and colour drifts on white, black and camel garments.
-  </p>
-
-  <p class="note">
-    This page runs on a free instance: 0.1 CPU, and it sleeps when nobody is using
-    it, so the first request after a quiet spell can take up to a minute to wake.
-    A try-on then takes about fifteen to twenty seconds here - measured on this
-    server, not estimated. The same code takes half a second on a normal core.
-  </p>
-
-  <p class="note">
-    This demo runs the CPU baseline by default: it warps the garment onto a torso
-    estimate and is honest about being a composite. The quality engine is the same
-    pipeline with FASHN VTON v1.5 behind it, which needs about 7 GB of memory and
-    roughly twelve minutes per image on four CPU cores. Timings shown here are
-    measured on the machine that served the request, not estimates.
-  </p>
 </main>
 <script>
 // Ask the server which engines this machine can actually run, and grey out the
