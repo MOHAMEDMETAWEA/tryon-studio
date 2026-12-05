@@ -2,12 +2,15 @@ name: generate-samples
 
 # Manual, slow, CPU-only. Proves the quality engine really runs on free
 # hardware and records the timing. Trigger from the Actions tab.
+#
+# This job fails loudly on purpose: no `|| true`, and the artifact upload errors
+# when no image was produced. A green run here means an image exists.
 on:
   workflow_dispatch:
     inputs:
       steps:
         description: "Sampling steps (lower is faster)"
-        default: "12"
+        default: "8"
       category:
         description: "tops | bottoms | one-pieces"
         default: "tops"
@@ -22,22 +25,41 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-      - name: Install CPU torch and the engine
+      - name: Install CPU torch
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - name: Install this project and the FASHN engine
         run: |
           pip install -e ".[fashn,dev]"
           pip uninstall -y onnxruntime-gpu || true
           pip install onnxruntime
-      - name: Download weights
+          pip install "fashn-vton @ git+https://github.com/fashn-AI/fashn-vton-1.5.git"
+      - name: Assert the engine is actually importable
+        run: |
+          python - <<'PY'
+          import json, subprocess, sys
+          out = subprocess.run(["tryon-studio", "--list-engines"], capture_output=True, text=True)
+          print(out.stdout, out.stderr)
+          engines = json.loads(out.stdout)
+          if not engines["fashn"]["available"]:
+              sys.exit(f"fashn engine not available: {engines['fashn']['reason']}")
+          print("fashn engine available")
+          PY
+      - name: Download weights once (the only network step)
         run: python scripts/download_weights.py --weights-dir weights
-      - name: Run the quality engine on CPU
+      - name: Run the quality engine on CPU, timed
         run: |
           /usr/bin/time -v tryon-studio \
             --person examples/person_generated.png \
             --garment examples/garment_flatlay_generated.png \
             --category "${{ github.event.inputs.category }}" \
             --engine fashn --steps "${{ github.event.inputs.steps }}" \
-            --consent --out outputs/ || true
+            --consent --out outputs/
+      - name: Show what was produced
+        run: ls -la outputs/ && python -c "from PIL import Image; im=Image.open('outputs/tryon_0.png'); print('output', im.size, im.mode)"
       - uses: actions/upload-artifact@v4
         with:
           name: fashn-cpu-output
           path: outputs/
+          if-no-files-found: error
