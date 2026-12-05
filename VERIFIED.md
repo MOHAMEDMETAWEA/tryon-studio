@@ -23,11 +23,10 @@ been run, whatever the code looks like.
 
 | Item | Why | What it needs |
 | --- | --- | --- |
-| FASHN VTON v1.5 inference, CPU | no machine here has the RAM to load a 2 GB checkpoint (1 vCPU / 2 GB boxes) | the `generate-samples` workflow on a 4 vCPU / 16 GB GitHub runner |
+| FASHN VTON v1.5 inference, CPU | no machine here has the RAM to load a 2 GB checkpoint (1 vCPU / 2 GB boxes). Run dispatched 21:48 Cairo on a 4 vCPU / 16 GB runner, 8 steps; result pending | collect the artifact and paste the measured time here |
 | FASHN VTON v1.5 inference, GPU | no GPU available | ~8 GB VRAM, or a ZeroGPU Space |
 | Real-photo evaluation (before/after with measured similarity) | needs the quality engine first | GPU run, then a fixed evaluation set |
 | Web UI | not built | next milestone |
-| FASHN engine on a real photo set | needs the quality engine first | GPU run, then a fixed evaluation set |
 
 ## Known limits
 
