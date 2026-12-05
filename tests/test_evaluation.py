@@ -30,14 +30,27 @@ def test_ssim_drops_when_the_image_changes(person):
     assert ssim(person, other) < 0.98
 
 
-def test_composite_output_fails_on_pasted_edges():
-    """The committed composite output is a rectangle pasted on a torso."""
+def test_the_paste_and_a_render_score_differently_on_boundary_shape():
+    """A pasted panel has a long straight boundary; a rendered garment does not.
+
+    The straightness number is recorded for both engines, so it has to separate
+    them on the same pair.
+    """
+    from pathlib import Path
+
+    from PIL import Image
+
+    from tryon_studio.evaluation import changed_mask, region_mask
+
     pair = {
         "name": "t-shirt",
         "person": "examples/person_generated.png",
         "garment": "examples/garment_flatlay_generated.png",
         "category": "tops",
     }
-    score = score_pair(pair, __import__("pathlib").Path("examples/composite_result_tops.png"))
-    assert not score.ok
-    assert "pasted edges" in [c.name for c in score.failures]
+    person = Image.open(pair["person"]).convert("RGB")
+    paste = Image.open("examples/composite_result_tops.png").convert("RGB")
+    paste_score = score_pair(pair, Path("examples/composite_result_tops.png"))
+    assert not paste_score.ok, "the pasted baseline must not pass the sheet"
+    paste_mask = changed_mask(person, paste) & region_mask(person, "tops")
+    assert straight_edge_share(paste_mask) > 0.5

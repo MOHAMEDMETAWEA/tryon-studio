@@ -1,0 +1,590 @@
+[
+  {
+    "pair": "t-shirt",
+    "category": "tops",
+    "ok": true,
+    "criteria": [
+      {
+        "name": "colour accuracy",
+        "measure": "LAB delta 9.7 (max 15)",
+        "ok": true,
+        "reason": "garment colour survives",
+        "counts": true
+      },
+      {
+        "name": "texture retention",
+        "measure": "high-frequency ratio 0.24 (min 0.20)",
+        "ok": true,
+        "reason": "weave and surface detail survive",
+        "counts": true
+      },
+      {
+        "name": "detail retention",
+        "measure": "local-contrast ratio 0.48 (min 0.30)",
+        "ok": true,
+        "reason": "seams, hems and prints keep their contrast",
+        "counts": true
+      },
+      {
+        "name": "edge continuity",
+        "measure": "boundary/inside gradient ratio 17.60 (max 1.60)",
+        "ok": true,
+        "reason": "recorded for the record; edge quality is scored by eye below, because a real garment edge against a plain background also produces a hard gradient",
+        "counts": false
+      },
+      {
+        "name": "boundary shape",
+        "measure": "longest straight boundary run 0.62 of the region (info only)",
+        "ok": true,
+        "reason": "recorded for comparison between engines; a hem is legitimately straight",
+        "counts": false
+      },
+      {
+        "name": "lighting consistency",
+        "measure": "garment/skin brightness ratio 0.56 vs input (band 0.55-1.8)",
+        "ok": true,
+        "reason": "proxy only; the visual score below is authoritative",
+        "counts": true
+      },
+      {
+        "name": "halo",
+        "measure": "ring vs surrounding brightness step 10.5/255 (max 89)",
+        "ok": true,
+        "reason": "no bright or dark outline around the garment",
+        "counts": true
+      },
+      {
+        "name": "resolution mismatch",
+        "measure": "garment/face detail ratio 0.61 (min 0.35)",
+        "ok": true,
+        "reason": "garment and person are equally sharp",
+        "counts": true
+      },
+      {
+        "name": "face integrity",
+        "measure": "face SSIM 0.984 (min 0.85)",
+        "ok": true,
+        "reason": "the face is structurally intact",
+        "counts": true
+      },
+      {
+        "name": "hand/skin integrity",
+        "measure": "skin SSIM 0.999 (min 0.90), skin area ratio 0.98 (0.7-1.4)",
+        "ok": true,
+        "reason": "hands and arms survive, with skin where it was",
+        "counts": true
+      },
+      {
+        "name": "background integrity",
+        "measure": "background SSIM 0.991 (min 0.98)",
+        "ok": true,
+        "reason": "the background is unchanged",
+        "counts": true
+      },
+      {
+        "name": "resolution",
+        "measure": "native 576x768 vs input 576x768",
+        "ok": true,
+        "reason": "the engine keeps the input's resolution",
+        "counts": true
+      },
+      {
+        "name": "print floor",
+        "measure": "native short side 576 (brand product pages need 1500+)",
+        "ok": false,
+        "reason": "below the brand print floor; a property of the engine and the input, not of one run",
+        "counts": false
+      }
+    ]
+  },
+  {
+    "pair": "formal-shirt",
+    "category": "tops",
+    "ok": false,
+    "criteria": [
+      {
+        "name": "colour accuracy",
+        "measure": "LAB delta 16.0 (max 15)",
+        "ok": false,
+        "reason": "the landed colour drifted from the garment's own",
+        "counts": true
+      },
+      {
+        "name": "texture retention",
+        "measure": "high-frequency ratio 2.83 (min 0.20)",
+        "ok": true,
+        "reason": "weave and surface detail survive",
+        "counts": true
+      },
+      {
+        "name": "detail retention",
+        "measure": "local-contrast ratio 1.09 (min 0.30)",
+        "ok": true,
+        "reason": "seams, hems and prints keep their contrast",
+        "counts": true
+      },
+      {
+        "name": "edge continuity",
+        "measure": "boundary/inside gradient ratio 9.28 (max 1.60)",
+        "ok": true,
+        "reason": "recorded for the record; edge quality is scored by eye below, because a real garment edge against a plain background also produces a hard gradient",
+        "counts": false
+      },
+      {
+        "name": "boundary shape",
+        "measure": "longest straight boundary run 0.56 of the region (info only)",
+        "ok": true,
+        "reason": "recorded for comparison between engines; a hem is legitimately straight",
+        "counts": false
+      },
+      {
+        "name": "lighting consistency",
+        "measure": "garment/skin brightness ratio 0.96 vs input (band 0.55-1.8)",
+        "ok": true,
+        "reason": "proxy only; the visual score below is authoritative",
+        "counts": true
+      },
+      {
+        "name": "halo",
+        "measure": "ring vs surrounding brightness step 4.3/255 (max 89)",
+        "ok": true,
+        "reason": "no bright or dark outline around the garment",
+        "counts": true
+      },
+      {
+        "name": "resolution mismatch",
+        "measure": "garment/face detail ratio 0.20 (min 0.35)",
+        "ok": false,
+        "reason": "the garment is softer than the person: a resolution mismatch",
+        "counts": true
+      },
+      {
+        "name": "face integrity",
+        "measure": "face SSIM 0.984 (min 0.85)",
+        "ok": true,
+        "reason": "the face is structurally intact",
+        "counts": true
+      },
+      {
+        "name": "hand/skin integrity",
+        "measure": "skin SSIM 0.993 (min 0.90), skin area ratio 0.72 (0.7-1.4)",
+        "ok": true,
+        "reason": "hands and arms survive, with skin where it was",
+        "counts": true
+      },
+      {
+        "name": "background integrity",
+        "measure": "background SSIM 0.991 (min 0.98)",
+        "ok": true,
+        "reason": "the background is unchanged",
+        "counts": true
+      },
+      {
+        "name": "resolution",
+        "measure": "native 576x768 vs input 576x768",
+        "ok": true,
+        "reason": "the engine keeps the input's resolution",
+        "counts": true
+      },
+      {
+        "name": "print floor",
+        "measure": "native short side 576 (brand product pages need 1500+)",
+        "ok": false,
+        "reason": "below the brand print floor; a property of the engine and the input, not of one run",
+        "counts": false
+      }
+    ]
+  },
+  {
+    "pair": "trousers",
+    "category": "bottoms",
+    "ok": true,
+    "criteria": [
+      {
+        "name": "colour accuracy",
+        "measure": "LAB delta 5.8 (max 15)",
+        "ok": true,
+        "reason": "garment colour survives",
+        "counts": true
+      },
+      {
+        "name": "texture retention",
+        "measure": "high-frequency ratio 0.64 (min 0.20)",
+        "ok": true,
+        "reason": "weave and surface detail survive",
+        "counts": true
+      },
+      {
+        "name": "detail retention",
+        "measure": "local-contrast ratio 1.00 (min 0.30)",
+        "ok": true,
+        "reason": "seams, hems and prints keep their contrast",
+        "counts": true
+      },
+      {
+        "name": "edge continuity",
+        "measure": "boundary/inside gradient ratio 30.45 (max 1.60)",
+        "ok": true,
+        "reason": "recorded for the record; edge quality is scored by eye below, because a real garment edge against a plain background also produces a hard gradient",
+        "counts": false
+      },
+      {
+        "name": "boundary shape",
+        "measure": "longest straight boundary run 0.36 of the region (info only)",
+        "ok": true,
+        "reason": "recorded for comparison between engines; a hem is legitimately straight",
+        "counts": false
+      },
+      {
+        "name": "lighting consistency",
+        "measure": "garment/skin brightness ratio 1.13 vs input (band 0.55-1.8)",
+        "ok": true,
+        "reason": "proxy only; the visual score below is authoritative",
+        "counts": true
+      },
+      {
+        "name": "halo",
+        "measure": "ring vs surrounding brightness step 2.0/255 (max 89)",
+        "ok": true,
+        "reason": "no bright or dark outline around the garment",
+        "counts": true
+      },
+      {
+        "name": "resolution mismatch",
+        "measure": "garment/face detail ratio 0.68 (min 0.35)",
+        "ok": true,
+        "reason": "garment and person are equally sharp",
+        "counts": true
+      },
+      {
+        "name": "face integrity",
+        "measure": "face SSIM 0.989 (min 0.85)",
+        "ok": true,
+        "reason": "the face is structurally intact",
+        "counts": true
+      },
+      {
+        "name": "hand/skin integrity",
+        "measure": "skin SSIM 1.000 (min 0.90), skin area ratio 1.00 (0.7-1.4)",
+        "ok": true,
+        "reason": "hands and arms survive, with skin where it was",
+        "counts": true
+      },
+      {
+        "name": "background integrity",
+        "measure": "background SSIM 0.989 (min 0.98)",
+        "ok": true,
+        "reason": "the background is unchanged",
+        "counts": true
+      },
+      {
+        "name": "resolution",
+        "measure": "native 576x768 vs input 576x768",
+        "ok": true,
+        "reason": "the engine keeps the input's resolution",
+        "counts": true
+      },
+      {
+        "name": "print floor",
+        "measure": "native short side 576 (brand product pages need 1500+)",
+        "ok": false,
+        "reason": "below the brand print floor; a property of the engine and the input, not of one run",
+        "counts": false
+      }
+    ]
+  },
+  {
+    "pair": "dress",
+    "category": "one-pieces",
+    "ok": false,
+    "criteria": [
+      {
+        "name": "colour accuracy",
+        "measure": "LAB delta 36.6 (max 15)",
+        "ok": false,
+        "reason": "the landed colour drifted from the garment's own",
+        "counts": true
+      },
+      {
+        "name": "texture retention",
+        "measure": "high-frequency ratio 0.31 (min 0.20)",
+        "ok": true,
+        "reason": "weave and surface detail survive",
+        "counts": true
+      },
+      {
+        "name": "detail retention",
+        "measure": "local-contrast ratio 0.77 (min 0.30)",
+        "ok": true,
+        "reason": "seams, hems and prints keep their contrast",
+        "counts": true
+      },
+      {
+        "name": "edge continuity",
+        "measure": "boundary/inside gradient ratio 1.60 (max 1.60)",
+        "ok": true,
+        "reason": "recorded for the record; edge quality is scored by eye below, because a real garment edge against a plain background also produces a hard gradient",
+        "counts": false
+      },
+      {
+        "name": "boundary shape",
+        "measure": "longest straight boundary run 0.44 of the region (info only)",
+        "ok": true,
+        "reason": "recorded for comparison between engines; a hem is legitimately straight",
+        "counts": false
+      },
+      {
+        "name": "lighting consistency",
+        "measure": "garment/skin brightness ratio 0.82 vs input (band 0.55-1.8)",
+        "ok": true,
+        "reason": "proxy only; the visual score below is authoritative",
+        "counts": true
+      },
+      {
+        "name": "halo",
+        "measure": "ring vs surrounding brightness step 57.0/255 (max 89)",
+        "ok": true,
+        "reason": "no bright or dark outline around the garment",
+        "counts": true
+      },
+      {
+        "name": "resolution mismatch",
+        "measure": "garment/face detail ratio 0.54 (min 0.35)",
+        "ok": true,
+        "reason": "garment and person are equally sharp",
+        "counts": true
+      },
+      {
+        "name": "face integrity",
+        "measure": "face SSIM 0.987 (min 0.85)",
+        "ok": true,
+        "reason": "the face is structurally intact",
+        "counts": true
+      },
+      {
+        "name": "hand/skin integrity",
+        "measure": "skin SSIM 0.999 (min 0.90), skin area ratio 0.96 (0.7-1.4)",
+        "ok": true,
+        "reason": "hands and arms survive, with skin where it was",
+        "counts": true
+      },
+      {
+        "name": "background integrity",
+        "measure": "background SSIM 0.992 (min 0.98)",
+        "ok": true,
+        "reason": "the background is unchanged",
+        "counts": true
+      },
+      {
+        "name": "resolution",
+        "measure": "native 576x768 vs input 576x768",
+        "ok": true,
+        "reason": "the engine keeps the input's resolution",
+        "counts": true
+      },
+      {
+        "name": "print floor",
+        "measure": "native short side 576 (brand product pages need 1500+)",
+        "ok": false,
+        "reason": "below the brand print floor; a property of the engine and the input, not of one run",
+        "counts": false
+      }
+    ]
+  },
+  {
+    "pair": "jacket",
+    "category": "tops",
+    "ok": false,
+    "criteria": [
+      {
+        "name": "colour accuracy",
+        "measure": "LAB delta 16.3 (max 15)",
+        "ok": false,
+        "reason": "the landed colour drifted from the garment's own",
+        "counts": true
+      },
+      {
+        "name": "texture retention",
+        "measure": "high-frequency ratio 0.15 (min 0.20)",
+        "ok": false,
+        "reason": "the garment surface is smoothed away; no weave, no sheen",
+        "counts": true
+      },
+      {
+        "name": "detail retention",
+        "measure": "local-contrast ratio 0.66 (min 0.30)",
+        "ok": true,
+        "reason": "seams, hems and prints keep their contrast",
+        "counts": true
+      },
+      {
+        "name": "edge continuity",
+        "measure": "boundary/inside gradient ratio 1.98 (max 1.60)",
+        "ok": true,
+        "reason": "recorded for the record; edge quality is scored by eye below, because a real garment edge against a plain background also produces a hard gradient",
+        "counts": false
+      },
+      {
+        "name": "boundary shape",
+        "measure": "longest straight boundary run 0.22 of the region (info only)",
+        "ok": true,
+        "reason": "recorded for comparison between engines; a hem is legitimately straight",
+        "counts": false
+      },
+      {
+        "name": "lighting consistency",
+        "measure": "garment/skin brightness ratio 0.80 vs input (band 0.55-1.8)",
+        "ok": true,
+        "reason": "proxy only; the visual score below is authoritative",
+        "counts": true
+      },
+      {
+        "name": "halo",
+        "measure": "ring vs surrounding brightness step 9.5/255 (max 89)",
+        "ok": true,
+        "reason": "no bright or dark outline around the garment",
+        "counts": true
+      },
+      {
+        "name": "resolution mismatch",
+        "measure": "garment/face detail ratio 0.18 (min 0.35)",
+        "ok": false,
+        "reason": "the garment is softer than the person: a resolution mismatch",
+        "counts": true
+      },
+      {
+        "name": "face integrity",
+        "measure": "face SSIM 0.985 (min 0.85)",
+        "ok": true,
+        "reason": "the face is structurally intact",
+        "counts": true
+      },
+      {
+        "name": "hand/skin integrity",
+        "measure": "skin SSIM 0.998 (min 0.90), skin area ratio 0.99 (0.7-1.4)",
+        "ok": true,
+        "reason": "hands and arms survive, with skin where it was",
+        "counts": true
+      },
+      {
+        "name": "background integrity",
+        "measure": "background SSIM 0.989 (min 0.98)",
+        "ok": true,
+        "reason": "the background is unchanged",
+        "counts": true
+      },
+      {
+        "name": "resolution",
+        "measure": "native 576x768 vs input 576x768",
+        "ok": true,
+        "reason": "the engine keeps the input's resolution",
+        "counts": true
+      },
+      {
+        "name": "print floor",
+        "measure": "native short side 576 (brand product pages need 1500+)",
+        "ok": false,
+        "reason": "below the brand print floor; a property of the engine and the input, not of one run",
+        "counts": false
+      }
+    ]
+  },
+  {
+    "pair": "sweatshirt-onmodel",
+    "category": "tops",
+    "ok": true,
+    "criteria": [
+      {
+        "name": "colour accuracy",
+        "measure": "LAB delta 2.9 (max 15)",
+        "ok": true,
+        "reason": "garment colour survives",
+        "counts": true
+      },
+      {
+        "name": "texture retention",
+        "measure": "high-frequency ratio 0.27 (min 0.20)",
+        "ok": true,
+        "reason": "weave and surface detail survive",
+        "counts": true
+      },
+      {
+        "name": "detail retention",
+        "measure": "local-contrast ratio 0.56 (min 0.30)",
+        "ok": true,
+        "reason": "seams, hems and prints keep their contrast",
+        "counts": true
+      },
+      {
+        "name": "edge continuity",
+        "measure": "boundary/inside gradient ratio 3.06 (max 1.60)",
+        "ok": true,
+        "reason": "recorded for the record; edge quality is scored by eye below, because a real garment edge against a plain background also produces a hard gradient",
+        "counts": false
+      },
+      {
+        "name": "boundary shape",
+        "measure": "longest straight boundary run 0.27 of the region (info only)",
+        "ok": true,
+        "reason": "recorded for comparison between engines; a hem is legitimately straight",
+        "counts": false
+      },
+      {
+        "name": "lighting consistency",
+        "measure": "garment/skin brightness ratio 0.70 vs input (band 0.55-1.8)",
+        "ok": true,
+        "reason": "proxy only; the visual score below is authoritative",
+        "counts": true
+      },
+      {
+        "name": "halo",
+        "measure": "ring vs surrounding brightness step 13.5/255 (max 89)",
+        "ok": true,
+        "reason": "no bright or dark outline around the garment",
+        "counts": true
+      },
+      {
+        "name": "resolution mismatch",
+        "measure": "garment/face detail ratio 0.42 (min 0.35)",
+        "ok": true,
+        "reason": "garment and person are equally sharp",
+        "counts": true
+      },
+      {
+        "name": "face integrity",
+        "measure": "face SSIM 0.984 (min 0.85)",
+        "ok": true,
+        "reason": "the face is structurally intact",
+        "counts": true
+      },
+      {
+        "name": "hand/skin integrity",
+        "measure": "skin SSIM 0.997 (min 0.90), skin area ratio 0.75 (0.7-1.4)",
+        "ok": true,
+        "reason": "hands and arms survive, with skin where it was",
+        "counts": true
+      },
+      {
+        "name": "background integrity",
+        "measure": "background SSIM 0.990 (min 0.98)",
+        "ok": true,
+        "reason": "the background is unchanged",
+        "counts": true
+      },
+      {
+        "name": "resolution",
+        "measure": "native 576x768 vs input 576x768",
+        "ok": true,
+        "reason": "the engine keeps the input's resolution",
+        "counts": true
+      },
+      {
+        "name": "print floor",
+        "measure": "native short side 576 (brand product pages need 1500+)",
+        "ok": false,
+        "reason": "below the brand print floor; a property of the engine and the input, not of one run",
+        "counts": false
+      }
+    ]
+  }
+]

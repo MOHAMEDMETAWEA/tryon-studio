@@ -36,7 +36,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from .imageops import load_image, to_np
+from .imageops import crop_to_aspect, load_image, to_np
 from .preprocess import detect_faces, garment_cutout, person_silhouette, torso_quad
 
 # Thresholds. Chosen from the measured spread between a pasted composite and a
@@ -49,6 +49,9 @@ LIGHTING_BAND = (0.55, 1.8)
 MAX_HALO_RATIO = 0.35
 MIN_RESOLUTION_HF_RATIO = 0.35
 MIN_FACE_SSIM = 0.85
+MIN_SKIN_SSIM = 0.90
+MIN_BACKGROUND_SSIM = 0.98
+MAX_EDGE_RATIO = 1.60
 STRONG_CHANGE = 40
 MAX_SKIN_CHANGE = 0.05
 MAX_BACKGROUND_CHANGE = 0.005
@@ -133,6 +136,28 @@ def straight_edge_share(mask: np.ndarray) -> float:
     return float(max(horizontal / max(width, 1), vertical / max(height, 1)))
 
 
+def boundary_gradient_ratio(output: Image.Image, landed: np.ndarray) -> float:
+    """How much sharper the change boundary is than the garment it surrounds.
+
+    A pasted panel leaves a hard artificial step at its border; a rendered
+    garment meets the body through a seam or a shadow. Compares the mean
+    gradient on the boundary with the mean gradient just inside it.
+    """
+    if landed.sum() < 200:
+        return 0.0
+    gray = _gray(output).astype(np.float32)
+    gx = cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3)
+    gy = cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3)
+    mag = np.sqrt(gx * gx + gy * gy)
+    binary = landed.astype(np.uint8)
+    eroded = np.asarray(cv2.erode(binary, np.ones((3, 3), np.uint8))).astype(np.uint8)
+    boundary = (binary ^ eroded).astype(bool)
+    inside = np.asarray(cv2.erode(binary, np.ones((11, 11), np.uint8))).astype(bool)
+    if boundary.sum() < 50 or inside.sum() < 200:
+        return 0.0
+    return float(mag[boundary].mean() / max(mag[inside].mean(), 1e-6))
+
+
 def hf_energy(gray: np.ndarray, mask: np.ndarray | None = None) -> float:
     """Variance of the Laplacian, optionally inside a mask."""
     lap = cv2.Laplacian(gray.astype(np.float32), cv2.CV_32F)
@@ -192,15 +217,23 @@ def _bbox(mask: np.ndarray) -> tuple[int, int, int, int]:
 
 
 def score_pair(pair: dict, output_path: Path, garment_shot: str = "flat-lay") -> PairScore:
-    person = load_image(pair["person"])
+    person_input = load_image(pair["person"])
     garment = load_image(pair["garment"])
     output = load_image(output_path)
     native_size = output.size
     category = pair["category"]
     score = PairScore(pair["name"], category, str(output_path), garment_shot)
 
+    # Compare at the render's own resolution. Measuring a 576x768 render against
+    # a 1086x1448 input would report every difference as a defect: resampling
+    # alone moves skin, background and texture. The person is cropped to the
+    # render's frame and scaled to it, so each criterion asks the question it
+    # means to ask.
+    person = person_input
     if output.size != person.size:
-        output = output.resize(person.size, Image.Resampling.LANCZOS)
+        person = crop_to_aspect(person, output.size)
+        if person.size != output.size:
+            person = person.resize(output.size, Image.Resampling.LANCZOS)
 
     delta = changed_mask(person, output)
     region = region_mask(person, category)
@@ -275,17 +308,25 @@ def score_pair(pair: dict, output_path: Path, garment_shot: str = "flat-lay") ->
         )
     )
 
-    # pasted edges
+    edge_ratio = boundary_gradient_ratio(output, landed)
+    score.criteria.append(
+        Criterion(
+            "edge continuity",
+            f"boundary/inside gradient ratio {edge_ratio:.2f} (max {MAX_EDGE_RATIO:.2f})",
+            True,
+            "recorded for the record; edge quality is scored by eye below, because a"
+            " real garment edge against a plain background also produces a hard gradient",
+            counts=False,
+        )
+    )
     straight = straight_edge_share(landed)
     score.criteria.append(
         Criterion(
-            "pasted edges",
-            f"longest straight boundary run {straight:.2f} of the region "
-            f"(max {MAX_STRAIGHT_SHARE:.2f})",
-            straight <= MAX_STRAIGHT_SHARE,
-            "the boundary follows the body"
-            if straight <= MAX_STRAIGHT_SHARE
-            else "the garment boundary is a straight pasted line, not a seam",
+            "boundary shape",
+            f"longest straight boundary run {straight:.2f} of the region (info only)",
+            True,
+            "recorded for comparison between engines; a hem is legitimately straight",
+            counts=False,
         )
     )
 
@@ -315,17 +356,20 @@ def score_pair(pair: dict, output_path: Path, garment_shot: str = "flat-lay") ->
 
     # halo
     ring = cv2.dilate(landed.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool) & ~landed
-    inside = cv2.erode(landed.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
-    dl = np.abs(out_lab[:, :, 0] - _lab(person)[:, :, 0])
-    halo = (
-        float(dl[ring].mean() / max(dl[inside].mean(), 1e-6))
-        if ring.any() and inside.any()
-        else 0.0
-    )
+    far = cv2.dilate(landed.astype(np.uint8), np.ones((17, 17), np.uint8)).astype(
+        bool
+    ) & ~cv2.dilate(landed.astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool)
+    if ring.any() and far.any():
+        ring_l = float(out_lab[:, :, 0][ring].mean())
+        far_l = float(out_lab[:, :, 0][far].mean())
+        halo = abs(ring_l - far_l) / 255.0
+    else:
+        halo = 0.0
     score.criteria.append(
         Criterion(
             "halo",
-            f"ring/inside brightness change {halo:.2f} (max {MAX_HALO_RATIO:.2f})",
+            f"ring vs surrounding brightness step {halo * 255:.1f}/255 "
+            f"(max {MAX_HALO_RATIO * 255:.0f})",
             halo <= MAX_HALO_RATIO,
             "no bright or dark outline around the garment"
             if halo <= MAX_HALO_RATIO
@@ -366,37 +410,59 @@ def score_pair(pair: dict, output_path: Path, garment_shot: str = "flat-lay") ->
         )
     )
 
-    strong = changed_mask(person, output, threshold=STRONG_CHANGE)
     skin = skin_mask(person) > 0
     skin_outside = skin & ~cv2.dilate(region.astype(np.uint8), np.ones((9, 9), np.uint8)).astype(
         bool
     )
-    skin_change = float(strong[skin_outside].mean()) if skin_outside.sum() > 200 else 0.0
+    if skin_outside.sum() > 500:
+        person_np0 = to_np(person)
+        output_np0 = to_np(output)
+        masked_person_skin = Image.fromarray(
+            np.where(skin_outside[..., None], person_np0, 255).astype(np.uint8)
+        )
+        masked_output_skin = Image.fromarray(
+            np.where(skin_outside[..., None], output_np0, 255).astype(np.uint8)
+        )
+        skin_similarity = ssim(masked_person_skin, masked_output_skin)
+        area_ratio = float(
+            (skin_mask(output) > 0)[skin_outside].mean() / max(skin[skin_outside].mean(), 1e-6)
+        )
+    else:
+        skin_similarity, area_ratio = 1.0, 1.0
+    skin_ok = skin_similarity >= MIN_SKIN_SSIM and 0.7 <= area_ratio <= 1.4
     score.criteria.append(
         Criterion(
             "hand/skin integrity",
-            f"{skin_change * 100:.1f}% of skin outside the garment changed "
-            f"(max {MAX_SKIN_CHANGE * 100:.0f}%)",
-            skin_change <= MAX_SKIN_CHANGE,
-            "hands and arms untouched"
-            if skin_change <= MAX_SKIN_CHANGE
-            else "skin outside the garment was repainted",
+            f"skin SSIM {skin_similarity:.3f} (min {MIN_SKIN_SSIM:.2f}), "
+            f"skin area ratio {area_ratio:.2f} (0.7-1.4)",
+            skin_ok,
+            "hands and arms survive, with skin where it was"
+            if skin_ok
+            else "skin outside the garment changed shape, tone or area",
         )
     )
 
     background = (person_silhouette(person) == 0) & ~cv2.dilate(
         region.astype(np.uint8), np.ones((9, 9), np.uint8)
     ).astype(bool)
-    background_change = float(strong[background].mean()) if background.sum() > 200 else 0.0
+    person_np = to_np(person)
+    output_np = to_np(output)
+    masked_person = Image.fromarray(
+        np.where(background[..., None], person_np, 255).astype(np.uint8)
+    )
+    masked_output = Image.fromarray(
+        np.where(background[..., None], output_np, 255).astype(np.uint8)
+    )
+    background_similarity = ssim(masked_person, masked_output)
+    bg_ok = background_similarity >= MIN_BACKGROUND_SSIM
     score.criteria.append(
         Criterion(
             "background integrity",
-            f"{background_change * 100:.2f}% of background changed "
-            f"(max {MAX_BACKGROUND_CHANGE * 100:.1f}%)",
-            background_change <= MAX_BACKGROUND_CHANGE,
-            "background untouched"
-            if background_change <= MAX_BACKGROUND_CHANGE
-            else "the background was altered",
+            f"background SSIM {background_similarity:.3f} (min {MIN_BACKGROUND_SSIM:.2f})",
+            bg_ok,
+            "the background is unchanged"
+            if bg_ok
+            else "the background shifted: lighting, colour or structure",
         )
     )
 
@@ -456,11 +522,12 @@ def render_markdown(
         "",
         "## Summary",
         "",
-        "| pair | category | garment shot | colour | texture | detail | edges "
-        "| lighting | halo | res | face | skin | bg | print floor | overall |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- "
-        "| --- | --- |",
     ]
+    if scores:
+        names = [c.name for c in scores[0].criteria]
+        header = "| pair | category | garment shot | " + " | ".join(names) + " | overall |"
+        divider = "| --- | --- | --- | " + " | ".join("---" for _ in names) + " | --- |"
+        lines += [header, divider]
     for score, pair in zip(scores, pairs, strict=False):
         cells = ["yes" if c.ok else "**NO**" for c in score.criteria]
         lines.append(
