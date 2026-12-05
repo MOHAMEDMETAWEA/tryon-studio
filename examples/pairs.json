@@ -1,0 +1,20 @@
+[
+  {
+    "name": "t-shirt",
+    "person": "examples/person_generated.png",
+    "garment": "examples/garment_flatlay_generated.png",
+    "category": "tops"
+  },
+  {
+    "name": "formal-shirt",
+    "person": "examples/person_generated.png",
+    "garment": "examples/garment_formal_shirt_generated.png",
+    "category": "tops"
+  },
+  {
+    "name": "trousers",
+    "person": "examples/person_generated.png",
+    "garment": "examples/garment_trousers_generated.png",
+    "category": "bottoms"
+  }
+]

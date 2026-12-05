@@ -45,9 +45,7 @@ def download_dwpose(weights_dir: Path) -> Path:
     target.mkdir(parents=True, exist_ok=True)
     for filename in ("yolox_l.onnx", "dw-ll_ucoco_384.onnx"):
         print(f"Downloading DWPose/{filename}...")
-        path = hf_hub_download(
-            repo_id="fashn-ai/DWPose", filename=filename, local_dir=str(target)
-        )
+        path = hf_hub_download(repo_id="fashn-ai/DWPose", filename=filename, local_dir=str(target))
         _record("fashn-ai/DWPose", filename, path)
     return target
 
@@ -77,7 +75,9 @@ def main() -> int:
         if not args.skip_parser:
             download_human_parser()
     except ImportError as exc:
-        print(f"missing dependency: {exc}. Install with: pip install -e '.[fashn]'", file=sys.stderr)
+        print(
+            f"missing dependency: {exc}. Install with: pip install -e '.[fashn]'", file=sys.stderr
+        )
         return 2
     print("\nDownloaded:")
     for item in TRACKED:
