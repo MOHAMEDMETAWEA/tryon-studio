@@ -1,0 +1,12 @@
+# Free-tier demo: the CPU baseline behind a small web form, plus the gallery of
+# real diffusion renders. No GPU, no card, no paid tier.
+services:
+  - type: web
+    name: tryon-studio
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements-demo.txt && pip install --no-deps -e .
+    startCommand: uvicorn tryon_studio.api:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11"

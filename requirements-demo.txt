@@ -1,0 +1,8 @@
+# What the hosted demo needs. The quality engine is not installed here: it needs
+# torch and about 7 GB of memory, so the page offers it but greys it out.
+numpy>=1.24
+pillow>=9.5
+opencv-python-headless>=4.8,<5
+fastapi>=0.110
+uvicorn>=0.27
+python-multipart>=0.0.9

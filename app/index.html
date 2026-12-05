@@ -58,6 +58,15 @@
         </select>
       </div>
       <div>
+        <label for="garment_type">Garment photo</label>
+        <select id="garment_type" name="garment_type">
+          <option value="flat-lay" selected>Product shot / flat-lay</option>
+          <option value="model">Worn by a model</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <div>
         <label for="engine">Engine</label>
         <select id="engine" name="engine">
           <option value="composite">CPU baseline - seconds, visibly a composite</option>
@@ -95,6 +104,12 @@
   </p>
 
   <p class="note">
+    This page runs on a free instance that sleeps when nobody is using it, so the
+    first request after a quiet spell can take up to a minute to wake before the
+    work starts.
+  </p>
+
+  <p class="note">
     This demo runs the CPU baseline by default: it warps the garment onto a torso
     estimate and is honest about being a composite. The quality engine is the same
     pipeline with FASHN VTON v1.5 behind it, which needs about 7 GB of memory and
@@ -103,6 +118,22 @@
   </p>
 </main>
 <script>
+// Ask the server which engines this machine can actually run, and grey out the
+// rest with the reason. A disabled option beats a click that fails.
+fetch('/health').then((r) => r.json()).then((h) => {
+  const sel = document.getElementById('engine');
+  for (const opt of sel.options) {
+    const info = h.engines && h.engines[opt.value];
+    if (info && !info.available) {
+      opt.disabled = true;
+      opt.textContent += ' - not on this server (' + info.reason + ')';
+    }
+  }
+  if (sel.options[sel.selectedIndex] && sel.options[sel.selectedIndex].disabled) {
+    sel.selectedIndex = 0;
+  }
+}).catch(() => {});
+
 const f = document.getElementById('f');
 f.addEventListener('submit', async (e) => {
   e.preventDefault();

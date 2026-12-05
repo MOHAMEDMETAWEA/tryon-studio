@@ -19,7 +19,7 @@ from PIL import Image
 
 from .agent import TryOnAgent
 from .contracts import Category, GarmentPhotoType, TryOnRequest
-from .engines.base import available_engines
+from .engines.base import EngineUnavailable, available_engines
 from .safety import SafetyError
 
 app = FastAPI(title="tryon-studio", version="0.1.0")
@@ -48,6 +48,21 @@ def engines() -> dict:
     return available_engines()
 
 
+MAX_SIDE = 1600  # keeps a phone photo inside the memory of a free instance
+
+
+def _decode(upload: UploadFile, field: str, raw: bytes) -> Image.Image:
+    """Decode an upload to RGB, shrinking anything larger than MAX_SIDE."""
+    try:
+        image = Image.open(io.BytesIO(raw)).convert("RGB")
+    except Exception as exc:  # noqa: BLE001 - any decode failure is the caller's input
+        detail = f"{field} is not a readable image: {exc}"
+        raise HTTPException(status_code=400, detail=detail) from exc
+    if max(image.size) > MAX_SIDE:
+        image.thumbnail((MAX_SIDE, MAX_SIDE), Image.Resampling.LANCZOS)
+    return image
+
+
 @app.post("/tryon")
 async def tryon(
     person: UploadFile = File(...),
@@ -59,13 +74,18 @@ async def tryon(
     seed: int = Form(42),
     steps: int = Form(30),
 ) -> JSONResponse:
-    person_img = Image.open(io.BytesIO(await person.read())).convert("RGB")
-    garment_img = Image.open(io.BytesIO(await garment.read())).convert("RGB")
+    person_img = _decode(person, "person", await person.read())
+    garment_img = _decode(garment, "garment", await garment.read())
+    try:
+        slot = Category.parse(category)
+        photo_type = GarmentPhotoType.parse(garment_type)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     request = TryOnRequest(
         person=person_img,
         garment=garment_img,
-        category=Category.parse(category),
-        garment_photo_type=GarmentPhotoType(garment_type),
+        category=slot,
+        garment_photo_type=photo_type,
         seed=seed,
         steps=steps,
         consent=consent,
@@ -73,7 +93,7 @@ async def tryon(
     )
     try:
         report = TryOnAgent(engine_name=engine).run(request)
-    except SafetyError as exc:
+    except (SafetyError, EngineUnavailable) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if not report.images:
         raise HTTPException(status_code=422, detail={"report": report.to_dict()})

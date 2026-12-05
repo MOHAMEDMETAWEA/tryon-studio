@@ -44,6 +44,29 @@ class GarmentPhotoType(str, Enum):
     MODEL = "model"  # garment photographed on a person
     FLAT_LAY = "flat-lay"  # product shot on a plain background
 
+    @classmethod
+    def parse(cls, value: str | GarmentPhotoType) -> GarmentPhotoType:
+        if isinstance(value, GarmentPhotoType):
+            return value
+        key = str(value).strip().lower().replace("_", "-").replace(" ", "-")
+        aliases = {
+            "worn": cls.MODEL,
+            "on-model": cls.MODEL,
+            "onmodel": cls.MODEL,
+            "person": cls.MODEL,
+            "flat": cls.FLAT_LAY,
+            "flatlay": cls.FLAT_LAY,
+            "product": cls.FLAT_LAY,
+            "product-shot": cls.FLAT_LAY,
+            "packshot": cls.FLAT_LAY,
+            "ghost": cls.FLAT_LAY,
+        }
+        if key in {c.value for c in cls}:
+            return cls(key)
+        if key in aliases:
+            return aliases[key]
+        raise ValueError(f"unknown garment photo type: {value!r}")
+
 
 @dataclass
 class TryOnRequest:

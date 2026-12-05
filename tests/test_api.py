@@ -58,3 +58,56 @@ def test_tryon_without_consent_is_a_400(person, garment):
     )
     assert response.status_code == 400
     assert "Consent" in response.json()["detail"]
+
+
+def test_tryon_accepts_a_flat_lay_product_shot(person, garment):
+    response = client.post(
+        "/tryon",
+        files={
+            "person": ("person.png", _png_bytes(person), "image/png"),
+            "garment": ("garment.png", _png_bytes(garment), "image/png"),
+        },
+        data={
+            "category": "tops",
+            "garment_type": "flat-lay",
+            "consent": "true",
+            "engine": "composite",
+        },
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["report"]["images"] == 1
+
+
+def test_unknown_garment_type_is_a_400_not_a_crash(person, garment):
+    response = client.post(
+        "/tryon",
+        files={
+            "person": ("person.png", _png_bytes(person), "image/png"),
+            "garment": ("garment.png", _png_bytes(garment), "image/png"),
+        },
+        data={"category": "tops", "garment_type": "hologram", "consent": "true"},
+    )
+    assert response.status_code == 400
+    assert "garment photo type" in response.json()["detail"]
+
+
+def test_unavailable_engine_is_a_400_with_the_reason(person, garment):
+    response = client.post(
+        "/tryon",
+        files={
+            "person": ("person.png", _png_bytes(person), "image/png"),
+            "garment": ("garment.png", _png_bytes(garment), "image/png"),
+        },
+        data={"category": "tops", "consent": "true", "engine": "no-such-engine"},
+    )
+    assert response.status_code == 400
+    assert "no-such-engine" in response.json()["detail"]
+
+
+def test_page_serves_the_demo_and_its_gallery():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "/gallery/tee.png" in response.text
+    assert 'id="garment_type"' in response.text
+    for name in ("tee", "shirt", "trousers", "dress", "jacket", "sweatshirt"):
+        assert client.get(f"/gallery/{name}.png").status_code == 200
