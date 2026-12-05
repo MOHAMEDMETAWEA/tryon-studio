@@ -20,7 +20,7 @@ the free path; the photoreal engine is the one below.*
 | `fashn` engine (FASHN VTON v1.5) | implemented, not yet run here | Needs ~8 GB VRAM. Code path written and wired; waiting for GPU access. |
 | Agent loop (analyse, plan, act, verify, retry) | working, tested | Deterministic controller, no LLM, no network. |
 | CLI | working, tested | `tryon-studio --person ... --garment ... --consent` |
-| HTTP API | written | `uvicorn tryon_studio.api:app` |
+| HTTP API | working, tested | 3 tests through FastAPI's TestClient: health, a real try-on, and a 400 without consent |
 | Web UI | not built yet | Next milestone. |
 | CPU timing of the FASHN engine | not measured yet | Will be measured in CI and published here. |
 
@@ -115,7 +115,7 @@ the CLI says so and exits non-zero instead of shipping a broken picture.
 pytest -q
 ```
 
-20 tests, no network, no model weights, no real people: fixtures are drawn with
+23 tests, no network, no model weights, no real people: fixtures are drawn with
 Pillow. They cover the input rules, the cut-out, both engines' availability
 reporting, the verification checks, the agent report and the CLI.
 

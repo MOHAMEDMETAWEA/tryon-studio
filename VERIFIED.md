@@ -9,7 +9,7 @@ been run, whatever the code looks like.
 
 | Item | Command | Result |
 | --- | --- | --- |
-| Test suite | `pytest -q` | 20 passed, 0 failed (0.8 s, 1 vCPU) |
+| Test suite | `pytest -q` | 23 passed, 0 failed (1.1 s, 1 vCPU) |
 | Lint | `ruff check src tests` | All checks passed |
 | Format | `ruff format --check src tests` | 19 files already formatted |
 | Types | `mypy src/tryon_studio` | Success: no issues found in 14 source files |
@@ -27,7 +27,7 @@ been run, whatever the code looks like.
 | FASHN VTON v1.5 inference, GPU | no GPU available | ~8 GB VRAM, or a ZeroGPU Space |
 | Real-photo evaluation (before/after with measured similarity) | needs the quality engine first | GPU run, then a fixed evaluation set |
 | Web UI | not built | next milestone |
-| HTTP API | written, not exercised | `fastapi`/`httpx` not installed in the test environment yet |
+| FASHN engine on a real photo set | needs the quality engine first | GPU run, then a fixed evaluation set |
 
 ## Known limits
 
