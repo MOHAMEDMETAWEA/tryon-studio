@@ -50,7 +50,7 @@ def paste_face(
     y1 = min(h, face.y + face.h + pad_y)
     if x1 - x0 < 8 or y1 - y0 < 8:
         return result
-    region = np.zeros((h, w), np.float32)
+    region: np.ndarray = np.zeros((h, w), np.float32)
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     cv2.ellipse(
         region,
