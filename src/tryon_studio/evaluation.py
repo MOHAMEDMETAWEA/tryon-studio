@@ -440,7 +440,13 @@ def _face_mask(img: Image.Image, faces: list) -> np.ndarray:
     return mask
 
 
-def render_markdown(scores: list[PairScore], pairs: list[dict], engine: str) -> str:
+def render_markdown(
+    scores: list[PairScore],
+    pairs: list[dict],
+    engine: str,
+    image_dir: str = "images",
+    notes: dict[str, str] | None = None,
+) -> str:
     lines = [
         f"# Evaluation sheet: `{engine}`",
         "",
@@ -467,7 +473,7 @@ def render_markdown(scores: list[PairScore], pairs: list[dict], engine: str) -> 
         lines += [
             f"## {score.pair}",
             "",
-            f"![{score.pair}]({Path(score.output).name})",
+            f"![{score.pair}]({image_dir}/{score.pair}.png)",
             "",
             "| criterion | measurement | verdict | reason |",
             "| --- | --- | --- | --- |",
@@ -477,6 +483,8 @@ def render_markdown(scores: list[PairScore], pairs: list[dict], engine: str) -> 
                 f"| {c.name} | {c.measure} | {'pass' if c.ok else '**FAIL**'} | {c.reason} |"
             )
         lines.append("")
+        if notes and score.pair in notes:
+            lines += ["**Visual verdict (hand-scored).** " + notes[score.pair].strip(), ""]
         if score.failures:
             lines.append("Fails: " + ", ".join(c.name for c in score.failures) + ".")
         else:

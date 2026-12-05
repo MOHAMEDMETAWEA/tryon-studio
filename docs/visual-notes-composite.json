@@ -1,0 +1,5 @@
+{
+  "t-shirt": "Pasted quadrilateral, clearly visible. The navy tee sits on top of the grey tee as a flat panel: the original sleeves and hem still show at the shoulders and below the paste, the panel's edges are straight lines with no seam, and the fabric has no folds where it meets the body. Colour reads darker and flatter than the garment photo. Not a try-on.",
+  "formal-shirt": "The white shirt lands as a faint rectangle over the lower torso; the collar and cuffs are not placed at all, and the grey tee is still the garment you see. This is the pair that used to pass the old verifier, and it is the clearest example of a plausible-looking pipeline producing nothing.",
+  "trousers": "The trouser panel is pasted over the hips and legs with straight edges down both sides and a hard horizontal top edge at the waistband; the original jeans are visible around it. Colour is close, which is why the colour criterion passes here, but the garment does not sit on the body."
+}

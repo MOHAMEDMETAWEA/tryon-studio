@@ -13,6 +13,8 @@ import argparse
 import json
 from pathlib import Path
 
+from PIL import Image
+
 from tryon_studio.evaluation import render_markdown, score_pair
 
 
@@ -22,6 +24,16 @@ def main() -> int:
     parser.add_argument("--pairs", default="examples/pairs.json")
     parser.add_argument("--out", required=True)
     parser.add_argument("--engine", default=None)
+    parser.add_argument(
+        "--notes",
+        default=None,
+        help="JSON file mapping pair name to a hand-written visual verdict",
+    )
+    parser.add_argument(
+        "--image-dir",
+        default=None,
+        help="write downscaled copies of each output here and link them in the sheet",
+    )
     args = parser.parse_args()
 
     bench = Path(args.bench)
@@ -39,7 +51,21 @@ def main() -> int:
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(render_markdown(scores, pairs, engine))
+    image_dir = Path(args.image_dir) if args.image_dir else None
+    if image_dir:
+        image_dir.mkdir(parents=True, exist_ok=True)
+        for score in scores:
+            source = Path(score.output)
+            image = Image.open(source).convert("RGB")
+            if image.width > 700:
+                image = image.resize(
+                    (700, round(image.height * 700 / image.width)), Image.Resampling.LANCZOS
+                )
+            image.save(image_dir / f"{score.pair}.png", optimize=True)
+    notes = json.loads(Path(args.notes).read_text()) if args.notes else None
+    out.write_text(
+        render_markdown(scores, pairs, engine, image_dir.name if image_dir else "images", notes)
+    )
     payload = [
         {
             "pair": s.pair,
