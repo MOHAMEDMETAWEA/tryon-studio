@@ -5,11 +5,15 @@
 Downloads, once:
   * model.safetensors  - the try-on transformer (fashn-ai/fashn-vton-1.5)
   * DWPose ONNX models - pose detection (fashn-ai/DWPose)
-  * FASHN human parser - cached in the Hugging Face cache on first use
+  * FASHN human parser - NOT downloaded by default. It inherits NVIDIA's
+    SegFormer licence and this project replaces it (see
+    src/tryon_studio/engines/own_parser.py), so fetching its weights would be a
+    licence problem with no benefit.
 
 After this finishes, inference makes no outbound network calls: the pipeline
-reads the local files and the cached parser weights. Pass --skip-parser to skip
-the parser (mask-free runs still initialise it, so only do that on purpose).
+reads the local files. The human parser is skipped unless you ask for it with
+--with-parser, which you should only do if you are running FASHN's own pipeline
+directly rather than this repository's parser-free engine.
 """
 
 from __future__ import annotations
@@ -62,9 +66,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--weights-dir", default="weights")
     parser.add_argument(
-        "--skip-parser",
+        "--with-parser",
         action="store_true",
-        help="do not cache the human parser (inference will then need the network)",
+        help="also fetch the NVIDIA-licensed human parser weights (not needed here)",
     )
     args = parser.parse_args()
     target = Path(args.weights_dir).resolve()
@@ -72,8 +76,10 @@ def main() -> int:
     try:
         download_tryon_model(target)
         download_dwpose(target)
-        if not args.skip_parser:
+        if args.with_parser:
             download_human_parser()
+        else:
+            print("Skipping the human parser: this project uses its own segmenter instead.")
     except ImportError as exc:
         print(
             f"missing dependency: {exc}. Install with: pip install -e '.[fashn]'", file=sys.stderr
