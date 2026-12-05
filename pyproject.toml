@@ -44,6 +44,7 @@ markers = [
 
 [tool.ruff]
 line-length = 100
+extend-exclude = ["notebooks"]
 target-version = "py310"
 
 [tool.ruff.lint]

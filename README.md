@@ -234,11 +234,60 @@ More detail in [docs/licences.md](docs/licences.md).
 * Body shape and garment fit are approximated by the model, not measured.
 * No video yet.
 
-## Roadmap
+## Plan
 
-1. Measure the FASHN engine on CPU and GPU; publish a real benchmark table.
-2. Replace the bundled parser with a permissively licensed segmentation model.
-3. Web UI (Gradio or small React app) with a job queue, because a GPU job is not
-   an HTTP request that should block.
-4. Free GPU deployment (Hugging Face ZeroGPU Space) once the account qualifies.
-5. Outfits (top and bottom in one pass), pose control, then video.
+The direction, stated so it can be judged:
+
+**Realism first, speed last.** The result has to look like the person is wearing
+the garment. Processing time is shown honestly on the page; it is not a
+constraint until the realism is there.
+
+**Compute ladder.** Free GPU now (Colab T4, 30 steps, timed), the owner's own
+machine for light work, and paid cloud only if the free tiers hit a ceiling the
+work cannot clear, with the cost stated before anything is spent.
+
+**Every garment type, not upper body only.** Tops, shirts, jackets, trousers,
+dresses, caps, and full outfits as a later stage, across men, women, children,
+ages and body sizes, with the combinations that break shown rather than hidden.
+
+**Where the realism is lost gets measured before anything is swapped.** FASHN
+VTON v1.5 is benchmarked against Leffa on the same pairs, by numbers and by eye,
+before any model change. Leffa's own code and checkpoint card are MIT, but its
+checkpoints are built on a Stable Diffusion base (OpenRAIL) and its README credits
+IDM-VTON and CatVTON code, both non-commercial, so its base-model terms need
+reading before any use. Novelty is not a reason to switch.
+
+**No blind face swap or face paste.** Identity is preserved through conditioning
+and then verified, never by pasting a face back on.
+
+**Super resolution only when it invents nothing.** No added texture, no altered
+logos or text, reference-guided and detail-preserving, and the QA gate rejects any
+upscale whose OCR or garment similarity drops.
+
+**Garment fidelity is the core work:** garment understanding, stronger reference
+conditioning, local detail restoration at logos, pockets and zips, and garment
+similarity verification restricted to the garment region.
+
+**Evaluation is a set, not a number.** Face similarity, garment similarity, colour
+delta E, LPIPS, SSIM, texture retention, OCR, and a small human A/B. No single
+metric is treated as proof of realism.
+
+**Fit is advisory, always.** Size and fit cannot be exact from a single photo, so
+it is presented as an estimate with an error margin and never as exact sizing.
+
+**3D and cloth simulation is a later research track, not this stage.**
+
+Concretely, in order:
+
+1. T4 at 30 steps: per-image time, VRAM, and the metrics on 8-step versus 30-step
+   renders, so the effect of sampling is measured rather than assumed.
+2. Replace the bundled human parser: it inherits NVIDIA's SegFormer licence, which
+   is not commercial-clean, and it is in the default path.
+3. The metric gate wired to the retry loop, calibrated on renders judged good.
+4. Colour correction inside the garment region, measured by delta E before and after.
+5. The ablation table: baseline, plus gate, plus colour, plus resolution.
+6. The hard-case set: crossed arms, long hair, busy patterns, colours near skin
+   tone, side poses.
+7. The near-live camera: a frame every few seconds with the delay on screen, real
+   per-frame numbers in the README, never called real-time.
+8. Outfits (top and bottom in one pass), pose control, then video.
