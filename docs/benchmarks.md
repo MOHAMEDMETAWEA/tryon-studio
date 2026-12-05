@@ -98,3 +98,34 @@ is reported rather than hidden.
 ASOS publishes for its shipped experience. The CPU figure is a demo and
 batch-render figure, not an interactive one; a GPU closes the distance and is the
 next performance step.
+
+## Free Colab T4, 30 steps: what was actually measured
+
+A Colab T4 session (Tesla T4, 15 GB, driver 580.82.07) ran the six benchmark
+pairs at 30 steps, 576x768, bf16. Two pairs finished before the session was
+recycled; the rest never landed.
+
+| pair | steps | seconds | s per step | output | colour delta |
+| --- | --- | --- | --- | --- | --- |
+| t-shirt | 30 | 468.3 | 15.6 | 576x768 | 22.3 |
+| formal-shirt | 30 | 499.4 | 16.3 | 576x768 | 8.9 |
+
+Against the CPU baseline (737.6-756.2 s per image at 8 steps on 4 vCPU):
+
+* per image, a free T4 at 30 steps is about **1.5x faster** than 4 vCPU at 8
+  steps, while doing nearly four times the sampling;
+* per sampling step, the T4 is about **50x faster** (15.6 s against ~780 s);
+* a 30-step image costs about **8 minutes** on a T4. That is the number that
+  decides every camera question: no diffusion model is live at 8 minutes a frame.
+
+Two things this run also proved, both about the verifier rather than the model:
+`size_preserved` was gating every quality-engine render into a silent failure
+(fixed), and a garment that covers the whole torso was being rejected by an
+upper bound that had no business existing (fixed).
+
+**The rest of the 30-step table is not measured and is not claimed.** The
+session was recycled by the free tier mid-run, and a later attempt could not
+reinstall the stack: Colab's new runtime ships Python 3.13, where the FASHN
+dependency chain does not install. The next honest measurement is on the owner's
+own GPU, where `scripts/local_run.py doctor` reports the machine and `tryon`
+prints the real seconds per image.
