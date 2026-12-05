@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# A short GPU session with one job: prove the parser-free FASHN path renders, and
+# optionally run a small sweep, without touching the NVIDIA-licensed parser.
+#
+#   MODE=probe bash scripts/colab_probe.sh
+#   MODE=sweep PAIRS=t-shirt,formal-shirt STEPS="20 30" GUIDANCE="1.0 1.5" \
+#       bash scripts/colab_probe.sh
+#
+# Fails loudly. Every assertion here has to be able to fail, or it proves nothing.
+set -euo pipefail
+
+MODE="${MODE:-probe}"
+REPO="${REPO:-/content/tryon-studio}"
+OUT="${OUT:-/content/tryon-colab}"
+STEPS="${STEPS:-8}"
+PAIRS="${PAIRS:-t-shirt}"
+GUIDANCE="${GUIDANCE:-1.0 1.5}"
+
+cd "$REPO"
+
+echo "== GPU =="
+nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv || {
+  echo "NO GPU VISIBLE. Runtime > Change runtime type > T4 GPU, then run again."
+  exit 1
+}
+
+echo "== install =="
+python -m pip install -q --upgrade pip
+pip install -q -e ".[fashn]"
+# On a CUDA box the GPU build of onnxruntime is the one that keeps pose
+# detection on the GPU. Swapping it for the CPU build silently slows DWPose down.
+pip install -q onnxruntime-gpu
+pip install -q "fashn-vton @ git+https://github.com/fashn-AI/fashn-vton-1.5.git"
+
+echo "== the parser package must not be needed at all =="
+if python -c "import fashn_human_parser" 2>/dev/null; then
+  echo "fashn_human_parser is installed; uninstalling so the probe proves the path works without it"
+  pip uninstall -y fashn-human-parser >/dev/null 2>&1 || true
+fi
+if python -c "import fashn_human_parser" 2>/dev/null; then
+  echo "FAIL: fashn_human_parser is still importable; the licence claim cannot be tested"
+  exit 1
+fi
+echo "ok: fashn_human_parser is not installed"
+
+echo "== weights =="
+python scripts/download_weights.py --weights-dir weights
+
+if [ "$MODE" = "probe" ]; then
+  echo "== probe: one pair, parser-free =="
+  python - <<'PY'
+import sys, time
+from PIL import Image
+from tryon_studio.contracts import Category, GarmentPhotoType, TryOnRequest
+from tryon_studio.engines.base import get_engine
+
+engine = get_engine("fashn")
+ok, reason = engine.available()
+if not ok:
+    sys.exit(f"fashn not available: {reason}")
+
+request = TryOnRequest(
+    person=Image.open("examples/person_generated.png").convert("RGB"),
+    garment=Image.open("examples/garment_flatlay_generated.png").convert("RGB"),
+    category=Category.TOPS,
+    garment_photo_type=GarmentPhotoType.FLAT_LAY,
+    steps=8,
+    guidance_scale=1.5,
+    seed=42,
+    consent=True,
+    engine="fashn",
+)
+started = time.perf_counter()
+result = engine.run(request)
+elapsed = time.perf_counter() - started
+out = "/content/probe-parser-free.png"
+result.images[0].save(out)
+print(f"RENDER OK: {out} {result.images[0].size} in {elapsed:.1f} s")
+
+# The claim, checked after the render: nothing pulled the NVIDIA parser in.
+loaded = [name for name in sys.modules if "human_parser" in name]
+if loaded:
+    sys.exit(f"FAIL: the parser was imported anyway: {loaded}")
+print("ok: no human-parser module was imported during a real render")
+PY
+  cp /content/probe-parser-free.png "$OUT/probe-parser-free.png" 2>/dev/null || {
+    mkdir -p "$OUT"; cp /content/probe-parser-free.png "$OUT/probe-parser-free.png";
+  }
+else
+  echo "== sweep: pairs=$PAIRS steps=$STEPS guidance=$GUIDANCE =="
+  # shellcheck disable=SC2086
+  python scripts/benchmark.py --engine fashn --pairs examples/pairs.json \
+    --out "$OUT/bench-sweep" --only "$PAIRS" --steps $STEPS --guidance-scales $GUIDANCE --seeds 42
+  cat "$OUT/bench-sweep/results.md" || true
+fi
+
+echo "== push the result out of the session =="
+if [ -n "${GH_TOKEN:-}" ]; then
+  git config user.email "colab@tryon-studio.local"
+  git config user.name "colab"
+  rm -rf colab-results
+  mkdir -p colab-results
+  cp -r "$OUT" colab-results/ 2>/dev/null || true
+  git checkout -q -B colab-results
+  git add -f colab-results
+  git commit -q -m "colab: $MODE result" || echo "nothing new to commit"
+  git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/MOHAMEDMETAWEA/tryon-studio.git" colab-results
+  echo "pushed to branch colab-results"
+else
+  echo "no GH_TOKEN: results stay in the session filesystem"
+fi
