@@ -14,6 +14,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from PIL import Image
 
 from .agent import TryOnAgent
@@ -22,7 +23,11 @@ from .engines.base import available_engines
 from .safety import SafetyError
 
 app = FastAPI(title="tryon-studio", version="0.1.0")
-_INDEX = Path(__file__).resolve().parents[2] / "app" / "index.html"
+_APP_DIR = Path(__file__).resolve().parents[2] / "app"
+_INDEX = _APP_DIR / "index.html"
+
+
+app.mount("/gallery", StaticFiles(directory=_APP_DIR / "gallery"), name="gallery")
 
 
 @app.get("/", response_class=HTMLResponse)

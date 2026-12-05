@@ -206,8 +206,9 @@ More detail in [docs/licences.md](docs/licences.md).
   the resolution a product page needs. Its native output is fixed by the model.
 * Fabric texture survives on cotton and denim at that size and is lost on wool.
   Colour drifts on white, black and camel garments.
-* Every test image in this repository is AI-generated. The engine has not been
-  run on a real person's photo yet.
+* No real person's photo has been tested yet. Every image in this repository is
+  AI-generated, and the first real photo will be the owner's own, with his
+  consent recorded before the run.
 * Body shape and garment fit are approximated by the model, not measured.
 * No video yet.
 
