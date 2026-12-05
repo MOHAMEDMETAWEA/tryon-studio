@@ -109,3 +109,23 @@ def test_a_fixed_aspect_engine_is_measured_not_rejected(person, garment):
     check = verify_result(request, result)
     assert check.checks["sane_size"] is True
     assert check.metrics["output_short_side"] == 576
+
+
+def test_a_reframed_output_is_measured_not_failed(person, garment):
+    """A fixed-size engine reframes the person; that is a metric, not a gate.
+
+    Before this, `size_preserved` sat in the checks, so every quality-engine
+    render came back not-ok while the failures list stayed empty.
+    """
+    from tryon_studio.contracts import TryOnResult
+
+    request = _request(person, garment)
+    result = run_tryon(request, engine_name="composite")
+    reframed = result.images[0].resize((576, 768))
+
+    check = verify_result(request, TryOnResult(images=[reframed], engine="fake", elapsed_s=0.0))
+
+    assert check.metrics["size_preserved"] == 0.0
+    assert "size_preserved" not in check.checks
+    assert check.ok, check.failures
+    assert check.failures == []

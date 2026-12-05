@@ -43,11 +43,13 @@ def verify_result(request: TryOnRequest, result: TryOnResult) -> Verification:
     out = result.images[0].convert("RGB")
     metrics["output_short_side"] = float(min(out.size))
     metrics["person_short_side"] = float(min(request.person.size))
-    checks["size_preserved"] = out.size == request.person.size
     # A fixed-size engine returns its own resolution and its own aspect: it
     # reframes the person rather than stretching them. That is measured and
     # reported, not treated as a broken frame - and it is never silently
     # upscaled back, which would hide the resolution the engine actually has.
+    # It is a metric, not a check: gating on it made every quality-engine render
+    # fail verification while listing no failure at all.
+    metrics["size_preserved"] = 1.0 if out.size == request.person.size else 0.0
     checks["sane_size"] = min(out.size) >= 256
     if not checks["sane_size"]:
         failures.append(f"output is too small to use: {out.size}")
