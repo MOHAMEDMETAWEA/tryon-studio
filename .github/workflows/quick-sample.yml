@@ -1,0 +1,43 @@
+name: quick-sample
+
+# One pair, one image, as fast as the free CPU runner allows. Pushing a change
+# to quick-sample-trigger.txt starts it. The point is a single real diffusion
+# output to look at, before the full benchmark finishes.
+on:
+  push:
+    paths:
+      - quick-sample-trigger.txt
+  workflow_dispatch:
+
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install CPU torch
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - name: Install this project and the FASHN engine
+        run: |
+          pip install -e ".[fashn,dev]"
+          pip uninstall -y onnxruntime-gpu || true
+          pip install onnxruntime
+          pip install "fashn-vton @ git+https://github.com/fashn-AI/fashn-vton-1.5.git"
+      - name: Download weights once
+        run: python scripts/download_weights.py --weights-dir weights
+      - name: Run one pair
+        run: |
+          /usr/bin/time -v python scripts/benchmark.py --engine fashn --steps 8 \
+            --pairs examples/pairs.json --only t-shirt --out bench/one
+          cat bench/one/results.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quick-sample
+          path: bench/one/
+          if-no-files-found: error
