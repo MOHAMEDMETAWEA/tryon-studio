@@ -44,7 +44,11 @@ PY
 
 echo "== render: six pairs at $STEPS steps, timed =="
 mkdir -p "$OUT"
-/usr/bin/time -v python scripts/benchmark.py --engine fashn --steps "$STEPS" \
+# benchmark.py records per-image wall seconds itself; /usr/bin/time does not
+# exist in a Colab runtime, so it is used only when it is there.
+TIME_CMD=""
+if [ -x /usr/bin/time ]; then TIME_CMD="/usr/bin/time -v"; fi
+$TIME_CMD python scripts/benchmark.py --engine fashn --steps "$STEPS" \
   --pairs examples/pairs.json --out "$OUT/bench-$STEPS"
 
 echo "== what came out =="
