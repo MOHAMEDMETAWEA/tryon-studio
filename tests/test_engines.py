@@ -53,3 +53,38 @@ def test_fashn_reports_missing_weights_honestly():
     assert fashn["requires_gpu"] is True
     if not fashn["available"]:
         assert fashn["reason"]
+
+
+def test_a_small_pasted_patch_is_not_a_tryon(person, garment):
+    """The verifier must not bless an output where only a patch changed.
+
+    Regression: a white shirt on a light tee produced a faint rectangle that the
+    old share-only band accepted. A garment has to cover the torso.
+    """
+    from PIL import ImageDraw
+
+    from tryon_studio.contracts import Category, TryOnRequest
+    from tryon_studio.pipeline import verify_result
+
+    class PatchEngine:
+        name = "patch"
+        requires_gpu = False
+
+        def run(self, request):
+            from tryon_studio.contracts import TryOnResult
+
+            out = request.person.copy()
+            box = (
+                out.width // 2 - 30,
+                int(out.height * 0.45),
+                out.width // 2 + 30,
+                int(out.height * 0.45) + 40,
+            )
+            ImageDraw.Draw(out).rectangle(box, fill=(30, 40, 160))
+            return TryOnResult(images=[out], engine=self.name, elapsed_s=0.0, meta={})
+
+    request = TryOnRequest(person=person, garment=garment, category=Category.TOPS, consent=True)
+    result = PatchEngine().run(request)
+    check = verify_result(request, result)
+    assert not check.ok
+    assert check.checks["garment_applied"] is False

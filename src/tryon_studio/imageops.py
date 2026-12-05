@@ -73,3 +73,21 @@ def changed_fraction(before: Image.Image, after: Image.Image, threshold: int = 8
     b = to_np(after).astype(np.int16)
     diff = np.abs(a - b).max(axis=2)
     return float((diff > threshold).mean())
+
+
+def change_stats(
+    before: Image.Image, after: Image.Image, pixel_threshold: int = 10
+) -> tuple[float, float]:
+    """How much of the frame changed, and how strongly.
+
+    Returns ``(share, mean_delta)``: the share of pixels whose summed RGB change
+    is above ``pixel_threshold``, and the mean summed absolute difference over
+    the whole frame (0-765). Share alone cannot tell a real garment swap from a
+    small pasted patch; the mean says whether the change is substantial.
+    """
+    if before.size != after.size:
+        raise ValueError("images must be the same size")
+    a = to_np(before).astype(np.int16)
+    b = to_np(after).astype(np.int16)
+    diff = np.abs(a - b).sum(axis=2)
+    return float((diff > pixel_threshold).mean()), float(diff.mean())

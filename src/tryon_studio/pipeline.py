@@ -9,7 +9,7 @@ from PIL import Image
 
 from .contracts import TryOnRequest, TryOnResult
 from .engines.base import resolve_engine
-from .imageops import changed_fraction, sharpness, to_np
+from .imageops import change_stats, changed_fraction, sharpness, to_np
 from .preprocess import detect_faces, torso_quad
 from .safety import check_request
 
@@ -54,13 +54,24 @@ def verify_result(request: TryOnRequest, result: TryOnResult) -> Verification:
     if x1 - x0 >= 8 and y1 - y0 >= 8:
         person_crop = request.person.crop((x0, y0, x1, y1))
         out_crop = out.crop((x0, y0, x1, y1))
-        changed = changed_fraction(person_crop, out_crop)
     else:
-        changed = changed_fraction(request.person, out)
+        person_crop, out_crop = request.person, out
+    changed = changed_fraction(person_crop, out_crop)
+    coverage, mean_delta = change_stats(person_crop, out_crop)
     metrics["torso_changed_fraction"] = changed
-    checks["garment_applied"] = 0.02 <= changed <= 0.95
-    if not checks["garment_applied"]:
-        failures.append(f"torso change {changed:.3f} outside the 0.02-0.95 band")
+    metrics["torso_coverage"] = coverage
+    metrics["torso_mean_delta"] = mean_delta
+
+    # A garment has to land across the torso, not as a patch. Share, coverage and
+    # strength are checked together: a small bright sticker passes share but not
+    # coverage, and a faint wash passes coverage but not strength.
+    applied = 0.02 <= changed <= 0.95 and coverage >= 0.35 and mean_delta >= 20.0
+    checks["garment_applied"] = applied
+    if not applied:
+        failures.append(
+            f"garment did not land on the torso: change {changed:.3f}, "
+            f"coverage {coverage:.3f}, mean delta {mean_delta:.1f}"
+        )
 
     sharp = sharpness(out)
     metrics["sharpness"] = sharp

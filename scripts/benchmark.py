@@ -23,8 +23,8 @@ from PIL import Image
 from tryon_studio.contracts import Category, TryOnRequest
 from tryon_studio.engines.base import get_engine
 from tryon_studio.imageops import changed_fraction, load_image, sharpness, to_np
-from tryon_studio.preprocess import detect_faces, garment_cutout, torso_quad
 from tryon_studio.pipeline import verify_result
+from tryon_studio.preprocess import detect_faces, garment_cutout, torso_quad
 
 
 def garment_colour_delta(person_result: Image.Image, garment: Image.Image) -> float:
@@ -113,6 +113,8 @@ def main() -> int:
                 "output_size": list(output.size),
                 "changed_fraction": round(changed_fraction(person, output), 4),
                 "garment_colour_delta": round(garment_colour_delta(output, garment), 1),
+                "torso_coverage": round(check.metrics.get("torso_coverage", 0.0), 3),
+                "torso_mean_delta": round(check.metrics.get("torso_mean_delta", 0.0), 1),
                 "sharpness": round(sharpness(output), 1),
                 "faces_in_output": len(detect_faces(output)),
                 "verified": check.ok,
@@ -122,10 +124,15 @@ def main() -> int:
         print(json.dumps(rows[-1]))
 
     (out_dir / "results.json").write_text(json.dumps(rows, indent=2))
-    header = "| pair | seconds | changed | colour delta | sharpness | faces | verified |\n| --- | --- | --- | --- | --- | --- | --- |\n"
+    header = (
+        "| pair | seconds | changed | coverage | mean delta | colour delta "
+        "| sharpness | faces | verified |\n"
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
+    )
     body = "".join(
-        f"| {r['pair']} | {r['seconds']} | {r['changed_fraction']} | {r['garment_colour_delta']} "
-        f"| {r['sharpness']} | {r['faces_in_output']} | {'yes' if r['verified'] else 'NO'} |\n"
+        f"| {r['pair']} | {r['seconds']} | {r['changed_fraction']} | {r['torso_coverage']} "
+        f"| {r['torso_mean_delta']} | {r['garment_colour_delta']} | {r['sharpness']} "
+        f"| {r['faces_in_output']} | {'yes' if r['verified'] else 'NO'} |\n"
         for r in rows
     )
     (out_dir / "results.md").write_text(header + body)
