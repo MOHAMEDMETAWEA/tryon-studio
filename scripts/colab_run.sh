@@ -55,3 +55,23 @@ cd "$OUT"
 zip -q -r "/content/tryon-colab-$STEPS-steps.zip" "bench-$STEPS"
 echo "zip: /content/tryon-colab-$STEPS-steps.zip"
 ls -la /content/tryon-colab-$STEPS-steps.zip
+
+# Get the renders out of the session with the narrowest route available: a push
+# to this one repository, using a token scoped to it and nothing else. No Google
+# Drive grant, no public file host. Skipped silently when no token is given; the
+# files are then still in the session for the file browser.
+if [ -n "${GH_TOKEN:-}" ]; then
+  cd "$REPO"
+  git config user.email "colab@tryon-studio.local"
+  git config user.name "colab"
+  rm -rf colab-results
+  mkdir -p colab-results
+  cp -r "$OUT/bench-$STEPS" "colab-results/bench-$STEPS"
+  git checkout -q -B colab-results
+  git add -f colab-results
+  git commit -q -m "colab T4: six pairs at $STEPS steps, timed on the GPU"
+  git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/MOHAMEDMETAWEA/tryon-studio.git" colab-results
+  echo "pushed the renders to branch colab-results"
+else
+  echo "no GH_TOKEN given; renders stay in the session filesystem"
+fi
