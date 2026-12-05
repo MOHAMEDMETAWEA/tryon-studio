@@ -88,3 +88,24 @@ def test_a_small_pasted_patch_is_not_a_tryon(person, garment):
     check = verify_result(request, result)
     assert not check.ok
     assert check.checks["garment_applied"] is False
+
+
+def test_a_fixed_aspect_engine_is_measured_not_rejected(person, garment):
+    """A 2:3 engine reframes a 3:4 person; that is a limit, not a broken frame."""
+    from tryon_studio.contracts import Category, TryOnRequest, TryOnResult
+    from tryon_studio.imageops import crop_to_aspect
+    from tryon_studio.pipeline import verify_result
+
+    class FixedAspectEngine:
+        name = "fixed"
+        requires_gpu = False
+
+        def run(self, request):
+            frame = crop_to_aspect(request.person, (576, 864)).resize((576, 864))
+            return TryOnResult(images=[frame], engine=self.name, elapsed_s=0.0, meta={})
+
+    request = TryOnRequest(person=person, garment=garment, category=Category.TOPS, consent=True)
+    result = FixedAspectEngine().run(request)
+    check = verify_result(request, result)
+    assert check.checks["sane_size"] is True
+    assert check.metrics["output_short_side"] == 576

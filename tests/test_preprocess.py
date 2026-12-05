@@ -38,3 +38,11 @@ def test_mask_bbox_of_empty_mask():
 
     box = mask_bbox(np.zeros((10, 20), dtype=np.uint8))
     assert (box.x, box.y, box.w, box.h) == (0, 0, 20, 10)
+
+
+def test_crop_to_aspect_does_not_stretch(person):
+    from tryon_studio.imageops import crop_to_aspect
+
+    cropped = crop_to_aspect(person, (576, 864))
+    assert abs(cropped.width / cropped.height - 576 / 864) < 0.01
+    assert cropped.width <= person.width and cropped.height <= person.height

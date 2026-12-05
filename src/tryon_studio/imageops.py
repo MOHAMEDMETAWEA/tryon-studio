@@ -91,3 +91,23 @@ def change_stats(
     b = to_np(after).astype(np.int16)
     diff = np.abs(a - b).sum(axis=2)
     return float((diff > pixel_threshold).mean()), float(diff.mean())
+
+
+def crop_to_aspect(img: Image.Image, size: tuple[int, int]) -> Image.Image:
+    """Centre-crop ``img`` to the aspect ratio of ``size`` without distorting it.
+
+    An engine with a fixed output aspect (2:3, say) reframes the person instead
+    of stretching them. Metrics have to compare like with like, so the person is
+    cropped to the engine's frame before anything is measured.
+    """
+    target = size[0] / size[1]
+    width, height = img.size
+    if abs(width / height - target) < 1e-6:
+        return img
+    if width / height > target:
+        new_w = max(1, round(height * target))
+        left = (width - new_w) // 2
+        return img.crop((left, 0, left + new_w, height))
+    new_h = max(1, round(width / target))
+    top = (height - new_h) // 2
+    return img.crop((0, top, width, top + new_h))

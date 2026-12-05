@@ -22,7 +22,13 @@ from PIL import Image
 
 from tryon_studio.contracts import Category, TryOnRequest
 from tryon_studio.engines.base import get_engine
-from tryon_studio.imageops import changed_fraction, load_image, sharpness, to_np
+from tryon_studio.imageops import (
+    changed_fraction,
+    crop_to_aspect,
+    load_image,
+    sharpness,
+    to_np,
+)
 from tryon_studio.pipeline import verify_result
 from tryon_studio.preprocess import detect_faces, garment_cutout, torso_quad
 
@@ -105,8 +111,18 @@ def main() -> int:
         result = engine.run(request)
         elapsed = time.perf_counter() - started
         output = result.images[0]
+        native_size = list(output.size)
         output.save(out_dir / f"{pair['name']}.png")
         contact_sheet(person, garment, output).save(out_dir / f"{pair['name']}_sheet.png")
+
+        # A fixed-size engine reframes the person to its own aspect; compare
+        # against the person cropped the same way, never stretched.
+        aligned = crop_to_aspect(person, output.size)
+        compared = (
+            output
+            if output.size == aligned.size
+            else output.resize(aligned.size, Image.Resampling.LANCZOS)
+        )
 
         check = verify_result(request, result)
         rows.append(
@@ -116,13 +132,13 @@ def main() -> int:
                 "engine": engine.name,
                 "steps": args.steps,
                 "seconds": round(elapsed, 1),
-                "output_size": list(output.size),
-                "changed_fraction": round(changed_fraction(person, output), 4),
-                "garment_colour_delta": round(garment_colour_delta(output, garment), 1),
+                "output_size": native_size,
+                "changed_fraction": round(changed_fraction(aligned, compared), 4),
+                "garment_colour_delta": round(garment_colour_delta(compared, garment), 1),
                 "torso_coverage": round(check.metrics.get("torso_coverage", 0.0), 3),
                 "torso_mean_delta": round(check.metrics.get("torso_mean_delta", 0.0), 1),
-                "sharpness": round(sharpness(output), 1),
-                "faces_in_output": len(detect_faces(output)),
+                "sharpness": round(sharpness(compared), 1),
+                "faces_in_output": len(detect_faces(compared)),
                 "verified": check.ok,
                 "failures": check.failures,
             }

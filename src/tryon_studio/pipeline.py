@@ -9,7 +9,7 @@ from PIL import Image
 
 from .contracts import TryOnRequest, TryOnResult
 from .engines.base import resolve_engine
-from .imageops import change_stats, changed_fraction, sharpness, to_np
+from .imageops import change_stats, changed_fraction, crop_to_aspect, sharpness, to_np
 from .preprocess import detect_faces, torso_quad
 from .safety import check_request
 
@@ -44,26 +44,28 @@ def verify_result(request: TryOnRequest, result: TryOnResult) -> Verification:
     metrics["output_short_side"] = float(min(out.size))
     metrics["person_short_side"] = float(min(request.person.size))
     checks["size_preserved"] = out.size == request.person.size
-    aspect_out = out.width / out.height
-    aspect_in = request.person.width / request.person.height
-    checks["aspect_preserved"] = abs(aspect_out - aspect_in) / aspect_in <= 0.02
-    if not checks["aspect_preserved"]:
-        failures.append(f"output aspect {aspect_out:.3f} does not match person {aspect_in:.3f}")
-    # An engine may return a smaller image than the person (a fixed-size model
-    # does). That is recorded as a resolution metric, not treated as a broken
-    # frame; upscaling it silently would hide the loss.
+    # A fixed-size engine returns its own resolution and its own aspect: it
+    # reframes the person rather than stretching them. That is measured and
+    # reported, not treated as a broken frame - and it is never silently
+    # upscaled back, which would hide the resolution the engine actually has.
+    checks["sane_size"] = min(out.size) >= 256
+    if not checks["sane_size"]:
+        failures.append(f"output is too small to use: {out.size}")
+    person_ref = crop_to_aspect(request.person, out.size)
+    if person_ref.size != out.size:
+        person_ref = person_ref.resize(out.size, Image.Resampling.LANCZOS)
 
-    quad = torso_quad(request.person, request.category.value)
+    quad = torso_quad(person_ref, request.category.value)
     x0, y0 = int(quad[:, 0].min()), int(quad[:, 1].min())
     x1, y1 = int(quad[:, 0].max()), int(quad[:, 1].max())
     x0, y0 = max(0, x0), max(0, y0)
     x1, y1 = min(out.width, x1), min(out.height, y1)
 
     if x1 - x0 >= 8 and y1 - y0 >= 8:
-        person_crop = request.person.crop((x0, y0, x1, y1))
+        person_crop = person_ref.crop((x0, y0, x1, y1))
         out_crop = out.crop((x0, y0, x1, y1))
     else:
-        person_crop, out_crop = request.person, out
+        person_crop, out_crop = person_ref, out
     changed = changed_fraction(person_crop, out_crop)
     coverage, mean_delta = change_stats(person_crop, out_crop)
     metrics["torso_changed_fraction"] = changed
@@ -87,7 +89,7 @@ def verify_result(request: TryOnRequest, result: TryOnResult) -> Verification:
     if not checks["not_blurred"]:
         failures.append(f"output is nearly flat (sharpness {sharp:.1f})")
 
-    faces_before = len(detect_faces(request.person))
+    faces_before = len(detect_faces(person_ref))
     faces_after = len(detect_faces(out))
     metrics["faces_before"] = float(faces_before)
     metrics["faces_after"] = float(faces_after)
