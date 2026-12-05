@@ -77,12 +77,26 @@ def verify_result(request: TryOnRequest, result: TryOnResult) -> Verification:
     # A garment has to land across the torso, not as a patch. Share, coverage and
     # strength are checked together: a small bright sticker passes share but not
     # coverage, and a faint wash passes coverage but not strength.
-    applied = 0.02 <= changed <= 0.95 and coverage >= 0.35 and mean_delta >= 20.0
+    #
+    # There is deliberately no upper bound on how much of the torso changed: a
+    # shirt that covers the torso is supposed to change all of it, and a 0.95 cap
+    # was rejecting good renders (a 30-step FASHN shirt came back at change 0.951
+    # and failed). The "the person is gone" case is caught by the whole-frame
+    # check below, which is what that cap was standing in for.
+    applied = changed >= 0.02 and coverage >= 0.35 and mean_delta >= 20.0
     checks["garment_applied"] = applied
     if not applied:
         failures.append(
             f"garment did not land on the torso: change {changed:.3f}, "
             f"coverage {coverage:.3f}, mean delta {mean_delta:.1f}"
+        )
+
+    whole_changed = changed_fraction(person_ref, out)
+    metrics["frame_changed_fraction"] = whole_changed
+    checks["frame_preserved"] = whole_changed <= 0.90
+    if not checks["frame_preserved"]:
+        failures.append(
+            f"almost the whole frame changed ({whole_changed:.3f}): the person is not preserved"
         )
 
     sharp = sharpness(out)

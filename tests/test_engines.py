@@ -162,3 +162,54 @@ def test_the_fashn_engine_installs_our_parser_before_importing_fashn(monkeypatch
     parser_module = seen["parser_module"]
     assert parser_module is not None
     assert getattr(parser_module, "FashnHumanParser", None) is own_parser.OwnPersonParser
+
+
+def test_a_garment_that_covers_the_whole_torso_is_not_a_failure(person, garment):
+    """A shirt covering the torso changes all of it. That used to fail.
+
+    A 30-step FASHN render of a formal shirt came back with torso change 0.951 and
+    was rejected by a 0.95 cap, while the render itself was fine. The cap now
+    lives on the whole frame, where "the person is gone" actually shows up.
+    """
+    from tryon_studio.contracts import TryOnResult
+
+    request = _request(person, garment)
+    result = run_tryon(request, engine_name="composite")
+    output = result.images[0]
+
+    # Cover the torso region with the garment colour: change should be high there.
+    from PIL import ImageDraw
+
+    covered = output.copy()
+    draw = ImageDraw.Draw(covered)
+    draw.rectangle(
+        [
+            int(output.width * 0.25),
+            int(output.height * 0.25),
+            int(output.width * 0.75),
+            int(output.height * 0.6),
+        ],
+        fill=(40, 70, 130),
+    )
+    check = verify_result(request, TryOnResult(images=[covered], engine="fake", elapsed_s=0.0))
+    assert check.metrics["torso_changed_fraction"] > 0.0
+    assert check.ok, check.failures
+
+
+def test_a_destroyed_frame_is_still_rejected(person, garment):
+    import numpy as np
+    from PIL import Image
+
+    from tryon_studio.contracts import TryOnResult
+
+    request = _request(person, garment)
+    rng = np.random.default_rng(3)
+    noise = Image.fromarray(
+        rng.integers(0, 256, size=(person.height, person.width, 3), dtype="uint8")
+    )
+
+    check = verify_result(request, TryOnResult(images=[noise], engine="fake", elapsed_s=0.0))
+
+    assert not check.ok
+    assert check.checks["frame_preserved"] is False
+    assert any("whole frame" in failure for failure in check.failures)
