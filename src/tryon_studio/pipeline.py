@@ -1,0 +1,83 @@
+"""One-shot try-on plus the checks that decide whether the result is usable."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import numpy as np
+from PIL import Image
+
+from .contracts import TryOnRequest, TryOnResult
+from .engines.base import resolve_engine
+from .imageops import changed_fraction, sharpness, to_np
+from .preprocess import detect_faces, torso_quad
+from .safety import check_request
+
+
+def run_tryon(request: TryOnRequest, engine=None, engine_name: str | None = None) -> TryOnResult:
+    """Validate, run one engine, return the images. Raises on rule breaks."""
+    check_request(request)
+    engine = engine or resolve_engine(request.engine or engine_name)
+    result = engine.run(request)
+    result.meta.setdefault("engine_requires_gpu", engine.requires_gpu)
+    return result
+
+
+@dataclass
+class Verification:
+    ok: bool
+    checks: dict[str, bool] = field(default_factory=dict)
+    metrics: dict[str, float] = field(default_factory=dict)
+    failures: list[str] = field(default_factory=list)
+
+
+def verify_result(request: TryOnRequest, result: TryOnResult) -> Verification:
+    """Mechanical checks. None of them judge beauty; they catch broken output."""
+    checks: dict[str, bool] = {}
+    metrics: dict[str, float] = {}
+    failures: list[str] = []
+
+    if not result.images:
+        return Verification(False, {"has_image": False}, {}, ["engine returned no image"])
+
+    out = result.images[0].convert("RGB")
+    checks["size_preserved"] = out.size == request.person.size
+    if not checks["size_preserved"]:
+        failures.append(f"output size {out.size} != person size {request.person.size}")
+
+    quad = torso_quad(request.person, request.category.value)
+    x0, y0 = int(quad[:, 0].min()), int(quad[:, 1].min())
+    x1, y1 = int(quad[:, 0].max()), int(quad[:, 1].max())
+    x0, y0 = max(0, x0), max(0, y0)
+    x1, y1 = min(out.width, x1), min(out.height, y1)
+
+    if x1 - x0 >= 8 and y1 - y0 >= 8:
+        person_crop = request.person.crop((x0, y0, x1, y1))
+        out_crop = out.crop((x0, y0, x1, y1))
+        changed = changed_fraction(person_crop, out_crop)
+    else:
+        changed = changed_fraction(request.person, out)
+    metrics["torso_changed_fraction"] = changed
+    checks["garment_applied"] = 0.02 <= changed <= 0.95
+    if not checks["garment_applied"]:
+        failures.append(f"torso change {changed:.3f} outside the 0.02-0.95 band")
+
+    sharp = sharpness(out)
+    metrics["sharpness"] = sharp
+    checks["not_blurred"] = sharp > 5.0
+    if not checks["not_blurred"]:
+        failures.append(f"output is nearly flat (sharpness {sharp:.1f})")
+
+    faces_before = len(detect_faces(request.person))
+    faces_after = len(detect_faces(out))
+    metrics["faces_before"] = float(faces_before)
+    metrics["faces_after"] = float(faces_after)
+    checks["face_preserved"] = faces_after >= min(1, faces_before) if faces_before else True
+    if not checks["face_preserved"]:
+        failures.append("the face is no longer detectable in the output")
+
+    return Verification(all(checks.values()), checks, metrics, failures)
+
+
+def images_equal(a: Image.Image, b: Image.Image) -> bool:
+    return np.array_equal(to_np(a), to_np(b))

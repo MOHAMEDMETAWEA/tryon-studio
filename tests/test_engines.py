@@ -1,0 +1,53 @@
+import pytest
+
+from tryon_studio.contracts import Category, TryOnRequest
+from tryon_studio.engines.base import EngineUnavailable, available_engines, get_engine
+from tryon_studio.pipeline import run_tryon, verify_result
+
+
+def _request(person, garment, **kwargs):
+    return TryOnRequest(person=person, garment=garment, category=Category.TOPS, consent=True, **kwargs)
+
+
+def test_composite_runs_and_keeps_size(person, garment):
+    result = run_tryon(_request(person, garment), engine_name="composite")
+    assert result.engine == "composite"
+    assert result.images[0].size == person.size
+    assert result.elapsed_s >= 0
+
+
+def test_composite_passes_verification(person, garment):
+    request = _request(person, garment)
+    result = run_tryon(request, engine_name="composite")
+    check = verify_result(request, result)
+    assert check.ok, check.failures
+    assert check.metrics["torso_changed_fraction"] > 0.05
+
+
+def test_verification_rejects_an_untouched_image(person, garment):
+    from tryon_studio.contracts import TryOnResult
+
+    request = _request(person, garment)
+    untouched = TryOnResult(images=[person.copy()], engine="fake", elapsed_s=0.0)
+    check = verify_result(request, untouched)
+    assert not check.ok
+    assert "garment_applied" in check.checks
+
+
+def test_unknown_engine_is_refused():
+    with pytest.raises(EngineUnavailable):
+        get_engine("midjourney")
+
+
+def test_engine_registry_lists_both():
+    engines = available_engines()
+    assert set(engines) == {"composite", "fashn"}
+    assert engines["composite"]["available"] is True
+
+
+def test_fashn_reports_missing_weights_honestly():
+    engines = available_engines()
+    fashn = engines["fashn"]
+    assert fashn["requires_gpu"] is True
+    if not fashn["available"]:
+        assert fashn["reason"]

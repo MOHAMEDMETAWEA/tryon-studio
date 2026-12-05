@@ -1,0 +1,67 @@
+"""FASHN VTON v1.5 engine (Apache-2.0 weights and code).
+
+Optional: requires the ``[fashn]`` extra and the weights. The pipeline object is
+built once and reused; loading takes a while, so callers should keep one engine
+instance alive.
+
+Weights: https://huggingface.co/fashn-ai/fashn-vton-1.5
+Code:    https://github.com/fashn-AI/fashn-vton-1.5
+"""
+
+from __future__ import annotations
+
+import os
+import time
+
+from ..contracts import TryOnRequest, TryOnResult
+
+DEFAULT_WEIGHTS = os.environ.get("TRYON_FASHN_WEIGHTS", "weights")
+
+
+class FashnEngine:
+    name = "fashn"
+    requires_gpu = True
+
+    def __init__(self, weights_dir: str | None = None, device: str | None = None):
+        self.weights_dir = weights_dir or DEFAULT_WEIGHTS
+        self.device = device
+        self._pipeline = None
+
+    def available(self) -> tuple[bool, str]:
+        try:
+            import fashn_vton  # noqa: F401
+        except Exception as exc:  # pragma: no cover - depends on install
+            return False, f"fashn-vton is not installed ({type(exc).__name__})"
+        if not os.path.isdir(self.weights_dir):
+            return False, f"weights not found at {self.weights_dir!r}; run scripts/download_weights.py"
+        return True, "FASHN VTON v1.5"
+
+    def _load(self):
+        if self._pipeline is None:
+            from fashn_vton import TryOnPipeline
+
+            kwargs = {"weights_dir": self.weights_dir}
+            if self.device:
+                kwargs["device"] = self.device
+            self._pipeline = TryOnPipeline(**kwargs)
+        return self._pipeline
+
+    def run(self, request: TryOnRequest) -> TryOnResult:
+        started = time.perf_counter()
+        pipeline = self._load()
+        output = pipeline(
+            person_image=request.person.convert("RGB"),
+            garment_image=request.garment.convert("RGB"),
+            category=request.category.value,
+            garment_photo_type=request.garment_photo_type.value,
+            num_samples=request.num_samples,
+            num_timesteps=request.steps,
+            guidance_scale=request.guidance_scale,
+            seed=request.seed,
+        )
+        return TryOnResult(
+            images=list(output.images),
+            engine=self.name,
+            elapsed_s=time.perf_counter() - started,
+            meta={"steps": request.steps, "seed": request.seed, "weights": self.weights_dir},
+        )

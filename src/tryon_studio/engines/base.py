@@ -1,0 +1,57 @@
+"""Engine lookup and resolution."""
+
+from __future__ import annotations
+
+from ..contracts import Engine
+
+
+class EngineUnavailable(RuntimeError):
+    """Raised when a requested engine cannot run on this machine."""
+
+
+def _classes() -> dict[str, type]:
+    from .composite import CompositeEngine
+    from .fashn import FashnEngine
+
+    return {"composite": CompositeEngine, "fashn": FashnEngine}
+
+
+def get_engine(name: str, **kwargs) -> Engine:
+    classes = _classes()
+    key = (name or "").strip().lower()
+    if key not in classes:
+        raise EngineUnavailable(
+            f"unknown engine {name!r}; choose one of {sorted(classes)}"
+        )
+    engine = classes[key](**kwargs)
+    ok, reason = engine.available()
+    if not ok:
+        raise EngineUnavailable(f"engine {key!r} is not usable here: {reason}")
+    return engine
+
+
+def available_engines() -> dict[str, dict]:
+    out: dict[str, dict] = {}
+    for name, cls in _classes().items():
+        engine = cls()
+        ok, reason = engine.available()
+        out[name] = {"available": ok, "reason": reason, "requires_gpu": engine.requires_gpu}
+    return out
+
+
+def resolve_engine(requested: str | None = None) -> Engine:
+    """Pick the best engine this machine can run.
+
+    Explicit request wins if it works. Otherwise prefer the quality engine when
+    a CUDA device is present, and fall back to the CPU baseline.
+    """
+    if requested:
+        return get_engine(requested)
+    try:
+        import torch  # noqa: F401
+
+        if torch.cuda.is_available():
+            return get_engine("fashn")
+    except Exception:
+        pass
+    return get_engine("composite")

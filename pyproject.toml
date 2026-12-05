@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tryon-studio"
+version = "0.1.0"
+description = "Virtual try-on studio: put a garment on a person photo with open-weight models only"
+readme = "README.md"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "pillow>=9.5",
+    "opencv-python-headless>=4.8,<5",
+]
+
+[project.optional-dependencies]
+fashn = [
+    "torch>=2.0",
+    "torchvision>=0.15",
+    "safetensors>=0.3",
+    "einops>=0.6",
+    "onnxruntime>=1.14",
+    "huggingface_hub>=0.20",
+    "tqdm>=4.65",
+]
+api = ["fastapi>=0.110", "uvicorn>=0.27", "python-multipart>=0.0.9"]
+dev = ["pytest>=8.0", "pytest-timeout>=2.2"]
+
+[project.scripts]
+tryon-studio = "tryon_studio.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+timeout = 300
+markers = [
+    "slow: end-to-end runs that load real model weights",
+    "gpu: needs a CUDA device",
+]

@@ -1,0 +1,43 @@
+name: generate-samples
+
+# Manual, slow, CPU-only. Proves the quality engine really runs on free
+# hardware and records the timing. Trigger from the Actions tab.
+on:
+  workflow_dispatch:
+    inputs:
+      steps:
+        description: "Sampling steps (lower is faster)"
+        default: "12"
+      category:
+        description: "tops | bottoms | one-pieces"
+        default: "tops"
+
+jobs:
+  fashn-cpu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install CPU torch and the engine
+        run: |
+          pip install -e ".[fashn,dev]"
+          pip uninstall -y onnxruntime-gpu || true
+          pip install onnxruntime
+      - name: Download weights
+        run: python scripts/download_weights.py --weights-dir weights
+      - name: Run the quality engine on CPU
+        run: |
+          /usr/bin/time -v tryon-studio \
+            --person examples/person_generated.png \
+            --garment examples/garment_flatlay_generated.png \
+            --category "${{ github.event.inputs.category }}" \
+            --engine fashn --steps "${{ github.event.inputs.steps }}" \
+            --consent --out outputs/ || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fashn-cpu-output
+          path: outputs/
