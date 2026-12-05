@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tryon-studio</title>
+<style>
+  :root { color-scheme: light; }
+  body { font: 16px/1.5 -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; color: #14161a; background: #f7f7f8; }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  p.lede { color: #55595f; margin: 0 0 24px; }
+  form { display: grid; gap: 16px; background: #fff; border: 1px solid #e3e4e8; border-radius: 12px; padding: 20px; }
+  .row { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+  @media (max-width: 700px) { .row { grid-template-columns: 1fr; } }
+  label { font-weight: 600; font-size: 14px; display: block; margin-bottom: 6px; }
+  input[type=file] { width: 100%; }
+  select, input[type=number] { padding: 8px; border: 1px solid #d6d8dd; border-radius: 8px; width: 100%; }
+  button { padding: 12px 18px; border: 0; border-radius: 8px; background: #14161a; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: progress; }
+  .out { margin-top: 24px; background: #fff; border: 1px solid #e3e4e8; border-radius: 12px; padding: 20px; display: none; }
+  .out img { max-width: 100%; border-radius: 8px; display: block; }
+  .meta { margin-top: 12px; font-size: 14px; color: #55595f; }
+  .note { margin-top: 24px; font-size: 14px; color: #55595f; border-left: 3px solid #d6d8dd; padding-left: 12px; }
+  code { background: #eceef2; padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>tryon-studio</h1>
+  <p class="lede">A person photo and a garment photo in, an image of that person wearing that garment out. Open weights only, no hosted AI API.</p>
+
+  <form id="f">
+    <div class="row">
+      <div>
+        <label for="person">Person photo (full body, plain background)</label>
+        <input id="person" name="person" type="file" accept="image/*" required>
+      </div>
+      <div>
+        <label for="garment">Garment photo (flat-lay or on a model)</label>
+        <input id="garment" name="garment" type="file" accept="image/*" required>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="category">Garment category</label>
+        <select id="category" name="category">
+          <option value="tops">Top / shirt</option>
+          <option value="bottoms">Trousers / skirt</option>
+          <option value="one-pieces">Dress / one-piece</option>
+        </select>
+      </div>
+      <div>
+        <label for="engine">Engine</label>
+        <select id="engine" name="engine">
+          <option value="composite">CPU baseline - seconds, visibly a composite</option>
+          <option value="fashn">FASHN VTON v1.5 - quality, needs the weights and minutes on CPU</option>
+        </select>
+      </div>
+    </div>
+    <div>
+      <label><input type="checkbox" id="consent" name="consent" required> I have the right to use this photo of the person, and I agree to it being processed.</label>
+    </div>
+    <button id="go" type="submit">Generate</button>
+  </form>
+
+  <div class="out" id="out">
+    <img id="img" alt="result">
+    <div class="meta" id="meta"></div>
+  </div>
+
+  <p class="note">
+    This demo runs the CPU baseline by default: it warps the garment onto a torso
+    estimate and is honest about being a composite. The quality engine is the same
+    pipeline with FASHN VTON v1.5 behind it, which needs about 7 GB of memory and
+    roughly twelve minutes per image on four CPU cores. Timings shown here are
+    measured on the machine that served the request, not estimates.
+  </p>
+</main>
+<script>
+const f = document.getElementById('f');
+f.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const go = document.getElementById('go');
+  const out = document.getElementById('out');
+  const meta = document.getElementById('meta');
+  go.disabled = true; go.textContent = 'Working...';
+  out.style.display = 'none';
+  const started = performance.now();
+  try {
+    const fd = new FormData(f);
+    fd.set('consent', document.getElementById('consent').checked ? 'true' : 'false');
+    const r = await fetch('/tryon', { method: 'POST', body: fd });
+    const data = await r.json();
+    if (!r.ok) { throw new Error(typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail)); }
+    document.getElementById('img').src = 'data:image/png;base64,' + data.image_png_base64;
+    const rep = data.report;
+    const secs = ((performance.now() - started) / 1000).toFixed(1);
+    const attempt = (rep.steps || []).find((s) => s.name.startsWith('attempt'));
+    meta.innerHTML = `engine <code>${rep.engine}</code> - ${secs}s round trip - ` +
+      `attempts ${rep.attempts} - engine time ${rep.elapsed_s}s` +
+      (attempt ? `<br>checks: ${attempt.detail}` : '');
+    out.style.display = 'block';
+  } catch (err) {
+    meta.textContent = 'Failed: ' + err.message;
+    out.style.display = 'block';
+    document.getElementById('img').removeAttribute('src');
+  } finally {
+    go.disabled = false; go.textContent = 'Generate';
+  }
+});
+</script>
+</body>
+</html>

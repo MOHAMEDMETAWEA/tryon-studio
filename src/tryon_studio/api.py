@@ -10,9 +10,10 @@ from __future__ import annotations
 
 import base64
 import io
+from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from PIL import Image
 
 from .agent import TryOnAgent
@@ -21,6 +22,15 @@ from .engines.base import available_engines
 from .safety import SafetyError
 
 app = FastAPI(title="tryon-studio", version="0.1.0")
+_INDEX = Path(__file__).resolve().parents[2] / "app" / "index.html"
+
+
+@app.get("/", response_class=HTMLResponse)
+def index() -> str:
+    """The demo page. Same origin, so the form posts to /tryon directly."""
+    if not _INDEX.exists():
+        return "<h1>tryon-studio</h1><p>app/index.html is missing from this deployment.</p>"
+    return _INDEX.read_text()
 
 
 @app.get("/health")
