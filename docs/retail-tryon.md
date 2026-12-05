@@ -137,3 +137,72 @@ Primary source: Walmart's own announcement.
 
 Filled from the measured benchmark in `docs/benchmarks.md` and the evaluation
 sheet in `docs/evaluation-fashn.md`.
+
+## How good their output actually is
+
+Their images are marketing, so they are the best case, not the average case.
+Still, they are the only public evidence of what the shipped systems produce,
+and the bar has to be read from them. Links, not copies: these images are the
+brands' own and are not redistributed here.
+
+**Google Shopping (2023 launch image, 40+ models in one blouse).**
+https://storage.googleapis.com/gweb-uniblog-publish-prod/images/ModelsWearingTop.width-1200.format-webp.webp
+What it shows: the same pink printed off-shoulder blouse on more than forty real
+models, ranging across body types, skin tones, heights and poses, with arms
+crossed, hands on hips, hands clasped and standing straight. The print stays the
+same size and undistorted from body to body; the fabric gathers and folds where
+each body and pose would push it; every frame keeps that photo's own studio
+lighting. No visible edge, seam or colour cast anywhere in the grid.
+
+This is the strongest public evidence in the category and the standard to hold
+ourselves to: fidelity across *many* bodies and *many* poses, not one standing
+figure.
+
+**ASOS (press image, February 2026).**
+https://www.asosplc.com/media/o53bo30p/vto-image-final.jpg
+The flow shown is: product page, choose a photo, "creating your outfit", result.
+The result frame shows a shopper's own photo with a burgundy slip dress rendered
+on her; the drape reads as a dress rather than a decal, though the shot is small
+and the shopper's hand and phone are in front of the garment, which is the hard
+case for any of these systems.
+
+**Zara (press coverage, December 2025).**
+https://www.abc.es/estilo/moda/zara-implementa-ia-ver-queda-ropa-moverte-20251219121041-nt.html
+Screenshots show the avatar creation step (selfie plus full-body photo) and the
+result on a personalised avatar. Zara's own terms call the output an
+"artificially generated composition", guidance only.
+
+**H&M (July 2025).**
+https://hmgroup.com/wp-content/uploads/2025/07/HM-x-AI-Image-1-819x1024.jpg
+Digital twins of real, paid models, photographed then re-dressed. This is
+campaign imagery rather than shopper try-on, and it looks like a studio
+photograph because it is built from one.
+
+**Amazon.** Virtual try-on in the Amazon Shopping app is real but narrow: shoes
+and eyewear at scale, and apparel only for a limited set of items. AWS also sells
+a virtual-try-on use case in Amazon Nova's image generation docs
+(https://docs.aws.amazon.com/nova/latest/userguide/image-gen-vto.html), described
+as image-guided inpainting: superimpose a reference garment into a source image.
+That is a hosted API, out of scope for this project, but it confirms the
+technique the market uses is learned inpainting, not warping.
+
+**Myntra.** Their public try-on work is beauty (makeup, "Looks Virtual Try-On",
+2023-2024) rather than apparel-on-body. Not a comparable bar for garment drape.
+
+**Uniqlo.** In-store "Magic Mirror" (2012, Holition) was AR over a live camera,
+not a generative render; there is no public Uniqlo shopper try-on to compare
+against.
+
+**Boutique players.** A layer of small companies now sells try-on as an app or an
+API (AIUTA behind ASOS, plus Utopia, DrapeAI, TryAnyOutfit and others publishing
+comparisons of each other). Their own comparison pages are marketing; the
+consistent claim across them is the same as the brands': the render shows the
+look, not the fit.
+
+## What that means for the bar
+
+The market's own best case, in one sentence: the same garment on dozens of
+bodies and poses, print undistorted, folds where the body pushes, each photo's
+own lighting kept, no edge and no colour cast, delivered in seconds.
+
+Everything we build is measured against that, not against "better than a paste".
