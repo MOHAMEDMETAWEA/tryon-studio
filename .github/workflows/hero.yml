@@ -1,0 +1,46 @@
+name: hero
+
+# Higher-step renders of a few pairs, run in parallel, to see whether the detail
+# gap closes with sampling steps. Push a change to hero-trigger.txt to start.
+on:
+  push:
+    paths:
+      - hero-trigger.txt
+  workflow_dispatch:
+
+jobs:
+  hero:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        pair: [jacket, t-shirt, dress]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install CPU torch
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - name: Install this project and the FASHN engine
+        run: |
+          pip install -e ".[fashn,dev]"
+          pip uninstall -y onnxruntime-gpu || true
+          pip install onnxruntime
+          pip install "fashn-vton @ git+https://github.com/fashn-AI/fashn-vton-1.5.git"
+      - name: Download weights once
+        run: python scripts/download_weights.py --weights-dir weights
+      - name: Render at 20 steps
+        run: |
+          /usr/bin/time -v python scripts/benchmark.py --engine fashn --steps 20 \
+            --pairs examples/pairs.json --only "${{ matrix.pair }}" --out "bench/hero-${{ matrix.pair }}"
+          cat "bench/hero-${{ matrix.pair }}/results.md"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hero-${{ matrix.pair }}
+          path: bench/hero-${{ matrix.pair }}/
+          if-no-files-found: error

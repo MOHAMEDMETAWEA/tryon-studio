@@ -30,6 +30,7 @@ def _load_cascade():
 
 
 _FRONTAL = _load_cascade()
+FACE_DETECT_MIN_SIDE = 1000
 
 
 @dataclass
@@ -56,14 +57,31 @@ class Box:
 
 
 def detect_faces(img: Image.Image, min_size: int = 40) -> list[Box]:
-    """Return face boxes, largest first. Empty list means 'no face found'."""
+    """Return face boxes, largest first. Empty list means 'no face found'.
+
+    Small frames are upscaled before detection: a full-body 576x768 render puts
+    the face at about 30 pixels, which the cascade misses at native size and
+    finds once the frame is enlarged. Boxes are mapped back to the caller's
+    coordinates, so callers never see the scale factor.
+    """
     if _FRONTAL is None:
         return []
+    scale = 1.0
+    short_side = min(img.size)
+    if short_side < FACE_DETECT_MIN_SIDE:
+        scale = FACE_DETECT_MIN_SIDE / short_side
+        img = img.resize(
+            (max(1, round(img.width * scale)), max(1, round(img.height * scale))),
+            Image.Resampling.LANCZOS,
+        )
     gray = cv2.cvtColor(to_np(img), cv2.COLOR_RGB2GRAY)
     faces = _FRONTAL.detectMultiScale(
         gray, scaleFactor=1.1, minNeighbors=5, minSize=(min_size, min_size)
     )
-    boxes = [Box(int(x), int(y), int(w), int(h)) for (x, y, w, h) in faces]
+    boxes = [
+        Box(round(x / scale), round(y / scale), round(w / scale), round(h / scale))
+        for (x, y, w, h) in faces
+    ]
     return sorted(boxes, key=lambda b: b.w * b.h, reverse=True)
 
 
