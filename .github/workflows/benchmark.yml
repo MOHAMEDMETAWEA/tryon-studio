@@ -4,6 +4,11 @@ name: benchmark
 # (t-shirt, formal shirt, trousers) and uploads every output plus a metrics
 # table. Fails loudly if the engine is missing or produced no image.
 on:
+  # Pushing a change to benchmark-trigger.txt starts a run. That is how a run is
+  # started when the dispatch API is not available to the token in use.
+  push:
+    paths:
+      - benchmark-trigger.txt
   workflow_dispatch:
     inputs:
       steps:
@@ -15,6 +20,11 @@ on:
       pairs_only:
         description: "Comma-separated pair names, empty for all"
         default: ""
+
+env:
+  ENGINE: ${{ inputs.engine || 'fashn' }}
+  STEPS: ${{ inputs.steps || '8' }}
+  PAIRS_ONLY: ${{ inputs.pairs_only || '' }}
 
 jobs:
   bench:
@@ -52,19 +62,19 @@ jobs:
       - name: Benchmark every pair, timed
         run: |
           /usr/bin/time -v python scripts/benchmark.py \
-            --engine "${{ github.event.inputs.engine }}" \
-            --steps "${{ github.event.inputs.steps }}" \
-            --pairs examples/pairs.json --only "${{ github.event.inputs.pairs_only }}" \
-            --out "bench/${{ github.event.inputs.engine }}"
+            --engine "${{ env.ENGINE }}" \
+            --steps "${{ env.STEPS }}" \
+            --pairs examples/pairs.json --only "${{ env.PAIRS_ONLY }}" \
+            --out "bench/${{ env.ENGINE }}"
       - name: Score every output against the brand criteria
         run: |
-          python scripts/evaluate.py --bench "bench/${{ github.event.inputs.engine }}" \
-            --pairs examples/pairs.json --out "bench/${{ github.event.inputs.engine }}/evaluation.md"
-          cat "bench/${{ github.event.inputs.engine }}/evaluation.md"
+          python scripts/evaluate.py --bench "bench/${{ env.ENGINE }}" \
+            --pairs examples/pairs.json --out "bench/${{ env.ENGINE }}/evaluation.md"
+          cat "bench/${{ env.ENGINE }}/evaluation.md"
       - name: Show results
         run: |
-          cat "bench/${{ github.event.inputs.engine }}/results.md"
-          ls -la "bench/${{ github.event.inputs.engine }}"
+          cat "bench/${{ env.ENGINE }}/results.md"
+          ls -la "bench/${{ env.ENGINE }}"
       - uses: actions/upload-artifact@v4
         with:
           name: benchmark-output
