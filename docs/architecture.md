@@ -7,6 +7,23 @@
 3. Never claim success without a check.
 4. No hosted AI API. Open weights or nothing.
 
+## What is ours and what is not
+
+The model is pretrained (FASHN VTON v1.5, Apache-2.0) and the code is ours.
+Nothing in the runtime calls a hosted AI API.
+
+| Piece | Source |
+| --- | --- |
+| Try-on transformer weights | FASHN VTON v1.5, Apache-2.0, downloaded |
+| Pose ONNX models | DWPose, Apache-2.0, downloaded |
+| Human parser | FASHN, own licence, downloaded and cached |
+| Engine interface, composite engine | this repository |
+| Agent loop, verification, CLI, API, tests, CI | this repository |
+
+Network policy: `scripts/download_weights.py` is the only step that downloads
+anything. After it runs, inference reads local files and the Hugging Face cache.
+`tests/test_offline.py` enforces this for the CPU path by blocking sockets.
+
 ## Layers
 
 ```

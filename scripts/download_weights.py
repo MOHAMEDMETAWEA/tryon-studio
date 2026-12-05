@@ -1,30 +1,88 @@
-"""Download the FASHN VTON v1.5 weights into a local directory."""
+"""One-time weight download. This is the only step that touches the network.
+
+    python scripts/download_weights.py --weights-dir weights
+
+Downloads, once:
+  * model.safetensors  - the try-on transformer (fashn-ai/fashn-vton-1.5)
+  * DWPose ONNX models - pose detection (fashn-ai/DWPose)
+  * FASHN human parser - cached in the Hugging Face cache on first use
+
+After this finishes, inference makes no outbound network calls: the pipeline
+reads the local files and the cached parser weights. Pass --skip-parser to skip
+the parser (mask-free runs still initialise it, so only do that on purpose).
+"""
 
 from __future__ import annotations
 
 import argparse
-import subprocess
 import sys
 from pathlib import Path
+
+TRACKED: list[dict[str, str]] = []
+
+
+def _record(repo: str, filename: str, path: str) -> None:
+    TRACKED.append({"repo": repo, "file": filename, "path": path})
+
+
+def download_tryon_model(weights_dir: Path) -> Path:
+    from huggingface_hub import hf_hub_download
+
+    print("Downloading try-on weights (model.safetensors)...")
+    path = hf_hub_download(
+        repo_id="fashn-ai/fashn-vton-1.5",
+        filename="model.safetensors",
+        local_dir=str(weights_dir),
+    )
+    _record("fashn-ai/fashn-vton-1.5", "model.safetensors", path)
+    return Path(path)
+
+
+def download_dwpose(weights_dir: Path) -> Path:
+    from huggingface_hub import hf_hub_download
+
+    target = weights_dir / "dwpose"
+    target.mkdir(parents=True, exist_ok=True)
+    for filename in ("yolox_l.onnx", "dw-ll_ucoco_384.onnx"):
+        print(f"Downloading DWPose/{filename}...")
+        path = hf_hub_download(
+            repo_id="fashn-ai/DWPose", filename=filename, local_dir=str(target)
+        )
+        _record("fashn-ai/DWPose", filename, path)
+    return target
+
+
+def download_human_parser() -> None:
+    print("Caching the FASHN human parser weights...")
+    from fashn_human_parser import FashnHumanParser
+
+    FashnHumanParser(device="cpu")
+    _record("fashn-ai/fashn-human-parser", "(huggingface cache)", "cache")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--weights-dir", default="weights")
+    parser.add_argument(
+        "--skip-parser",
+        action="store_true",
+        help="do not cache the human parser (inference will then need the network)",
+    )
     args = parser.parse_args()
     target = Path(args.weights_dir).resolve()
     target.mkdir(parents=True, exist_ok=True)
     try:
-        from huggingface_hub import snapshot_download
-    except ImportError:
-        print("huggingface_hub is missing: pip install -e '.[fashn]'", file=sys.stderr)
+        download_tryon_model(target)
+        download_dwpose(target)
+        if not args.skip_parser:
+            download_human_parser()
+    except ImportError as exc:
+        print(f"missing dependency: {exc}. Install with: pip install -e '.[fashn]'", file=sys.stderr)
         return 2
-    path = snapshot_download(
-        repo_id="fashn-ai/fashn-vton-1.5",
-        local_dir=str(target),
-        allow_patterns=["*.safetensors", "dwpose/*", "*.json", "*.yaml", "*.txt"],
-    )
-    print(f"weights in {path}")
+    print("\nDownloaded:")
+    for item in TRACKED:
+        print(f"  {item['repo']}:{item['file']} -> {item['path']}")
+    print("\nInference is now offline: no further network access is needed.")
     return 0
 
 

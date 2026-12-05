@@ -12,6 +12,47 @@ from an open-weight checkpoint you download yourself.
 It is a geometric composite, and it looks like one. That is the honest state of
 the free path; the photoreal engine is the one below.*
 
+## What is ours and what is not
+
+This repository does not contain a trained model, and nothing here calls a hosted
+AI API at runtime. Say it plainly, because it is the first thing a reader will
+wonder.
+
+**Not ours**
+
+* The try-on model: FASHN VTON v1.5, a 972M-parameter diffusion transformer
+  trained by FASHN AI and released under Apache-2.0. We download the published
+  weights. We did not train, fine-tune or modify them.
+* Pose detection: the DWPose ONNX models (Apache-2.0), published by the DWPose
+  authors and fetched from `fashn-ai/DWPose`.
+* Human parsing: FASHN's SegFormer-based parser, which carries its own licence
+  (see `docs/licences.md`).
+* The CPU baseline uses no learned weights at all. It is OpenCV geometry.
+
+**Ours**
+
+* The engine abstraction, and the whole `composite` engine: garment cut-out,
+  face-anchored torso estimate, perspective warp, feathered blend, LAB colour
+  matching, face paste-back.
+* The agent loop: analyse, plan, act, verify, retry, report, with a structured
+  JSON report you can diff and log.
+* The verification layer and its thresholds, the CLI, the FastAPI service, the
+  test suite, the CI pipeline and these docs.
+
+**Network, exactly**
+
+* Runtime makes zero outbound network calls once the weights are cached.
+* The one network step is `scripts/download_weights.py`. It fetches
+  `model.safetensors`, the two DWPose ONNX files, and caches the human parser
+  weights. Run it once; it prints every file it fetched.
+* `tests/test_offline.py` blocks sockets at the process level and runs the whole
+  agent loop, so the claim is tested, not asserted, for the CPU path. For the
+  quality engine the same claim rests on reading FASHN's code (local files plus
+  the populated Hugging Face cache) until the engine has been run offline once.
+
+In one line: the intelligence is a pretrained open-weight model; the engineering
+around it is ours.
+
 ## Status
 
 | Part | State | Notes |

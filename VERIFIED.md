@@ -9,7 +9,7 @@ been run, whatever the code looks like.
 
 | Item | Command | Result |
 | --- | --- | --- |
-| Test suite | `pytest -q` | 23 passed, 0 failed (1.1 s, 1 vCPU) |
+| Test suite | `pytest -q` | 24 passed, 0 failed (1.6 s, 1 vCPU) |
 | Lint | `ruff check src tests` | All checks passed |
 | Format | `ruff format --check src tests` | 19 files already formatted |
 | Types | `mypy src/tryon_studio` | Success: no issues found in 14 source files |
@@ -17,6 +17,7 @@ been run, whatever the code looks like.
 | Baseline speed | same command, timed | 0.48 s per image on 1 vCPU / 2 GB RAM, no GPU |
 | Verification catches a no-op | `test_verification_rejects_an_untouched_image` | passes: an unchanged image is rejected |
 | Consent gate | `test_cli_refuses_without_consent` | exit code 3, message shown |
+| Offline runtime (CPU path) | `pytest tests/test_offline.py` | passes: sockets blocked at process level, full agent loop still produces an image |
 | Repo pushed | `git push https://github.com/MOHAMEDMETAWEA/tryon-studio.git main` | branch `main` created |
 
 ## Not run yet
@@ -24,6 +25,7 @@ been run, whatever the code looks like.
 | Item | Why | What it needs |
 | --- | --- | --- |
 | FASHN VTON v1.5 inference, CPU | no machine here has the RAM to load a 2 GB checkpoint (1 vCPU / 2 GB boxes). Run dispatched 21:48 Cairo on a 4 vCPU / 16 GB runner, 8 steps; result pending | collect the artifact and paste the measured time here |
+| Offline run of the quality engine | the engine has not run here yet | rerun `scripts/download_weights.py`, then run inference with sockets blocked and confirm |
 | FASHN VTON v1.5 inference, GPU | no GPU available | ~8 GB VRAM, or a ZeroGPU Space |
 | Real-photo evaluation (before/after with measured similarity) | needs the quality engine first | GPU run, then a fixed evaluation set |
 | Web UI | not built | next milestone |
