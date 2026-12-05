@@ -4,15 +4,14 @@
 #   STEPS=30 bash scripts/colab_run.sh
 #
 # Installs the engine, downloads the weights once, asserts the engine really
-# loads, renders the six benchmark pairs timed, and copies the output to Drive
-# so a dropped session does not cost the renders. Fails loudly: no step is
-# allowed to pass while doing nothing.
+# loads, renders the six benchmark pairs timed, and zips the output so it can be
+# downloaded from the session's file browser. No OAuth grant is involved.
+# Fails loudly: no step is allowed to pass while doing nothing.
 set -euo pipefail
 
 STEPS="${STEPS:-30}"
 REPO="${REPO:-/content/tryon-studio}"
 OUT="${OUT:-/content/tryon-colab}"
-DRIVE="${DRIVE:-/content/drive/MyDrive/tryon-colab}"
 
 cd "$REPO"
 
@@ -51,10 +50,8 @@ mkdir -p "$OUT"
 echo "== what came out =="
 cat "$OUT/bench-$STEPS/results.md"
 
-if [ -d /content/drive/MyDrive ]; then
-  mkdir -p "$DRIVE"
-  cp -r "$OUT/bench-$STEPS" "$DRIVE/"
-  echo "copied to $DRIVE/bench-$STEPS"
-else
-  echo "Drive is not mounted; outputs are at $OUT/bench-$STEPS"
-fi
+# One zip for the session's file browser: Files > content > tryon-colab > download.
+cd "$OUT"
+zip -q -r "/content/tryon-colab-$STEPS-steps.zip" "bench-$STEPS"
+echo "zip: /content/tryon-colab-$STEPS-steps.zip"
+ls -la /content/tryon-colab-$STEPS-steps.zip
