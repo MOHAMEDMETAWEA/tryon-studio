@@ -27,11 +27,19 @@ bench = _load_benchmark()
 
 
 def test_cell_name_carries_every_sweep_dimension():
-    name = bench._cell_name("t-shirt", 30, 1.5, 123)
+    name = bench._cell_name("t-shirt", 30, 1.5, 123, 0)
     assert name == "t-shirt_s30_g1.5_seed123"
-    assert bench._cell_name("t-shirt", 30, 1.0, 123) != name
-    assert bench._cell_name("t-shirt", 20, 1.5, 123) != name
-    assert bench._cell_name("t-shirt", 30, 1.5, 42) != name
+    assert bench._cell_name("t-shirt", 30, 1.0, 123, 0) != name
+    assert bench._cell_name("t-shirt", 20, 1.5, 123, 0) != name
+    assert bench._cell_name("t-shirt", 30, 1.5, 42, 0) != name
+    # A second sample of the same cell gets its own files, never overwriting.
+    assert bench._cell_name("t-shirt", 30, 1.5, 123, 1) == "t-shirt_s30_g1.5_seed123_sample1"
+
+
+def test_finite_round_turns_nan_into_null():
+    assert bench._finite_round(float("nan")) is None
+    assert bench._finite_round(float("inf")) is None
+    assert bench._finite_round(1.23456) == 1.2346
 
 
 def test_run_id_changes_with_the_configuration():
