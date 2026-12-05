@@ -213,11 +213,13 @@ append behaviour and argument rules, and the CLI.
 * This repository: Apache-2.0.
 * FASHN VTON v1.5 weights and code: Apache-2.0, commercial use allowed
   (https://huggingface.co/fashn-ai/fashn-vton-1.5).
-* Caveat that matters commercially: FASHN's bundled human parser inherits the
-  NVIDIA SegFormer source licence, which is not a clean commercial licence. The
-  model runs mask-free by default; before selling this as a service, the parser
-  dependency has to be removed or replaced with a permissively licensed
-  segmentation model. That work is on the roadmap, not done.
+* FASHN's bundled human parser is a SegFormer derivative under the NVIDIA Source
+  Code License, and the upstream pipeline loads it on construction. This
+  repository no longer uses it: `src/tryon_studio/engines/own_parser.py` supplies
+  our own segmenter in its place, and the engine installs it before `fashn_vton`
+  is imported, so the parser package need not even be installed and no NVIDIA
+  weights are downloaded. Two tests hold that. The licence files are in
+  `docs/licences.md`.
 * For contrast: IDM-VTON, CatVTON, OOTDiffusion and StableVITON are all
   CC BY-NC-SA (non-commercial). They are reference material here, not a
   shippable engine.

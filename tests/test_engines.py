@@ -129,3 +129,36 @@ def test_a_reframed_output_is_measured_not_failed(person, garment):
     assert "size_preserved" not in check.checks
     assert check.ok, check.failures
     assert check.failures == []
+
+
+def test_the_fashn_engine_installs_our_parser_before_importing_fashn(monkeypatch, tmp_path):
+    """The licence fix, proved at the seam: no NVIDIA parser can be loaded.
+
+    ``fashn_vton.pipeline`` imports the parser package at import time and
+    instantiates it in the pipeline constructor, so the shim has to be in place
+    before the import. This test fakes ``fashn_vton`` and records what the
+    constructor saw.
+    """
+    import sys
+    import types
+
+    from tryon_studio.engines import own_parser
+    from tryon_studio.engines.fashn import FashnEngine
+
+    seen: dict[str, object] = {}
+
+    class FakePipeline:
+        def __init__(self, weights_dir=None, device=None):
+            seen["parser_module"] = sys.modules.get("fashn_human_parser")
+            self.hp_model = None
+
+    fake = types.ModuleType("fashn_vton")
+    fake.TryOnPipeline = FakePipeline  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "fashn_vton", fake)
+    monkeypatch.delitem(sys.modules, "fashn_human_parser", raising=False)
+
+    FashnEngine(weights_dir=str(tmp_path))._load()
+
+    parser_module = seen["parser_module"]
+    assert parser_module is not None
+    assert getattr(parser_module, "FashnHumanParser", None) is own_parser.OwnPersonParser

@@ -13,11 +13,24 @@ Apache-2.0.
   https://github.com/fashn-AI/fashn-vton-1.5
 * Model: 972M-parameter MMDiT, pixel space, 576x864 output, mask-free by default.
 * Documented requirements: ~8 GB VRAM, ~5 s per image on an H100.
-* **Caveat:** the bundled human parser is a SegFormer-B4 derivative and its
-  model card says it inherits the NVIDIA Source Code License. That licence is not
-  a clean commercial licence. Mask-free inference reduces the dependency, but the
-  parser is still initialised by the pipeline. Before selling this as a service,
-  remove or replace it, and say so in the product's terms.
+* **The bundled human parser is gone from our path.** Its model card
+  (https://huggingface.co/fashn-ai/fashn-human-parser) declares
+  `license: other`, `license_name: nvidia-segformer`, and its own LICENSE file
+  says the model "inherits the NVIDIA Source Code License for SegFormer". The
+  FASHN pipeline imports it at module import and instantiates it in its
+  constructor, so the default path used to load NVIDIA-inherited weights whether
+  or not masking was on.
+  `src/tryon_studio/engines/own_parser.py` replaces it: the engine installs a
+  module of the same name in `sys.modules` before `fashn_vton` is imported, so
+  the pipeline's `from fashn_human_parser import ...` resolves to our own code,
+  and the parser object it builds is our own background/foreground segmenter.
+  No NVIDIA weights are downloaded, loaded or required, and the parser package
+  does not need to be installed. Two tests hold this: one replaces an installed
+  package with the shim, one proves the engine installs the shim before it
+  imports `fashn_vton`.
+  Still open, and stated as open: the FASHN VTON weights themselves are
+  Apache-2.0, but a rendered image is also the product of its training data, and
+  nothing here is legal advice. Get a lawyer's read before a commercial launch.
 
 ## Engines we deliberately did not ship
 

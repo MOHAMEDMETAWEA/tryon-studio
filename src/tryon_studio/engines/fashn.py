@@ -42,6 +42,14 @@ class FashnEngine:
 
     def _load(self):
         if self._pipeline is None:
+            # Before fashn_vton is imported: its pipeline module imports the
+            # human-parser package at import time, and that package's model
+            # inherits NVIDIA's SegFormer licence. The shim answers those
+            # imports with our own segmenter, so no NVIDIA weights are
+            # downloaded or loaded.
+            from .own_parser import install_shim
+
+            install_shim()
             from fashn_vton import TryOnPipeline
 
             kwargs = {"weights_dir": self.weights_dir}
@@ -53,6 +61,11 @@ class FashnEngine:
     def run(self, request: TryOnRequest) -> TryOnResult:
         started = time.perf_counter()
         pipeline = self._load()
+        # The stand-in parser needs to know which garment label to write. The
+        # pipeline calls it without the category, so hand it over first.
+        parser = getattr(pipeline, "hp_model", None)
+        if parser is not None and hasattr(parser, "category_hint"):
+            parser.category_hint = request.category.value
         output = pipeline(
             person_image=request.person.convert("RGB"),
             garment_image=request.garment.convert("RGB"),
