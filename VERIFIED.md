@@ -1,6 +1,6 @@
 # What is verified, what is not
 
-Last updated: 5 December 2026, commit at the time of writing: the second push.
+Last updated: 5 December 2026, on the `main` branch. CI is green on this tree (lint, format, types, tests, CLI smoke test).
 
 This file is the honest scoreboard. If a line here says "not run", it has not
 been run, whatever the code looks like.
