@@ -38,7 +38,9 @@ def colour_match(
     return generated * (1 - alpha[..., None]) + out.astype(np.float32) * alpha[..., None]
 
 
-def paste_face(result: np.ndarray, person: np.ndarray, face: Box, feather: float = 0.25) -> np.ndarray:
+def paste_face(
+    result: np.ndarray, person: np.ndarray, face: Box, feather: float = 0.25
+) -> np.ndarray:
     """Copy the original face region back so the person stays recognisable."""
     h, w = result.shape[:2]
     pad_x, pad_y = int(face.w * 0.35), int(face.h * 0.35)
@@ -51,8 +53,14 @@ def paste_face(result: np.ndarray, person: np.ndarray, face: Box, feather: float
     region = np.zeros((h, w), np.float32)
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     cv2.ellipse(
-        region, (int(cx), int(cy)),
-        (int((x1 - x0) / 2), int((y1 - y0) / 2)), 0, 0, 360, 1.0, -1,
+        region,
+        (int(cx), int(cy)),
+        (int((x1 - x0) / 2), int((y1 - y0) / 2)),
+        0,
+        0,
+        360,
+        1.0,
+        -1,
     )
     region = cv2.GaussianBlur(region, (0, 0), max(1.0, feather * min(x1 - x0, y1 - y0)))
     a = region[..., None]

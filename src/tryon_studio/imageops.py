@@ -11,7 +11,7 @@ from PIL import Image, ImageOps
 
 def load_image(path: str | Path, max_side: int | None = 1600) -> Image.Image:
     """Load an image as RGB, honouring EXIF orientation."""
-    img = Image.open(path)
+    img: Image.Image = Image.open(path)
     img = ImageOps.exif_transpose(img)
     img = img.convert("RGB")
     if max_side and max(img.size) > max_side:
@@ -28,7 +28,9 @@ def fit_longest_side(img: Image.Image, target: int) -> Image.Image:
     scale = target / max(w, h)
     if scale >= 1:
         return img
-    return img.resize((max(1, round(w * scale)), max(1, round(h * scale))), Image.LANCZOS)
+    return img.resize(
+        (max(1, round(w * scale)), max(1, round(h * scale))), Image.Resampling.LANCZOS
+    )
 
 
 def to_np(img: Image.Image) -> np.ndarray:
@@ -57,7 +59,7 @@ def letterbox(img: Image.Image, size: tuple[int, int], fill: int = 255) -> Image
     target_w, target_h = size
     scale = min(target_w / img.width, target_h / img.height)
     new_w, new_h = max(1, round(img.width * scale)), max(1, round(img.height * scale))
-    resized = img.resize((new_w, new_h), Image.LANCZOS)
+    resized = img.resize((new_w, new_h), Image.Resampling.LANCZOS)
     canvas = Image.new("RGB", (target_w, target_h), (fill, fill, fill))
     canvas.paste(resized, ((target_w - new_w) // 2, (target_h - new_h) // 2))
     return canvas

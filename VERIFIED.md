@@ -1,0 +1,46 @@
+# What is verified, what is not
+
+Last updated: 5 December 2026, commit at the time of writing: the second push.
+
+This file is the honest scoreboard. If a line here says "not run", it has not
+been run, whatever the code looks like.
+
+## Verified, with the command and the result
+
+| Item | Command | Result |
+| --- | --- | --- |
+| Test suite | `pytest -q` | 20 passed, 0 failed (0.8 s, 1 vCPU) |
+| Lint | `ruff check src tests` | All checks passed |
+| Format | `ruff format --check src tests` | 19 files already formatted |
+| Types | `mypy src/tryon_studio` | Success: no issues found in 14 source files |
+| CLI end to end | `tryon-studio --person examples/person_generated.png --garment examples/garment_flatlay_generated.png --category tops --consent --out outputs/` | exit 0, one PNG written, verification passed |
+| Baseline speed | same command, timed | 0.48 s per image on 1 vCPU / 2 GB RAM, no GPU |
+| Verification catches a no-op | `test_verification_rejects_an_untouched_image` | passes: an unchanged image is rejected |
+| Consent gate | `test_cli_refuses_without_consent` | exit code 3, message shown |
+| Repo pushed | `git push https://github.com/MOHAMEDMETAWEA/tryon-studio.git main` | branch `main` created |
+
+## Not run yet
+
+| Item | Why | What it needs |
+| --- | --- | --- |
+| FASHN VTON v1.5 inference, CPU | no machine here has the RAM to load a 2 GB checkpoint (1 vCPU / 2 GB boxes) | the `generate-samples` workflow on a 4 vCPU / 16 GB GitHub runner |
+| FASHN VTON v1.5 inference, GPU | no GPU available | ~8 GB VRAM, or a ZeroGPU Space |
+| Real-photo evaluation (before/after with measured similarity) | needs the quality engine first | GPU run, then a fixed evaluation set |
+| Web UI | not built | next milestone |
+| HTTP API | written, not exercised | `fastapi`/`httpx` not installed in the test environment yet |
+
+## Known limits
+
+* The CPU baseline is a geometric composite. It does not model sleeves, collars,
+  fabric folds or occlusion. It is visibly a composite and is labelled as such
+  in the README and in the UI.
+* The baseline assumes a plain background for the garment photo. On a busy
+  background the cut-out keeps too much, and the verification step is what
+  catches the failure.
+* Face detection uses OpenCV's Haar cascade, which misses profile and low-light
+  faces. When no face is found the torso estimate falls back to a centred
+  portrait assumption, and the face-preservation check is skipped rather than
+  guessed.
+* The quality engine outputs 576x864 px.
+* The bundled FASHN human parser inherits the NVIDIA SegFormer source licence,
+  which is not a clean commercial licence. See `docs/licences.md`.

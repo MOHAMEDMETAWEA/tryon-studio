@@ -6,7 +6,9 @@ from tryon_studio.contracts import Category, TryOnRequest
 
 
 def _request(person, garment, **kwargs):
-    return TryOnRequest(person=person, garment=garment, category=Category.TOPS, consent=True, **kwargs)
+    return TryOnRequest(
+        person=person, garment=garment, category=Category.TOPS, consent=True, **kwargs
+    )
 
 
 def test_agent_records_every_step(person, garment):
@@ -29,22 +31,33 @@ def test_agent_report_is_json_ready(person, garment):
 
 def test_cli_writes_an_image(person_path, garment_path, tmp_path):
     out = tmp_path / "out"
-    code = main([
-        "--person", str(person_path),
-        "--garment", str(garment_path),
-        "--category", "tops",
-        "--consent",
-        "--out", str(out),
-    ])
+    code = main(
+        [
+            "--person",
+            str(person_path),
+            "--garment",
+            str(garment_path),
+            "--category",
+            "tops",
+            "--consent",
+            "--out",
+            str(out),
+        ]
+    )
     assert code == 0
     assert (out / "tryon_0.png").exists()
 
 
 def test_cli_refuses_without_consent(person_path, garment_path, tmp_path, capsys):
-    code = main([
-        "--person", str(person_path),
-        "--garment", str(garment_path),
-        "--out", str(tmp_path / "out"),
-    ])
+    code = main(
+        [
+            "--person",
+            str(person_path),
+            "--garment",
+            str(garment_path),
+            "--out",
+            str(tmp_path / "out"),
+        ]
+    )
     assert code == 3
     assert "Consent" in capsys.readouterr().err

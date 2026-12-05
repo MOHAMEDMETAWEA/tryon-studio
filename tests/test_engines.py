@@ -6,7 +6,9 @@ from tryon_studio.pipeline import run_tryon, verify_result
 
 
 def _request(person, garment, **kwargs):
-    return TryOnRequest(person=person, garment=garment, category=Category.TOPS, consent=True, **kwargs)
+    return TryOnRequest(
+        person=person, garment=garment, category=Category.TOPS, consent=True, **kwargs
+    )
 
 
 def test_composite_runs_and_keeps_size(person, garment):

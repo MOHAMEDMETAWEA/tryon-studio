@@ -40,9 +40,7 @@ class CompositeEngine:
         gh, gw = crop.shape[:2]
 
         quad = torso_quad(person, request.category.value)
-        src = np.array(
-            [[0, 0], [gw - 1, 0], [gw - 1, gh - 1], [0, gh - 1]], dtype=np.float32
-        )
+        src = np.array([[0, 0], [gw - 1, 0], [gw - 1, gh - 1], [0, gh - 1]], dtype=np.float32)
         matrix = cv2.getPerspectiveTransform(src, quad.astype(np.float32))
         warped = cv2.warpPerspective(
             crop, matrix, (pw, ph), flags=cv2.INTER_LINEAR, borderValue=(0, 0, 0, 0)
@@ -64,6 +62,8 @@ class CompositeEngine:
             "note": "CPU baseline: geometric warp and blend, not a generative model",
         }
         return TryOnResult(
-            images=[to_pil(out)], engine=self.name, elapsed_s=time.perf_counter() - started,
+            images=[to_pil(out)],
+            engine=self.name,
+            elapsed_s=time.perf_counter() - started,
             meta=meta,
         )

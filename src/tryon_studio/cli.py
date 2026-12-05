@@ -1,6 +1,6 @@
 """Command line entry point.
 
-    tryon-studio --person me.jpg --garment shirt.jpg --category tops --consent --out out/
+tryon-studio --person me.jpg --garment shirt.jpg --category tops --consent --out out/
 """
 
 from __future__ import annotations

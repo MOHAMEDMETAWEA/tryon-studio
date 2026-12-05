@@ -12,7 +12,7 @@ from __future__ import annotations
 import time
 from dataclasses import asdict, dataclass, field
 
-from .contracts import Category, TryOnRequest
+from .contracts import TryOnRequest
 from .engines.base import resolve_engine
 from .pipeline import run_tryon, verify_result
 from .preprocess import detect_faces, garment_cutout, guess_category
@@ -62,7 +62,8 @@ class TryOnAgent:
         mask, box = garment_cutout(request.garment)
         guessed = guess_category(request.garment, mask)
         report.add(
-            "analyse", True,
+            "analyse",
+            True,
             f"{len(faces)} face(s) in the person photo, garment cut-out "
             f"{box.w}x{box.h}, guessed category {guessed!r}",
             time.perf_counter() - t,
@@ -71,14 +72,16 @@ class TryOnAgent:
         engine = self.engine or resolve_engine(request.engine or self.engine_name)
         report.engine = engine.name
         report.add(
-            "plan", True,
-            f"engine {engine.name!r} "
-            f"({'needs a GPU' if engine.requires_gpu else 'CPU baseline'})",
+            "plan",
+            True,
+            f"engine {engine.name!r} ({'needs a GPU' if engine.requires_gpu else 'CPU baseline'})",
         )
 
         for attempt in range(1, self.max_attempts + 1):
             report.attempts = attempt
-            attempt_request = TryOnRequest(**{**request.__dict__, "seed": request.seed + attempt - 1})
+            attempt_request = TryOnRequest(
+                **{**request.__dict__, "seed": request.seed + attempt - 1}
+            )
             t = time.perf_counter()
             result = run_tryon(attempt_request, engine=engine)
             run_s = time.perf_counter() - t
@@ -88,7 +91,8 @@ class TryOnAgent:
             if check.ok:
                 report.images = result.images
                 report.add(
-                    "report", True,
+                    "report",
+                    True,
                     f"{len(result.images)} image(s) from {engine.name} in {result.elapsed_s:.1f}s",
                 )
                 report.elapsed_s = time.perf_counter() - started

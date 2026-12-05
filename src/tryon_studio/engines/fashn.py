@@ -30,10 +30,14 @@ class FashnEngine:
     def available(self) -> tuple[bool, str]:
         try:
             import fashn_vton  # noqa: F401
-        except Exception as exc:  # pragma: no cover - depends on install
+        except Exception as exc:  # noqa: BLE001 - probe must never raise
+            # any import-time failure (missing lib, broken CUDA build) means unusable
             return False, f"fashn-vton is not installed ({type(exc).__name__})"
         if not os.path.isdir(self.weights_dir):
-            return False, f"weights not found at {self.weights_dir!r}; run scripts/download_weights.py"
+            return (
+                False,
+                f"weights not found at {self.weights_dir!r}; run scripts/download_weights.py",
+            )
         return True, "FASHN VTON v1.5"
 
     def _load(self):

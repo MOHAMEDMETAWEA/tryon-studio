@@ -17,7 +17,7 @@ class Category(str, Enum):
     ONE_PIECES = "one-pieces"
 
     @classmethod
-    def parse(cls, value: str | "Category") -> "Category":
+    def parse(cls, value: str | Category) -> Category:
         if isinstance(value, Category):
             return value
         key = str(value).strip().lower().replace("_", "-").replace(" ", "-")
@@ -77,5 +77,4 @@ class Engine(Protocol):
     def available(self) -> tuple[bool, str]:
         """Return (usable, reason). Never raises."""
 
-    def run(self, request: TryOnRequest) -> TryOnResult:
-        ...
+    def run(self, request: TryOnRequest) -> TryOnResult: ...

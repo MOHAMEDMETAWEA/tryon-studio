@@ -15,6 +15,7 @@ from PIL import Image
 
 from .imageops import to_np
 
+
 def _load_cascade():
     """Haar cascade if this OpenCV build ships the objdetect module.
 
@@ -46,7 +47,7 @@ class Box:
     def bottom(self) -> int:
         return self.y + self.h
 
-    def clip(self, width: int, height: int) -> "Box":
+    def clip(self, width: int, height: int) -> Box:
         x0 = max(0, min(self.x, width - 1))
         y0 = max(0, min(self.y, height - 1))
         x1 = max(x0 + 1, min(self.x + self.w, width))
@@ -77,12 +78,10 @@ def garment_cutout(garment: Image.Image, tolerance: float = 20.0) -> tuple[np.nd
     rgb = to_np(garment)
     if garment.mode in ("RGBA", "LA"):
         alpha = np.asarray(garment.convert("RGBA"))[:, :, 3]
-        mask = (alpha > 16).astype(np.uint8) * 255
+        mask: np.ndarray = (alpha > 16).astype(np.uint8) * 255
     else:
         lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB).astype(np.float32)
-        border = np.concatenate(
-            [lab[0, :], lab[-1, :], lab[:, 0], lab[:, -1]], axis=0
-        )
+        border = np.concatenate([lab[0, :], lab[-1, :], lab[:, 0], lab[:, -1]], axis=0)
         background = np.median(border, axis=0)
         distance = np.linalg.norm(lab - background, axis=2)
         mask = (distance > tolerance).astype(np.uint8) * 255
@@ -113,7 +112,8 @@ def person_silhouette(person: Image.Image, tolerance: float = 18.0) -> np.ndarra
 
 def largest_component(mask: np.ndarray) -> np.ndarray:
     """Keep only the biggest connected blob; drop specks and stray corners."""
-    count, labels, stats, _ = cv2.connectedComponentsWithStats((mask > 0).astype(np.uint8), 8)
+    binary = (mask > 0).astype(np.uint8)
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(binary, connectivity=8)
     if count <= 1:
         return mask
     areas = stats[1:, cv2.CC_STAT_AREA]

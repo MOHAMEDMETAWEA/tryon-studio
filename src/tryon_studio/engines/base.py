@@ -20,9 +20,7 @@ def get_engine(name: str, **kwargs) -> Engine:
     classes = _classes()
     key = (name or "").strip().lower()
     if key not in classes:
-        raise EngineUnavailable(
-            f"unknown engine {name!r}; choose one of {sorted(classes)}"
-        )
+        raise EngineUnavailable(f"unknown engine {name!r}; choose one of {sorted(classes)}")
     engine = classes[key](**kwargs)
     ok, reason = engine.available()
     if not ok:
@@ -47,11 +45,15 @@ def resolve_engine(requested: str | None = None) -> Engine:
     """
     if requested:
         return get_engine(requested)
-    try:
-        import torch  # noqa: F401
-
-        if torch.cuda.is_available():
-            return get_engine("fashn")
-    except Exception:
-        pass
+    if cuda_available():
+        return get_engine("fashn")
     return get_engine("composite")
+
+
+def cuda_available() -> bool:
+    """True when torch is installed and sees a CUDA device. Never raises."""
+    try:
+        import torch
+    except ImportError:
+        return False
+    return bool(torch.cuda.is_available())

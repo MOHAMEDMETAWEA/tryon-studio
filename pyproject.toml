@@ -26,7 +26,7 @@ fashn = [
     "tqdm>=4.65",
 ]
 api = ["fastapi>=0.110", "uvicorn>=0.27", "python-multipart>=0.0.9"]
-dev = ["pytest>=8.0", "pytest-timeout>=2.2"]
+dev = ["pytest>=8.0", "pytest-timeout>=2.2", "ruff>=0.6", "mypy>=1.10"]
 
 [project.scripts]
 tryon-studio = "tryon_studio.cli:main"
@@ -41,3 +41,20 @@ markers = [
     "slow: end-to-end runs that load real model weights",
     "gpu: needs a CUDA device",
 ]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "S", "BLE", "UP", "SIM"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]
+"src/tryon_studio/api.py" = ["B008"]
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+warn_unused_ignores = true
