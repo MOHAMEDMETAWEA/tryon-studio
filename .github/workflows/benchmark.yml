@@ -12,6 +12,9 @@ on:
       engine:
         description: "fashn (only commercially usable engine so far)"
         default: "fashn"
+      pairs_only:
+        description: "Comma-separated pair names, empty for all"
+        default: ""
 
 jobs:
   bench:
@@ -51,7 +54,13 @@ jobs:
           /usr/bin/time -v python scripts/benchmark.py \
             --engine "${{ github.event.inputs.engine }}" \
             --steps "${{ github.event.inputs.steps }}" \
-            --pairs examples/pairs.json --out "bench/${{ github.event.inputs.engine }}"
+            --pairs examples/pairs.json --only "${{ github.event.inputs.pairs_only }}" \
+            --out "bench/${{ github.event.inputs.engine }}"
+      - name: Score every output against the brand criteria
+        run: |
+          python scripts/evaluate.py --bench "bench/${{ github.event.inputs.engine }}" \
+            --pairs examples/pairs.json --out "bench/${{ github.event.inputs.engine }}/evaluation.md"
+          cat "bench/${{ github.event.inputs.engine }}/evaluation.md"
       - name: Show results
         run: |
           cat "bench/${{ github.event.inputs.engine }}/results.md"

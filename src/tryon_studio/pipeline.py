@@ -41,9 +41,17 @@ def verify_result(request: TryOnRequest, result: TryOnResult) -> Verification:
         return Verification(False, {"has_image": False}, {}, ["engine returned no image"])
 
     out = result.images[0].convert("RGB")
+    metrics["output_short_side"] = float(min(out.size))
+    metrics["person_short_side"] = float(min(request.person.size))
     checks["size_preserved"] = out.size == request.person.size
-    if not checks["size_preserved"]:
-        failures.append(f"output size {out.size} != person size {request.person.size}")
+    aspect_out = out.width / out.height
+    aspect_in = request.person.width / request.person.height
+    checks["aspect_preserved"] = abs(aspect_out - aspect_in) / aspect_in <= 0.02
+    if not checks["aspect_preserved"]:
+        failures.append(f"output aspect {aspect_out:.3f} does not match person {aspect_in:.3f}")
+    # An engine may return a smaller image than the person (a fixed-size model
+    # does). That is recorded as a resolution metric, not treated as a broken
+    # frame; upscaling it silently would hide the loss.
 
     quad = torso_quad(request.person, request.category.value)
     x0, y0 = int(quad[:, 0].min()), int(quad[:, 1].min())

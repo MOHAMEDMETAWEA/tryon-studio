@@ -75,12 +75,18 @@ def main() -> int:
     parser.add_argument("--out", required=True)
     parser.add_argument("--steps", type=int, default=8)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--only", default=None, help="comma-separated pair names to run")
     args = parser.parse_args()
 
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     engine = get_engine(args.engine)
     pairs = json.loads(Path(args.pairs).read_text())
+    if args.only:
+        wanted = {name.strip() for name in args.only.split(",") if name.strip()}
+        pairs = [p for p in pairs if p["name"] in wanted]
+        if not pairs:
+            raise SystemExit(f"no pairs matched --only {args.only}")
 
     rows = []
     for pair in pairs:

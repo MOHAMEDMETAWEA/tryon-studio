@@ -3,18 +3,43 @@
     "name": "t-shirt",
     "person": "examples/person_generated.png",
     "garment": "examples/garment_flatlay_generated.png",
-    "category": "tops"
+    "category": "tops",
+    "garment_shot": "flat-lay"
   },
   {
     "name": "formal-shirt",
     "person": "examples/person_generated.png",
     "garment": "examples/garment_formal_shirt_generated.png",
-    "category": "tops"
+    "category": "tops",
+    "garment_shot": "flat-lay"
   },
   {
     "name": "trousers",
     "person": "examples/person_generated.png",
     "garment": "examples/garment_trousers_generated.png",
-    "category": "bottoms"
+    "category": "bottoms",
+    "garment_shot": "flat-lay"
+  },
+  {
+    "name": "dress",
+    "person": "examples/person_woman_generated.png",
+    "garment": "examples/garment_dress_flatlay_generated.png",
+    "category": "one-pieces",
+    "garment_shot": "flat-lay"
+  },
+  {
+    "name": "jacket",
+    "person": "examples/person_generated.png",
+    "garment": "examples/garment_jacket_flatlay_generated.png",
+    "category": "tops",
+    "garment_shot": "flat-lay",
+    "note": "outerwear: FASHN's category set has no jacket class, so this pair tests whether outerwear is supported at all"
+  },
+  {
+    "name": "sweatshirt-onmodel",
+    "person": "examples/person_generated.png",
+    "garment": "examples/garment_sweatshirt_onmodel_generated.png",
+    "category": "tops",
+    "garment_shot": "on-model"
   }
 ]
