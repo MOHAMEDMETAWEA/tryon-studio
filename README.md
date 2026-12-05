@@ -6,6 +6,11 @@ photo of a garment, and it returns the person wearing that garment.
 No hosted AI API, no paid endpoint: every pixel comes from code in this repo or
 from an open-weight checkpoint you download yourself.
 
+**Live demo: <https://tryon-studio-q9g3.onrender.com>** - a free instance, so it
+sleeps when idle and a try-on there takes about fifteen to twenty seconds. The
+interactive engine on that page is the CPU baseline; the renders under it are the
+quality engine, made on a 4 vCPU runner, with their measured times.
+
 ![composite baseline result](examples/composite_result_tops.png)
 
 *Above: the CPU baseline engine on two AI-generated test images (no real person).
@@ -116,6 +121,16 @@ For the quality engine, download the weights once:
 ```bash
 python scripts/download_weights.py --weights-dir weights
 ```
+
+### Run the web demo
+
+```bash
+pip install -r requirements-demo.txt && pip install --no-deps -e .
+uvicorn tryon_studio.api:app --host 0.0.0.0 --port 8000   # http://localhost:8000
+```
+
+`render.yaml` is the same service on Render's free tier: no GPU, no card, no paid
+plan. The page greys out any engine the machine cannot run and says why.
 
 ## Use
 
