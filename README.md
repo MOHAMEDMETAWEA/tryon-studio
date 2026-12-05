@@ -122,6 +122,13 @@ For the quality engine, download the weights once:
 python scripts/download_weights.py --weights-dir weights
 ```
 
+### Run it on a free Colab T4
+
+Open `notebooks/colab-tryon.ipynb` in Colab (File > Open notebook > GitHub, paste
+the repo URL), set Runtime > Change runtime type > T4 GPU, then Run all. It
+installs, downloads the weights, renders the six benchmark pairs at full steps
+with per-image timing, and copies the results to your Drive.
+
 ### Run the web demo
 
 ```bash
