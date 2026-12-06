@@ -68,3 +68,12 @@ def test_data_file_keeps_its_shape() -> None:
             assert key in row, (row.get("name"), key)
         assert row["category"] in {"tops", "bottoms", "outerwear"}
         assert row["input"] in {"flat-lay", "on model"}
+
+
+def test_the_speed_claim_comes_from_the_fastest_rows() -> None:
+    from tryon_studio.api import fast_sentence
+
+    rows = gallery_rows()
+    sentence = fast_sentence(rows)
+    fastest = sorted(r["seconds"] for r in rows)[:3]
+    assert f"{fastest[0]}-{fastest[-1]} s" in sentence

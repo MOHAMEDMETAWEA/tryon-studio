@@ -90,6 +90,17 @@ def counts_sentence(rows: list[dict], others: list[dict]) -> str:
     )
 
 
+def fast_sentence(rows: list[dict]) -> str:
+    """The speed claim, taken from the fastest three measured renders."""
+    fastest = sorted(r["seconds"] for r in rows)[:3]
+    lo, hi = fastest[0], fastest[-1]
+    return (
+        f"The three fastest renders here came back in {lo}-{hi} s; the rest of each "
+        f"measured time is queue on a shared GPU, so a busy afternoon can double any "
+        f"number above."
+    )
+
+
 def render_index() -> str:
     """Read index.html and fill its counts, gallery and table from the data."""
     html = _INDEX.read_text()
@@ -104,6 +115,7 @@ def render_index() -> str:
         "<!--COUNTS-->": counts_sentence(rows, others),
         "<!--GALLERY-->": "\n".join(_figure(r) for r in others),
         "<!--TIMES-->": _table_rows(rows),
+        "<!--FAST-->": fast_sentence(rows),
     }
     for placeholder, value in fills.items():
         html = html.replace(placeholder, value)
