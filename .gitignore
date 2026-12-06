@@ -6,3 +6,6 @@ outputs/
 weights/
 *.egg-info/
 benchmarks/matrix-composite/
+
+# benchmark run output (renders live in docs/benchmark-images and app/gallery)
+bench/
