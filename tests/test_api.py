@@ -107,10 +107,21 @@ def test_unavailable_engine_is_a_400_with_the_reason(person, garment):
 def test_page_serves_the_demo_and_its_gallery():
     response = client.get("/")
     assert response.status_code == 200
-    assert "/gallery/tee.png" in response.text
+    assert "/gallery-real/blazer.png" in response.text
     assert 'id="garment_type"' in response.text
-    for name in ("tee", "shirt", "trousers", "dress", "jacket", "sweatshirt"):
-        assert client.get(f"/gallery/{name}.png").status_code == 200
+    # The gallery the page shows is the engine's own output, served as files so a
+    # visitor can open one full size. Every file the page references must exist,
+    # or the page is advertising a render nobody can look at.
+    for name in (
+        "tee",
+        "jeans",
+        "formal-shirt",
+        "sweatshirt",
+        "checked-shirt",
+        "heavyset-blazer",
+        "blazer",
+    ):
+        assert client.get(f"/gallery-real/{name}.png").status_code == 200, name
 
 
 def test_a_file_that_is_not_an_image_is_a_400(person):

@@ -330,7 +330,9 @@ def garment_placement(
         bottom = clip_y(max(a.ankle, top + 8))
         crotch = clip_y(min(max(a.crotch, top + 4), bottom - 4))
         cf = 0.34 if crotch_fraction is None else float(np.clip(crotch_fraction, 0.12, 0.6))
-        upper = Band(dst=_quad(a.cx, top, crotch, half_top, half_top * 0.96), src_top=0.0, src_bottom=cf)
+        upper = Band(
+            dst=_quad(a.cx, top, crotch, half_top, half_top * 0.96), src_top=0.0, src_bottom=cf
+        )
         lower = Band(
             dst=_quad(a.cx, crotch, bottom, half_top * 0.96, half_bottom),
             src_top=cf,
@@ -344,7 +346,9 @@ def garment_placement(
         bottom = clip_y(max(a.knee, top + 8))
         half_top = a.half_shoulder
         half_bottom = half_top * 0.80
-        band = Band(dst=_quad(a.cx, top, bottom, half_top, half_bottom), src_top=0.0, src_bottom=1.0)
+        band = Band(
+            dst=_quad(a.cx, top, bottom, half_top, half_bottom), src_top=0.0, src_bottom=1.0
+        )
         return Placement([band], band.dst.copy(), a, category)
 
     # tops: collar to hip, as before, because these renders already landed right
