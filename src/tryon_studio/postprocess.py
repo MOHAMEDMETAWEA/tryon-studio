@@ -101,9 +101,7 @@ def skin_reference(person: np.ndarray, face: Box) -> np.ndarray | None:
         return None
     rgb = patch.astype(np.uint8)
     ycc = cv2.cvtColor(rgb, cv2.COLOR_RGB2YCrCb).reshape(-1, 3)
-    keep = (
-        (ycc[:, 1] >= 133) & (ycc[:, 1] <= 180) & (ycc[:, 2] >= 77) & (ycc[:, 2] <= 135)
-    )
+    keep = (ycc[:, 1] >= 133) & (ycc[:, 1] <= 180) & (ycc[:, 2] >= 77) & (ycc[:, 2] <= 135)
     if int(keep.sum()) < 40:
         return None
     lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB).reshape(-1, 3).astype(np.float32)

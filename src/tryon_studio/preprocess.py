@@ -285,9 +285,7 @@ def garment_crotch_fraction(alpha: np.ndarray, default: float = 0.34) -> float:
         return int(np.sum(np.diff(np.r_[0, row, 0]) == 1))
 
     for y in range(h):
-        if runs(binary[y]) >= 2 and all(
-            runs(binary[yy]) >= 2 for yy in range(y, min(h, y + 15))
-        ):
+        if runs(binary[y]) >= 2 and all(runs(binary[yy]) >= 2 for yy in range(y, min(h, y + 15))):
             return y / h
     return default
 
