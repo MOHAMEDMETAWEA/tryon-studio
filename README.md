@@ -170,11 +170,15 @@ plan. The page greys out any engine the machine cannot run and says why.
 
 Measured, not guessed. Each of these is a number in `docs/benchmarks.md`.
 
-* **Bottoms do not take the garment's colour.** Trousers render at 117-118 delta E
-  from the garment at 20 steps and 576x768 - the model keeps its own jeans. The
-  fixed torso box and the changed-mask region agree to within one delta E, and the
-  mean change inside the region is only 22-26, so this is the model, not the
-  metric. Tops at the same settings sit at 1.8-13.3.
+* **The colour metric is invalid for bottoms.** Trousers score 117-118 delta E,
+  but that number measures the mask, not the model: the changed mask covers 41% of
+  the torso box, so it swallows the unchanged grey tee and the background, and the
+  mean is dominated by pixels that are not the garment. Looking at the render, the
+  charcoal trouser colour did land - the person's original blue-grey jeans are gone
+  in both guidance tiles. The fix is a mask limited to garment pixels; until then
+  every bottoms dE in `docs/benchmarks.md` is marked invalid. Tops at the same
+  settings sit at 1.8-13.3 and do not have this problem (their mask is the garment).
+  The trousers fit is loose and the waistband merges into the tee hem.
 * **Dresses are partial**: the silhouette lands (torso coverage 0.60) but the
   colour is an approximation at 38-48 delta E.
 * **Product-page resolution is not there.** Native output is 576x768; a product

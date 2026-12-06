@@ -210,13 +210,16 @@ values from the same table:
 
 **What the six-pair table says, including the bad news:**
 
-* **Tops are in range, bottoms are not.** T-shirt 8.8-13.2, formal shirt 4.0-13.1,
-  jacket 5.1-13.3, sweatshirt 1.8-5.7. Trousers sit at **117-118 delta E** - the
-  render keeps its own jeans and barely takes the garment's colour. That is not a
-  metric artefact: the fixed box (117.3/115.8) and the changed mask (118.3/116.9)
-  agree to within a delta E, and the mean change inside the region is only 22-26,
-  so the legs were nudged rather than repainted. A bottom garment's colour does
-  not transfer on this model at this size.
+* **Tops are in range; the bottoms number is a broken measurement.** T-shirt
+  8.8-13.2, formal shirt 4.0-13.1, jacket 5.1-13.3, sweatshirt 1.8-5.7. Trousers
+  read **117-118 delta E**, and that reading does not survive inspection. The
+  changed mask covers 41% of the torso box (0.408/0.386), so it includes the
+  unchanged grey tee and background; the garment is only the trousers, and the
+  mean is dominated by pixels the garment never touched. On the render itself the
+  charcoal trouser colour is there and the original blue-grey jeans are gone, at
+  both guidance values. So the earlier claim that the model keeps its jeans was
+  wrong: the model changed them, the mask hid it. Both mask columns are marked
+  invalid for bottoms until the mask is limited to garment pixels.
 * **Dresses sit in between** (38-48): the shape lands (coverage 0.60 on the
   guidance-1.0 row) but the colour is a loose approximation.
 * Two coverage and mean-delta cells read "-" because those values were not
