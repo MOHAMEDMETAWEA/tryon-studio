@@ -6,3 +6,6 @@ opencv-python-headless>=4.8,<5
 fastapi>=0.110
 uvicorn>=0.27
 python-multipart>=0.0.9
+# The pipeline's colour correction and verification import scikit-image at module
+# load, so the demo needs it even though the quality engine does not run here.
+scikit-image>=0.22
