@@ -240,17 +240,24 @@ looking at the render, not a metric.
 | --- | --- | --- | --- | --- |
 | navy tee | 13.2 / 8.8 | 271.9 / 287.9 | Drape and neckline plausible at native size; colour matches the garment; seams read correctly. Slightly smooth, model-like skin | **usable** |
 | white formal shirt | 4.0 / 13.1 | 294.7 / 296.2 | Collar and placket read; body is soft, no crisp fold detail at 576x768 | **usable** |
-| jacket | 13.3 / 5.1 | 298.8 / 298.3 | not seen by eye | **known limitation** (unverified visually) |
-| sweatshirt (on-model shot) | 1.8 / 5.7 | 298.8 / 298.0 | not seen by eye | **known limitation** (unverified visually) |
-| dress | 38.1 / 47.8 | 299.1 / 299.0 | not seen by eye | **known limitation**: colour 38-48 dE |
-| trousers | 118.3 / 116.9 | 301.6 / 298.8 | Charcoal trouser colour does land, the original blue-grey jeans are gone; fit is loose and the waistband merges into the tee hem. Seen at native crop on 2026-12-06 | **usable for colour, dE invalid** (mask covers 41% of the box) |
+| jacket | 13.3 / 5.1 | 298.8 / 298.3 | Camel blazer: lapels, buttons and sleeve length read; shoulders plausible; torso slightly boxy | **usable** |
+| sweatshirt (on-model shot) | 1.8 / 5.7 | 298.8 / 298.0 | Olive crewneck: ribbed cuffs and hem, collar band reads, drape natural. The best of the six | **usable** |
+| dress | 38.1 / 47.8 | 299.1 / 299.0 | Black slip dress: the hem cuts off at the hip in a ragged asymmetric flap and the dress reads as a slip over leggings; colour right, silhouette wrong | **not usable as a dress** (known limitation) |
+| trousers | 118.3 / 116.9 | 301.6 / 298.8 | Charcoal trouser colour does land, the original blue-grey jeans are gone; legs render wide and straight and the waistband merges into the tee hem | **usable for colour, dE invalid** (mask covers 41% of the box) |
 
-**The three "not seen" rows are a process failure, not a judgement.** A second
-attempt on 2026-12-06 re-rendered pair by pair and saved the trousers montage,
-then the free Colab runtime disconnected at its own duration limit mid-dress
-("Runtime disconnected ... reaching its maximum duration"), so the dress, jacket
-and sweatshirt images died again. The trousers row below is the one render whose
-image survived, and its verdict is based on that image. Those
+**Provenance of the eye checks.** Every verdict in this table was made on
+2026-12-06 by looking at the six images committed in `app/gallery/`, which are the
+CPU renders at 8 sampling steps (the times in the gallery captions, ~740-760 s on
+4 vCPU). They are the same six pairs as the 20-step numbers in this table, at a
+lower step count, so the numbers and the images are not from the identical run -
+the numbers are the harder setting, the images are the ones that survived.
+
+A second attempt on the same day tried to re-render the 20-step versions on a free
+Colab T4 and save each one as it finished. It saved the trousers montage
+(`/downloads/cloud-browser-20261206-030528.png`), then the runtime disconnected at
+its own duration limit mid-dress ("Runtime disconnected ... reaching its maximum
+duration"), and the free GPU quota was exhausted on the next connection attempt.
+The six gallery images are therefore the evidence of record for the eye column. Those
 renders lived only in the free Colab session's own filesystem; the session closed
 before the images were copied out, so they are measured but nobody has looked at
 them. They must be re-rendered and inspected before any of them is shown as an
