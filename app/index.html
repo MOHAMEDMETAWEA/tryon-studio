@@ -23,6 +23,8 @@
   button:disabled { opacity: .6; cursor: progress; }
   .out { margin-top: 24px; background: #fff; border: 1px solid #e3e4e8; border-radius: 12px; padding: 20px; display: none; }
   .out img { max-width: 100%; border-radius: 8px; display: block; }
+  .progress { margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; background: #eef2ff; border: 1px solid #c9d4f5; color: #22336b; font-size: 14px; }
+  .progress b { font-variant-numeric: tabular-nums; }
   .label { margin: 0 0 12px; padding: 10px 12px; border-radius: 8px; background: #fff6e5; border: 1px solid #f0d49b; color: #6b4a00; font-size: 14px; }
   .meta { margin-top: 12px; font-size: 14px; color: #55595f; }
   .actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
@@ -163,6 +165,7 @@
         <label><input type="checkbox" id="consent" name="consent" required> I have the right to use this photo of the person, and I agree to it being processed.</label>
       </div>
       <button id="go" type="submit">Generate</button>
+      <p class="progress" id="progress" hidden></p>
     </div>
   </form>
 
@@ -180,8 +183,9 @@
   <p class="note">
     This page runs on a free instance: 0.1 CPU, and it sleeps when nobody is using
     it, so the first request after a quiet spell can take up to a minute to wake.
-    A try-on then takes about fifteen to twenty seconds here - measured on this
-    server, not estimated. The same code takes half a second on a normal core.
+    A try-on then takes 25-45 seconds of engine time here, and the round trip can
+    reach a minute while the instance is waking - measured on this server, not
+    estimated. The same code takes half a second on a normal core.
   </p>
 
   <p class="note">
@@ -306,7 +310,27 @@ f.addEventListener('submit', async (e) => {
   go.disabled = true; go.textContent = 'Working...';
   out.style.display = 'none';
   const started = performance.now();
+  const progress = document.getElementById('progress');
+  progress.hidden = false;
+  const say = (what) => {
+    const secs = Math.round((performance.now() - started) / 1000);
+    progress.innerHTML = what + ' <b>' + secs + 's</b>';
+  };
+  say('Sending the photos.');
+  const tick = setInterval(() => {
+    const secs = (performance.now() - started) / 1000;
+    if (secs < 6) say('Sending the photos.');
+    else if (secs < 26) say('Waking the free instance. It sleeps when nobody is using it, so the first request can take up to a minute.');
+    else say('Rendering on one shared CPU core. This takes 25-45 seconds once the server is awake.');
+  }, 1000);
   try {
+    const person = personFile || (document.getElementById('person').files || [])[0];
+    if (person && !/^image\//.test(person.type || '')) {
+      throw new Error('The person photo is not an image file (' + (person.type || 'unknown type') + '). A JPEG or PNG works; an iPhone HEIC photo needs exporting or screenshotting first.');
+    }
+    if (person && person.size > 12 * 1024 * 1024) {
+      throw new Error('The person photo is ' + Math.round(person.size / 1048576) + ' MB. The free instance accepts up to about 12 MB; a smaller export will do.');
+    }
     const fd = new FormData(f);
     if (personFile) fd.set('person', personFile, personFile.name);
     fd.set('consent', document.getElementById('consent').checked ? 'true' : 'false');
@@ -332,10 +356,23 @@ f.addEventListener('submit', async (e) => {
       (attempt ? `<br>checks: ${attempt.detail}` : '');
     out.style.display = 'block';
   } catch (err) {
-    meta.textContent = 'Failed: ' + err.message;
+    const raw = String(err.message || err);
+    let human = raw;
+    if (/consent/i.test(raw)) {
+      human = 'Tick the consent box at the bottom. The service will not process a photo of a person without it.';
+    } else if (/not a readable image/i.test(raw)) {
+      human = 'One of the files is not an image the server can read. HEIC photos straight from an iPhone camera are the usual cause: export as JPEG, or take a screenshot and use that.';
+    } else if (/engine/i.test(raw) && /not available|unavailable/i.test(raw)) {
+      human = 'That engine is not installed on this server. The CPU baseline is the one that runs here; the diffusion engine needs a GPU.';
+    } else if (/Failed to fetch|NetworkError|load failed/i.test(raw)) {
+      human = 'The request never reached the server. The free instance may still be waking: wait a few seconds and press Generate again.';
+    }
+    meta.textContent = 'Failed: ' + human;
     out.style.display = 'block';
     imgEl.removeAttribute('src');
   } finally {
+    clearInterval(tick);
+    progress.hidden = true;
     go.disabled = false; go.textContent = 'Generate';
   }
 });
