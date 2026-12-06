@@ -76,3 +76,20 @@ def test_evaluate_pair_reports_the_refined_number_next_to_the_gate() -> None:
     # the refined number is the one that describes the trousers
     assert metrics["delta_e00_garment"] < 3
     assert metrics["garment_colour_frac"] > 0.0
+
+
+def test_white_garment_on_white_background_still_gets_a_colour() -> None:
+    # a white shirt on a white sweep is under the 12 Lab foreground threshold, so
+    # flatlay_mask comes back nearly empty: the flat-lay is almost all garment, so
+    # the centre of the frame is the garment
+    white = (248, 248, 247)
+    person = _scene(BLUE_JEANS)
+    output = _scene((245, 245, 244))
+    garment = _garment(white)
+
+    lab = m.garment_lab(garment)
+    assert lab is not None
+    assert lab[0] > 90  # L* of a near-white shirt
+    result = m.evaluate_pair(person, garment, output)
+    assert result.metrics["color_ok"] is True
+    assert result.metrics["garment_color_class"] in {"white", "light"}

@@ -275,8 +275,7 @@ def garment_region_mask(
     cv2.fillPoly(canvas, [quad.astype(np.int32)], 255)
     region: np.ndarray = _resize_like(canvas, output_rgb) > 0
 
-    g_mask = _erode(flatlay_mask(garment_rgb), 6)
-    g_lab = _median_lab(garment_rgb, g_mask)
+    g_lab = garment_lab(garment_rgb)
     if g_lab is None:
         return region
     d_out = np.linalg.norm(_to_lab(output_rgb) - g_lab[None, None, :], axis=2)
@@ -289,6 +288,25 @@ def _median_lab(rgb: np.ndarray, mask: np.ndarray) -> np.ndarray | None:
     if mask.sum() < 50:
         return None
     return np.median(_to_lab(rgb)[mask], axis=0)
+
+
+def garment_lab(garment_rgb: np.ndarray) -> np.ndarray | None:
+    """Median Lab colour of the garment, with a fallback for low-contrast shots.
+
+    `flatlay_mask` needs the garment to differ from the background by more than
+    12 Lab, which a white shirt on a white sweep does not. When the foreground
+    mask comes back nearly empty the flat-lay is almost all garment anyway, so
+    the central 70% is used instead. Returns None only when even that is empty.
+    """
+    mask = _erode(flatlay_mask(garment_rgb), 6)
+    if mask.mean() >= 0.01:
+        lab = _median_lab(garment_rgb, mask)
+        if lab is not None:
+            return lab
+    h, w = garment_rgb.shape[:2]
+    inner = np.zeros((h, w), bool)
+    inner[int(h * 0.15) : int(h * 0.85), int(w * 0.15) : int(w * 0.85)] = True
+    return _median_lab(garment_rgb, inner)
 
 
 def classify_garment_color(lab: np.ndarray) -> str:
@@ -308,9 +326,8 @@ def classify_garment_color(lab: np.ndarray) -> str:
 
 
 def color_metrics(garment_rgb: np.ndarray, output_rgb: np.ndarray, out_mask: np.ndarray) -> dict:
-    g_mask = _erode(flatlay_mask(garment_rgb), 6)
     o_mask = _erode(out_mask, 6)
-    g_lab = _median_lab(garment_rgb, g_mask)
+    g_lab = garment_lab(garment_rgb)
     o_lab = _median_lab(output_rgb, o_mask)
     if g_lab is None or o_lab is None:
         return {"color_ok": False}
