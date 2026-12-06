@@ -50,8 +50,17 @@ class CompositeEngine:
     # the person's own top under a one-piece removes the fabric but reads as a
     # nude t-shirt, with the t-shirt's own collar line still visible at the neck
     # (docs/composite-limits.md). Kept as a switch so the experiment repeats.
-    def __init__(self, remove_own_top: bool = False) -> None:
+    # The edge bleed is measured and kept off by default, which is not the
+    # outcome I wanted: it removes the pale rim a cut-out carries, and it also
+    # removes most of the local contrast at the garment's edge on a flat frame,
+    # which takes the output under the pipeline's flat-output guard (sharpness
+    # 3.45 against a 5.0 floor on the synthetic test frame, 7.41 with it off).
+    # The guard was tuned when the rim was still there, so part of what it called
+    # sharpness was the rim itself. Sorting that out is a change to the guard, not
+    # to the bleed, and not a change to make in a hurry.
+    def __init__(self, remove_own_top: bool = False, bleed_edge: bool = False) -> None:
         self.remove_own_top = remove_own_top
+        self.bleed_edge = bleed_edge
 
     def available(self) -> tuple[bool, str]:
         return True, "CPU baseline (no model weights)"
@@ -76,7 +85,9 @@ class CompositeEngine:
         garment_rgb = to_np(request.garment.convert("RGB"))
         crop_rgb = garment_rgb[gbox.y : gbox.y + gbox.h, gbox.x : gbox.x + gbox.w]
         crop_a = mask[gbox.y : gbox.y + gbox.h, gbox.x : gbox.x + gbox.w]
-        crop = bleed_edges(np.dstack([crop_rgb, crop_a]))
+        crop = np.dstack([crop_rgb, crop_a])
+        if self.bleed_edge:
+            crop = bleed_edges(crop)
         gh, gw = crop.shape[:2]
 
         # Placement is landmark-anchored: trousers are two bands with the
