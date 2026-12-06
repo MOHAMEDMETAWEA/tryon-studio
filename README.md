@@ -190,7 +190,10 @@ Measured, not guessed. Each of these is a number in `docs/benchmarks.md`.
   delta E, over garment pixels **1.1**. The 38-48 figures in the older table came
   from the mixture mask and are superseded.
 * **Product-page resolution is not there.** Native output is 576x768; a product
-  page needs 1500+ on the short side. Super-resolution is not built.
+  page needs 1500+ on the short side. Super-resolution was tested and rejected:
+  on a reference test both open models land further from the truth than a plain
+  bicubic resize and add 1.6-7.6x the truth's high-frequency energy (halos, not
+  fabric). The numbers and the crops are in `docs/superres.md`.
 * **Identity is not verified by a learned metric.** The face check is a detector
   count, and it reports unverified when the OpenCV build has no cascade (see
   Install).
