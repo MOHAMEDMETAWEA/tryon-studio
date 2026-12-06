@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 
@@ -57,14 +56,24 @@ def test_every_time_in_the_table_is_the_measured_one() -> None:
     html = render_index()
     body = html.split("<tbody>")[1].split("</tbody>")[0]
     for row in gallery_rows():
-        assert f'<td>{row["seconds"]} s</td>' in body
+        assert f"<td>{row['seconds']} s</td>" in body
 
 
 def test_data_file_keeps_its_shape() -> None:
     rows = gallery_rows()
     assert len([r for r in rows if r.get("hero")]) == 1
     for row in rows:
-        for key in ("file", "alt", "caption", "label", "garment", "category", "input", "body", "seconds"):
+        for key in (
+            "file",
+            "alt",
+            "caption",
+            "label",
+            "garment",
+            "category",
+            "input",
+            "body",
+            "seconds",
+        ):
             assert key in row, (row.get("name"), key)
         assert row["category"] in {"tops", "bottoms", "outerwear"}
         assert row["input"] in {"flat-lay", "on model"}

@@ -37,8 +37,18 @@ app.mount("/gallery-real", StaticFiles(directory=_APP_DIR / "gallery-real"), nam
 
 _GALLERY_INDEX = _APP_DIR / "gallery-real" / "index.json"
 
-_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six",
-          7: "seven", 8: "eight", 9: "nine", 10: "ten"}
+_WORDS = {
+    1: "one",
+    2: "two",
+    3: "three",
+    4: "four",
+    5: "five",
+    6: "six",
+    7: "seven",
+    8: "eight",
+    9: "nine",
+    10: "ten",
+}
 
 
 def _word(n: int) -> str:
@@ -57,14 +67,14 @@ def gallery_rows() -> list[dict]:
 def _figure(row: dict) -> str:
     return (
         f'    <figure><img src="{row["file"]}" alt="{row["alt"]}">'
-        f'<figcaption>{row["caption"]} &middot; {row["seconds"]} s</figcaption></figure>'
+        f"<figcaption>{row['caption']} &middot; {row['seconds']} s</figcaption></figure>"
     )
 
 
 def _table_rows(rows: list[dict]) -> str:
     return "\n".join(
-        f'      <tr><td>{r["label"]}</td><td>{r["category"]}</td>'
-        f'<td>{r["input"]}</td><td>{r["seconds"]} s</td></tr>'
+        f"      <tr><td>{r['label']}</td><td>{r['category']}</td>"
+        f"<td>{r['input']}</td><td>{r['seconds']} s</td></tr>"
         for r in rows
     )
 
@@ -82,11 +92,11 @@ def counts_sentence(rows: list[dict], others: list[dict]) -> str:
     cats = [c for c in ("tops", "bottoms", "outerwear") if c in {r["category"] for r in rows}]
     input_phrase = "both input styles" if len(inputs) == 2 else f"{_word(len(inputs))} input styles"
     return (
-        f'{_word(len(rows)).capitalize()} renders in all: the hero above and the '
-        f'{_word(len(others))} below. {_word(len(garments)).capitalize()} garment types '
-        f'across {_and_list(cats)}, {_word(len(bodies))} body shapes, {input_phrase} a brand '
-        f'sends - flat-lay product shots and garments photographed on a model. '
-        f'Times are measured, not estimated.'
+        f"{_word(len(rows)).capitalize()} renders in all: the hero above and the "
+        f"{_word(len(others))} below. {_word(len(garments)).capitalize()} garment types "
+        f"across {_and_list(cats)}, {_word(len(bodies))} body shapes, {input_phrase} a brand "
+        f"sends - flat-lay product shots and garments photographed on a model. "
+        f"Times are measured, not estimated."
     )
 
 
@@ -109,9 +119,9 @@ def render_index() -> str:
     others = [r for r in rows if not r.get("hero")]
     fills = {
         "<!--HERO-->": f'    <img src="{hero["file"]}" alt="{hero["alt"]}">',
-        "<!--HERO_RES-->": f'{hero["w"]} &times; {hero["h"]}',
+        "<!--HERO_RES-->": f"{hero['w']} &times; {hero['h']}",
         "<!--HERO_TIME-->": str(hero["seconds"]),
-        "<!--RES-->": f'{hero["w"]}&times;{hero["h"]}',
+        "<!--RES-->": f"{hero['w']}&times;{hero['h']}",
         "<!--COUNTS-->": counts_sentence(rows, others),
         "<!--GALLERY-->": "\n".join(_figure(r) for r in others),
         "<!--TIMES-->": _table_rows(rows),
