@@ -15,8 +15,22 @@ import numpy as np
 
 from ..contracts import TryOnRequest, TryOnResult
 from ..imageops import to_np, to_pil
-from ..postprocess import colour_match, finish, paste_face
-from ..preprocess import detect_faces, garment_cutout, torso_quad
+from ..postprocess import (
+    bleed_edges,
+    colour_match,
+    fade_own_top,
+    finish,
+    paste_face,
+    shade_like_person,
+)
+from ..preprocess import (
+    detect_faces,
+    garment_crotch_fraction,
+    garment_cutout,
+    garment_placement,
+    person_silhouette,
+    warp_garment,
+)
 from .base import EngineFailed
 
 # The cut-out has to cover this much of the detected garment box. A white
@@ -31,6 +45,13 @@ MASK_MIN_BOX_COVERAGE = 0.20
 class CompositeEngine:
     name = "composite"
     requires_gpu = False
+
+    # Off by default, and the reason is looked at rather than assumed: skin-filling
+    # the person's own top under a one-piece removes the fabric but reads as a
+    # nude t-shirt, with the t-shirt's own collar line still visible at the neck
+    # (docs/composite-limits.md). Kept as a switch so the experiment repeats.
+    def __init__(self, remove_own_top: bool = False) -> None:
+        self.remove_own_top = remove_own_top
 
     def available(self) -> tuple[bool, str]:
         return True, "CPU baseline (no model weights)"
@@ -55,21 +76,38 @@ class CompositeEngine:
         garment_rgb = to_np(request.garment.convert("RGB"))
         crop_rgb = garment_rgb[gbox.y : gbox.y + gbox.h, gbox.x : gbox.x + gbox.w]
         crop_a = mask[gbox.y : gbox.y + gbox.h, gbox.x : gbox.x + gbox.w]
-        crop = np.dstack([crop_rgb, crop_a])
+        crop = bleed_edges(np.dstack([crop_rgb, crop_a]))
         gh, gw = crop.shape[:2]
 
-        quad = torso_quad(person, request.category.value)
-        src = np.array([[0, 0], [gw - 1, 0], [gw - 1, gh - 1], [0, gh - 1]], dtype=np.float32)
-        matrix = cv2.getPerspectiveTransform(src, quad.astype(np.float32))
-        warped = cv2.warpPerspective(
-            crop, matrix, (pw, ph), flags=cv2.INTER_LINEAR, borderValue=(0, 0, 0, 0)
+        # Placement is landmark-anchored: trousers are two bands with the
+        # garment's own crotch row pinned to the body's, so a full-length trouser
+        # is not squeezed into a short trapezoid. One band for everything else.
+        crotch_fraction = (
+            garment_crotch_fraction(crop_a) if request.category.value == "bottoms" else None
         )
+        placement = garment_placement(person, request.category.value, crotch_fraction)
+        warped = warp_garment(crop, placement, (pw, ph))
         alpha = cv2.GaussianBlur(warped[:, :, 3].astype(np.float32) / 255.0, (0, 0), 1.5)
+        fabric = shade_like_person(warped[:, :, :3].astype(np.float32), base, alpha)
 
-        out = base * (1 - alpha[..., None]) + warped[:, :, :3].astype(np.float32) * alpha[..., None]
+        out = base * (1 - alpha[..., None]) + fabric * alpha[..., None]
         out = colour_match(out, base, alpha, strength=0.35)
 
         faces = detect_faces(person)
+        own_top_faded = 0.0
+        if self.remove_own_top and request.category.value == "one-pieces" and faces:
+            # A composite only pastes over what is there: the person's own top has
+            # to go, or a slip dress reads as a top over whatever they wore.
+            anchors = placement.anchors
+            out, own_top_faded = fade_own_top(
+                out,
+                base,
+                faces[0],
+                band_top=anchors.face.bottom + 0.05 * anchors.face.h,
+                band_bottom=anchors.waist,
+                garment_alpha=alpha,
+                silhouette=person_silhouette(person),
+            )
         if faces:
             out = paste_face(out, base, faces[0])
         out = finish(out)
@@ -87,6 +125,11 @@ class CompositeEngine:
             "garment_box": [gbox.x, gbox.y, gbox.w, gbox.h],
             "garment_pixels": float((alpha > 0.5).mean()),
             "garment_box_coverage": box_coverage,
+            "placement_bands": len(placement.bands),
+            "placement_top": round(placement.top, 1),
+            "placement_bottom": round(placement.bottom, 1),
+            "crotch_fraction": None if crotch_fraction is None else round(crotch_fraction, 3),
+            "own_top_faded": round(own_top_faded, 5),
             "faces": len(faces),
             "note": "CPU baseline: geometric warp and blend, not a generative model",
         }
