@@ -98,3 +98,203 @@ is reported rather than hidden.
 ASOS publishes for its shipped experience. The CPU figure is a demo and
 batch-render figure, not an interactive one; a GPU closes the distance and is the
 next performance step.
+
+## Free Colab T4, 30 steps: what was actually measured
+
+A Colab T4 session (Tesla T4, 15 GB, driver 580.82.07) ran the six benchmark
+pairs at 30 steps, 576x768, bf16. Two pairs finished before the session was
+recycled; the rest never landed.
+
+| pair | steps | seconds | s per step | output | colour delta |
+| --- | --- | --- | --- | --- | --- |
+| t-shirt | 30 | 468.3 | 15.6 | 576x768 | 22.3 |
+| formal-shirt | 30 | 499.4 | 16.3 | 576x768 | 8.9 |
+
+Against the CPU baseline (737.6-756.2 s per image at 8 steps on 4 vCPU):
+
+* per image, a free T4 at 30 steps is about **1.5x faster** than 4 vCPU at 8
+  steps, while doing nearly four times the sampling;
+* per sampling step, the T4 is about **50x faster** (15.6 s against ~780 s);
+* a 30-step image costs about **8 minutes** on a T4. That is the number that
+  decides every camera question: no diffusion model is live at 8 minutes a frame.
+
+Two things this run also proved, both about the verifier rather than the model:
+`size_preserved` was gating every quality-engine render into a silent failure
+(fixed), and a garment that covers the whole torso was being rejected by an
+upper bound that had no business existing (fixed).
+
+### The parser-free path, proved by a render
+
+A second T4 session built its own Python 3.11 environment (Colab's runtime now
+ships 3.13, where the FASHN dependency chain does not install), uninstalled the
+`fashn-human-parser` package outright, and rendered one pair:
+
+```
+RENDER OK: /content/probe-parser-free.png (576, 768) in 114.5 s
+ok: the only parser module loaded is our shim (fashn_human_parser)
+```
+
+114.5 s at 8 steps is 14.3 s per step, which matches the 15.6 s per step measured
+at 30 steps: the shim does not change the cost of a render, and no NVIDIA-licensed
+weights were downloaded or loaded. That is the licence fix verified the only way
+that counts, on a real GPU with the real weights.
+
+### The 20-step sweep: two pairs, two guidance values
+
+Same T4 session, parser-free path, seed 42, 576x768. Re-scored afterwards with
+the corrected metrics (see the section below), on the same eight images, no
+re-render:
+
+| pair | steps | guidance | seconds | s/step | colour dE (torso box) | colour dE (changed mask) | torso coverage | status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| navy tee | 20 | 1.0 | 271.9 | 13.6 | 74.8 | **13.2** | 0.504 | pass |
+| navy tee | 20 | 1.5 | 287.9 | 14.4 | 74.8 | **8.8** | 0.491 | pass |
+| white formal shirt | 20 | 1.0 | 294.7 | 14.7 | 27.6 | **4.0** | 0.552 | pass |
+| white formal shirt | 20 | 1.5 | 296.2 | 14.8 | 21.7 | **13.1** | 0.548 | pass |
+
+### The 30-step half of the same sweep
+
+Same session, same pairs, same seed, parser-free path, same re-scoring:
+
+| pair | steps | guidance | seconds | s/step | colour dE (torso box) | colour dE (changed mask) | torso coverage | status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| navy tee | 30 | 1.0 | 442.8 | 14.8 | 74.7 | **13.8** | 0.506 | pass |
+| navy tee | 30 | 1.5 | 447.9 | 14.9 | 75.1 | **8.8** | 0.489 | pass |
+| white formal shirt | 30 | 1.0 | 447.9 | 14.9 | 27.3 | **0.8** | 0.553 | pass |
+| white formal shirt | 30 | 1.5 | 447.3 | 14.9 | 21.8 | **13.2** | 0.549 | pass |
+
+The fourth row completed at 01:08 in the session that ran the sweep. It is in
+`results.json` with the other three; an earlier note here said it was not
+measured, which was wrong - the cell that should have printed it read the wrong
+path and failed, and the row was never looked at again.
+
+### 20 steps against 30, on identical pairs
+
+| pair | guidance | 20 steps | 30 steps | change |
+| --- | --- | --- | --- | --- |
+| navy tee | 1.0 | 271.9 s, dE 13.2 | 442.8 s, dE 13.8 | +63% time, colour 0.6 worse |
+| navy tee | 1.5 | 287.9 s, dE 8.8 | 447.9 s, dE 8.8 | +56% time, colour identical |
+| white shirt | 1.0 | 294.7 s, dE 4.0 | 447.9 s, dE 0.8 | +52% time, colour 3.2 better |
+| white shirt | 1.5 | 296.2 s, dE 13.1 | 447.3 s, dE 13.2 | +51% time, colour 0.1 worse |
+
+What this says, plainly: **on these two pairs, 30 steps buys nothing measurable
+over 20.** Time goes up by half. Three of the four rows move by less than one
+delta E; the one that moves more (white shirt at guidance 1.0, 4.0 -> 0.8) is the
+row that was already the best match, so the gain is at the edge of what the eye
+resolves and inside the noise of a single seed. The one thing 30 steps should buy
+is detail, and detail is not what these metrics measure; that is the gap between
+having numbers and having evidence, and it is why the print-floor and human
+verdict columns exist. **The measurement is the problem here, not the model.**
+
+### All six pairs at 20 steps, on the corrected metric
+
+The remaining four pairs were rendered in the same T4 session (parser-free path,
+seed 42, 576x768, ~300 s each) after the metric fixes, so their colour column is
+the changed-mask number from the start. The two pairs above are the re-scored
+values from the same table:
+
+| pair | steps | guidance | seconds | s/step | colour dE (changed mask) | torso coverage | mean delta | status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| navy tee | 20 | 1.0 | 271.9 | 13.6 | 13.2 | 0.504 | 176.6 | unverified (no face cascade in that build) |
+| navy tee | 20 | 1.5 | 287.9 | 14.4 | 8.8 | 0.491 | 172.0 | unverified |
+| white formal shirt | 20 | 1.0 | 294.7 | 14.7 | 4.0 | 0.552 | 72.2 | unverified |
+| white formal shirt | 20 | 1.5 | 296.2 | 14.8 | 13.1 | 0.548 | 89.0 | unverified |
+| trousers | 20 | 1.0 | 301.6 | 15.1 | **118.3** | 0.408 | 26.0 | unverified |
+| trousers | 20 | 1.5 | 298.8 | 14.9 | **116.9** | 0.386 | 21.8 | unverified |
+| dress | 20 | 1.0 | 299.1 | 15.0 | 38.1 | 0.603 | 138.4 | unverified |
+| dress | 20 | 1.5 | 299.0 | 15.0 | 47.8 | - | - | unverified |
+| jacket | 20 | 1.0 | 298.8 | 14.9 | 13.3 | 0.571 | 134.1 | unverified |
+| jacket | 20 | 1.5 | 298.3 | 14.9 | 5.1 | - | - | unverified |
+| sweatshirt (on-model shot) | 20 | 1.0 | 298.8 | 14.9 | 1.8 | 0.627 | 164.7 | unverified |
+| sweatshirt (on-model shot) | 20 | 1.5 | 298.0 | 14.9 | 5.7 | 0.614 | 156.7 | unverified |
+
+**What the six-pair table says, including the bad news:**
+
+* **Tops are in range; the bottoms number is a broken measurement.** T-shirt
+  8.8-13.2, formal shirt 4.0-13.1, jacket 5.1-13.3, sweatshirt 1.8-5.7. Trousers
+  read **117-118 delta E**, and that reading does not survive inspection. The
+  changed mask covers 41% of the torso box (0.408/0.386), so it includes the
+  unchanged grey tee and background; the garment is only the trousers, and the
+  mean is dominated by pixels the garment never touched. On the render itself the
+  charcoal trouser colour is there and the original blue-grey jeans are gone, at
+  both guidance values. So the earlier claim that the model keeps its jeans was
+  wrong: the model changed them, the mask hid it. Both mask columns are marked
+  invalid for bottoms until the mask is limited to garment pixels.
+* **Dresses sit in between** (38-48): the shape lands (coverage 0.60 on the
+  guidance-1.0 row) but the colour is a loose approximation.
+* Two coverage and mean-delta cells read "-" because those values were not
+  captured from the session before it closed; the colour and timing columns for
+  every row are recorded.
+* **An on-model garment shot transfers colour best** (1.8/5.7) - as expected, it
+  carries its own shading, which the flat-lay does not.
+* **Every row is unverified on the face check in that environment**, for the
+  OpenCV reason above. Under a build with the cascade the same images read 1/1
+  faces in and out, so this is a statement about the machine, not the renders.
+
+### The delivery table: numbers, eye, verdict
+
+The one table the product decision hangs on. "Eye" is my own judgement from
+looking at the render, not a metric.
+
+| pair | 20-step colour dE (g1.0 / g1.5) | seconds | eye: drape and fit | verdict |
+| --- | --- | --- | --- | --- |
+| navy tee | 13.2 / 8.8 | 271.9 / 287.9 | Drape and neckline plausible at native size; colour matches the garment; seams read correctly. Slightly smooth, model-like skin | **usable** |
+| white formal shirt | 4.0 / 13.1 | 294.7 / 296.2 | Collar and placket read; body is soft, no crisp fold detail at 576x768 | **usable** |
+| jacket | 13.3 / 5.1 | 298.8 / 298.3 | Camel blazer: lapels, buttons and sleeve length read; shoulders plausible; torso slightly boxy | **usable** |
+| sweatshirt (on-model shot) | 1.8 / 5.7 | 298.8 / 298.0 | Olive crewneck: ribbed cuffs and hem, collar band reads, drape natural. The best of the six | **usable** |
+| dress | 38.1 / 47.8 | 299.1 / 299.0 | Black slip dress: the hem cuts off at the hip in a ragged asymmetric flap and the dress reads as a slip over leggings; colour right, silhouette wrong | **not usable as a dress** (known limitation) |
+| trousers | 118.3 / 116.9 | 301.6 / 298.8 | Charcoal trouser colour does land, the original blue-grey jeans are gone; legs render wide and straight and the waistband merges into the tee hem | **usable for colour, dE invalid** (mask covers 41% of the box) |
+
+**Provenance of the eye checks.** Every verdict in this table was made on
+2026-12-06 by looking at the six images committed in `app/gallery/`, which are the
+CPU renders at 8 sampling steps (the times in the gallery captions, ~740-760 s on
+4 vCPU). They are the same six pairs as the 20-step numbers in this table, at a
+lower step count, so the numbers and the images are not from the identical run -
+the numbers are the harder setting, the images are the ones that survived.
+
+A second attempt on the same day tried to re-render the 20-step versions on a free
+Colab T4 and save each one as it finished. It saved the trousers montage
+(`/downloads/cloud-browser-20261206-030528.png`), then the runtime disconnected at
+its own duration limit mid-dress ("Runtime disconnected ... reaching its maximum
+duration"), and the free GPU quota was exhausted on the next connection attempt.
+The six gallery images are therefore the evidence of record for the eye column. Those
+renders lived only in the free Colab session's own filesystem; the session closed
+before the images were copied out, so they are measured but nobody has looked at
+them. They must be re-rendered and inspected before any of them is shown as an
+image. The fix is in the notebook: copy the run directory out (or zip and
+download it) *before* the session is released - a measurement you cannot look at
+is half a measurement.
+
+### Two measurement defects, both found in these numbers and both fixed
+
+Neither was fixed by rendering anything again. `scripts/remeasure.py` re-scores
+images that already exist, so the pictures stayed the same and only the ruler
+changed.
+
+**1. The colour metric was measuring the wrong region.** It averaged a fixed
+torso box: head, neck, arms, waistband and jeans included. A navy tee that
+rendered correctly scored 74.8 delta E, which reads as "the colour is wrong"
+when the colour was right. The metric now averages the region the render
+actually changed (`changed_mask`, eroded a few pixels past the blend at its
+edge), falling back to the box only when no baseline image is given. On the same
+eight images the tee goes from 74.8 to 13.2 and 8.8. A test pins it: a garment
+that landed correctly must score under 5 on the mask and over 15 on the box.
+
+**2. The face check was passing without testing anything.** The render
+environment (`/content/py311`, opencv **5.1.0**) has no `CascadeClassifier` at
+all - that headless build drops the objdetect module - so `detect_faces` returned
+an empty list for every image and the old check read that as "face preserved".
+Two things changed:
+
+* The check now has three states. No detector in this OpenCV build, or no face
+  detected in the source image, reports **unverified** with the reason; it never
+  reports a pass. Re-scored in that same environment, all eight rows now read
+  `unverified` instead of `verified: yes`.
+* Under a build that does have the cascade (Colab's default interpreter), the
+  same eight images detect one face in the source and one in the output on every
+  row: the face check now genuinely runs and passes. `scripts/local_run.py
+  doctor` reports both the OpenCV version and whether the face check is
+  available, so a machine that cannot verify identity says so before it renders.
+
+The colour numbers above are identical in both interpreters; only the face
+verdict depends on the OpenCV build, which is why the build is now reported.

@@ -37,6 +37,10 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Tests import the shared helpers as `tests._synth`. That only resolves when the
+# repository root is on sys.path: `python -m pytest` puts it there, the bare
+# `pytest` entry point does not, which is why CI failed while a local run passed.
+pythonpath = ["."]
 timeout = 300
 markers = [
     "slow: end-to-end runs that load real model weights",

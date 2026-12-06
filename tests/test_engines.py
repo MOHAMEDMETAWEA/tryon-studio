@@ -109,3 +109,227 @@ def test_a_fixed_aspect_engine_is_measured_not_rejected(person, garment):
     check = verify_result(request, result)
     assert check.checks["sane_size"] is True
     assert check.metrics["output_short_side"] == 576
+
+
+def test_a_reframed_output_is_measured_not_failed(person, garment):
+    """A fixed-size engine reframes the person; that is a metric, not a gate.
+
+    Before this, `size_preserved` sat in the checks, so every quality-engine
+    render came back not-ok while the failures list stayed empty.
+    """
+    from tryon_studio.contracts import TryOnResult
+
+    request = _request(person, garment)
+    result = run_tryon(request, engine_name="composite")
+    reframed = result.images[0].resize((576, 768))
+
+    check = verify_result(request, TryOnResult(images=[reframed], engine="fake", elapsed_s=0.0))
+
+    assert check.metrics["size_preserved"] == 0.0
+    assert "size_preserved" not in check.checks
+    assert check.ok, check.failures
+    assert check.failures == []
+
+
+def test_the_fashn_engine_installs_our_parser_before_importing_fashn(monkeypatch, tmp_path):
+    """The licence fix, proved at the seam: no NVIDIA parser can be loaded.
+
+    ``fashn_vton.pipeline`` imports the parser package at import time and
+    instantiates it in the pipeline constructor, so the shim has to be in place
+    before the import. This test fakes ``fashn_vton`` and records what the
+    constructor saw.
+    """
+    import sys
+    import types
+
+    from tryon_studio.engines import own_parser
+    from tryon_studio.engines.fashn import FashnEngine
+
+    seen: dict[str, object] = {}
+
+    class FakePipeline:
+        def __init__(self, weights_dir=None, device=None):
+            seen["parser_module"] = sys.modules.get("fashn_human_parser")
+            self.hp_model = None
+
+    fake = types.ModuleType("fashn_vton")
+    fake.TryOnPipeline = FakePipeline  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "fashn_vton", fake)
+    monkeypatch.delitem(sys.modules, "fashn_human_parser", raising=False)
+
+    FashnEngine(weights_dir=str(tmp_path))._load()
+
+    parser_module = seen["parser_module"]
+    assert parser_module is not None
+    assert getattr(parser_module, "FashnHumanParser", None) is own_parser.OwnPersonParser
+
+
+def test_a_garment_that_covers_the_whole_torso_is_not_a_failure(person, garment):
+    """A shirt covering the torso changes all of it. That used to fail.
+
+    A 30-step FASHN render of a formal shirt came back with torso change 0.951 and
+    was rejected by a 0.95 cap, while the render itself was fine. The cap now
+    lives on the whole frame, where "the person is gone" actually shows up.
+    """
+    from tryon_studio.contracts import TryOnResult
+
+    request = _request(person, garment)
+    result = run_tryon(request, engine_name="composite")
+    output = result.images[0]
+
+    # Cover the torso region with the garment colour: change should be high there.
+    from PIL import ImageDraw
+
+    covered = output.copy()
+    draw = ImageDraw.Draw(covered)
+    draw.rectangle(
+        [
+            int(output.width * 0.25),
+            int(output.height * 0.25),
+            int(output.width * 0.75),
+            int(output.height * 0.6),
+        ],
+        fill=(40, 70, 130),
+    )
+    check = verify_result(request, TryOnResult(images=[covered], engine="fake", elapsed_s=0.0))
+    assert check.metrics["torso_changed_fraction"] > 0.0
+    assert check.ok, check.failures
+
+
+def test_a_destroyed_frame_is_still_rejected(person, garment):
+    import numpy as np
+    from PIL import Image
+
+    from tryon_studio.contracts import TryOnResult
+
+    request = _request(person, garment)
+    rng = np.random.default_rng(3)
+    noise = Image.fromarray(
+        rng.integers(0, 256, size=(person.height, person.width, 3), dtype="uint8")
+    )
+
+    check = verify_result(request, TryOnResult(images=[noise], engine="fake", elapsed_s=0.0))
+
+    assert not check.ok
+    assert check.checks["frame_preserved"] is False
+    assert any("whole frame" in failure for failure in check.failures)
+
+
+def test_available_installs_the_shim_before_it_imports_fashn(monkeypatch, tmp_path):
+    """The probe has to see the engine as usable on a machine with no parser.
+
+    fashn_vton's pipeline module imports the NVIDIA-licensed parser at import
+    time. Without the shim in place, `available()` reported "fashn-vton is not
+    installed" on a GPU box where it was installed - which is exactly what
+    happened on the first parser-free GPU run.
+    """
+    import sys
+
+    from tryon_studio.engines import own_parser
+    from tryon_studio.engines.fashn import FashnEngine
+
+    monkeypatch.delitem(sys.modules, "fashn_human_parser", raising=False)
+
+    ok, reason = FashnEngine(weights_dir=str(tmp_path / "absent")).available()
+
+    assert ok is False  # fashn_vton is not installed on this box
+    assert reason
+    parser_module = sys.modules.get("fashn_human_parser")
+    assert parser_module is not None, "available() imported fashn_vton without the shim"
+    assert getattr(parser_module, "FashnHumanParser", None) is own_parser.OwnPersonParser
+
+
+def test_face_check_is_unverified_when_the_source_has_no_detectable_face(person, garment):
+    """A detector that finds no face has tested nothing: that is not a pass.
+
+    This was the defect that let a render with a destroyed face through: the
+    check reported True because faces_before was 0.
+    """
+    request = _request(person, garment)
+    result = run_tryon(request, engine_name="composite")
+    check = verify_result(request, result)
+    assert check.metrics["faces_before"] == 0.0
+    assert check.metrics["face_verified"] == 0.0
+    assert "face_preserved" not in check.checks
+    assert check.status == "unverified", check.status
+    assert any("face_preserved" in note for note in check.unverified)
+
+
+def test_face_check_fails_when_the_face_disappears(monkeypatch, person, garment):
+    import tryon_studio.pipeline as pipeline
+
+    seen = iter([[object()], []])
+
+    def fake_detect(_image):
+        return next(seen, [])
+
+    monkeypatch.setattr(pipeline, "detect_faces", fake_detect)
+    request = _request(person, garment)
+    result = run_tryon(request, engine_name="composite")
+    check = verify_result(request, result)
+    assert check.checks["face_preserved"] is False
+    assert check.status == "fail"
+    assert any("face is no longer detectable" in f for f in check.failures)
+
+
+def test_face_check_passes_when_the_face_survives(monkeypatch, person, garment):
+    import tryon_studio.pipeline as pipeline
+
+    monkeypatch.setattr(pipeline, "detect_faces", lambda _image: [object()])
+    request = _request(person, garment)
+    result = run_tryon(request, engine_name="composite")
+    check = verify_result(request, result)
+    assert check.checks["face_preserved"] is True
+    assert check.status == "pass", (check.status, check.unverified, check.failures)
+
+
+def test_face_check_is_unverified_when_the_detector_itself_is_missing(monkeypatch, person, garment):
+    """An OpenCV build without a cascade returned [] and that read as a pass.
+
+    That is the silent path this test closes: no detector is its own state,
+    separate from "no face in this photo".
+    """
+    import tryon_studio.pipeline as pipeline
+
+    monkeypatch.setattr(pipeline, "face_detector_available", lambda: False)
+    request = _request(person, garment)
+    result = run_tryon(request, engine_name="composite")
+    check = verify_result(request, result)
+    assert check.metrics["face_detector_available"] == 0.0
+    assert check.status == "unverified", check.status
+    assert any("no face cascade" in note for note in check.unverified)
+
+
+def test_composite_refuses_a_garment_it_cannot_separate(person):
+    """A white garment on a pale background used to return the person unchanged.
+
+    That is the one failure a try-on product must never ship: the input recorded
+    as a result. The engine now refuses with a reason instead.
+    """
+    from PIL import Image, ImageDraw
+
+    from tryon_studio.engines.base import EngineFailed
+
+    white_on_pale = Image.new("RGB", (600, 600), (247, 247, 248))
+    draw = ImageDraw.Draw(white_on_pale)
+    draw.polygon(
+        [(200, 120), (400, 120), (430, 180), (400, 460), (200, 460), (170, 180)],
+        fill=(252, 252, 253),
+    )
+    with pytest.raises(EngineFailed) as caught:
+        run_tryon(_request(person, white_on_pale), engine_name="composite")
+    assert "could not be separated" in str(caught.value)
+
+
+def test_composite_never_returns_the_input_unchanged(person, garment):
+    from tryon_studio.engines.base import EngineFailed
+    from tryon_studio.imageops import to_np
+
+    request = _request(person, garment)
+    try:
+        result = run_tryon(request, engine_name="composite")
+    except EngineFailed:
+        return  # refusing is the correct alternative to a no-op result
+    import numpy as np
+
+    assert not np.array_equal(to_np(result.images[0]), to_np(person))

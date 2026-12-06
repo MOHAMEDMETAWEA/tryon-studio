@@ -19,7 +19,7 @@ from PIL import Image
 
 from .agent import TryOnAgent
 from .contracts import Category, GarmentPhotoType, TryOnRequest
-from .engines.base import EngineUnavailable, available_engines
+from .engines.base import EngineFailed, EngineUnavailable, available_engines
 from .safety import SafetyError
 
 app = FastAPI(title="tryon-studio", version="0.1.0")
@@ -93,7 +93,7 @@ async def tryon(
     )
     try:
         report = TryOnAgent(engine_name=engine).run(request)
-    except (SafetyError, EngineUnavailable) as exc:
+    except (SafetyError, EngineUnavailable, EngineFailed) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if not report.images:
         raise HTTPException(status_code=422, detail={"report": report.to_dict()})

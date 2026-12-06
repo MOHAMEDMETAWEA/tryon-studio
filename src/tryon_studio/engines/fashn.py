@@ -28,11 +28,18 @@ class FashnEngine:
         self._pipeline = None
 
     def available(self) -> tuple[bool, str]:
+        # The shim has to be in place before fashn_vton is imported here too:
+        # its pipeline module imports the NVIDIA-licensed parser at import time,
+        # so without the shim a machine that does not have that package looks
+        # like it does not have fashn_vton either. Found on a real GPU run.
+        from .own_parser import install_shim
+
+        install_shim()
         try:
             import fashn_vton  # noqa: F401
         except Exception as exc:  # noqa: BLE001 - probe must never raise
             # any import-time failure (missing lib, broken CUDA build) means unusable
-            return False, f"fashn-vton is not installed ({type(exc).__name__})"
+            return False, f"fashn-vton is not importable ({type(exc).__name__}: {exc})"
         if not os.path.isdir(self.weights_dir):
             return (
                 False,
@@ -42,6 +49,14 @@ class FashnEngine:
 
     def _load(self):
         if self._pipeline is None:
+            # Before fashn_vton is imported: its pipeline module imports the
+            # human-parser package at import time, and that package's model
+            # inherits NVIDIA's SegFormer licence. The shim answers those
+            # imports with our own segmenter, so no NVIDIA weights are
+            # downloaded or loaded.
+            from .own_parser import install_shim
+
+            install_shim()
             from fashn_vton import TryOnPipeline
 
             kwargs = {"weights_dir": self.weights_dir}
@@ -53,6 +68,11 @@ class FashnEngine:
     def run(self, request: TryOnRequest) -> TryOnResult:
         started = time.perf_counter()
         pipeline = self._load()
+        # The stand-in parser needs to know which garment label to write. The
+        # pipeline calls it without the category, so hand it over first.
+        parser = getattr(pipeline, "hp_model", None)
+        if parser is not None and hasattr(parser, "category_hint"):
+            parser.category_hint = request.category.value
         output = pipeline(
             person_image=request.person.convert("RGB"),
             garment_image=request.garment.convert("RGB"),

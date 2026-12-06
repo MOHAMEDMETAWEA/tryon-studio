@@ -9,6 +9,15 @@ class EngineUnavailable(RuntimeError):
     """Raised when a requested engine cannot run on this machine."""
 
 
+class EngineFailed(RuntimeError):
+    """Raised when an engine ran but could not produce a real try-on.
+
+    This exists so an engine can refuse. The alternative - returning the input
+    person unchanged and calling it a result - is the one failure mode a
+    try-on product must never have.
+    """
+
+
 def _classes() -> dict[str, type]:
     from .composite import CompositeEngine
     from .fashn import FashnEngine

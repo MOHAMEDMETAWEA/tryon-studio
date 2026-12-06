@@ -6,6 +6,12 @@
 
 from __future__ import annotations
 
-from .base import EngineUnavailable, available_engines, get_engine, resolve_engine
+from .base import EngineFailed, EngineUnavailable, available_engines, get_engine, resolve_engine
 
-__all__ = ["EngineUnavailable", "available_engines", "get_engine", "resolve_engine"]
+__all__ = [
+    "EngineFailed",
+    "EngineUnavailable",
+    "available_engines",
+    "get_engine",
+    "resolve_engine",
+]

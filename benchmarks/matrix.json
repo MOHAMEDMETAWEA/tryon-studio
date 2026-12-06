@@ -1,0 +1,442 @@
+{
+  "garments": [
+    {
+      "id": "tee-navy",
+      "path": "examples/garment_flatlay_generated.png",
+      "category": "tops",
+      "shot": "flat-lay"
+    },
+    {
+      "id": "shirt-white",
+      "path": "examples/garment_formal_shirt_generated.png",
+      "category": "tops",
+      "shot": "flat-lay"
+    },
+    {
+      "id": "trousers-charcoal",
+      "path": "examples/garment_trousers_generated.png",
+      "category": "bottoms",
+      "shot": "flat-lay"
+    },
+    {
+      "id": "dress-black",
+      "path": "examples/garment_dress_flatlay_generated.png",
+      "category": "one-pieces",
+      "shot": "flat-lay"
+    },
+    {
+      "id": "blazer-camel",
+      "path": "examples/garment_jacket_flatlay_generated.png",
+      "category": "tops",
+      "shot": "flat-lay"
+    },
+    {
+      "id": "sweatshirt-olive",
+      "path": "examples/garment_sweatshirt_onmodel_generated.png",
+      "category": "tops",
+      "shot": "model"
+    }
+  ],
+  "unsupported_garments": [
+    {
+      "id": "cap",
+      "reason": "no cap slot: Category is tops/bottoms/one-pieces"
+    },
+    {
+      "id": "scarf",
+      "reason": "no scarf slot"
+    },
+    {
+      "id": "shoes",
+      "reason": "no footwear slot"
+    },
+    {
+      "id": "bag",
+      "reason": "no accessory slot"
+    },
+    {
+      "id": "outfit-tee-plus-trousers",
+      "reason": "one garment per request; no multi-garment path"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "ai-man",
+      "path": "examples/person_generated.png",
+      "kind": "photo",
+      "synthetic": true
+    },
+    {
+      "id": "ai-woman",
+      "path": "examples/person_woman_generated.png",
+      "kind": "photo",
+      "synthetic": true
+    },
+    {
+      "id": "m-slim-light-25-front-front",
+      "path": "benchmarks/subjects/m-slim-light-25-front-front.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "m-slim-light-25-front-three-quarter",
+      "path": "benchmarks/subjects/m-slim-light-25-front-three-quarter.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "m-slim-light-25-front-side",
+      "path": "benchmarks/subjects/m-slim-light-25-front-side.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "m-slim-light-25-front-seated",
+      "path": "benchmarks/subjects/m-slim-light-25-front-seated.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "m-average-medium-30-front-front",
+      "path": "benchmarks/subjects/m-average-medium-30-front-front.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "m-average-medium-30-front-three-quarter",
+      "path": "benchmarks/subjects/m-average-medium-30-front-three-quarter.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "m-average-medium-30-front-side",
+      "path": "benchmarks/subjects/m-average-medium-30-front-side.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "m-average-medium-30-front-seated",
+      "path": "benchmarks/subjects/m-average-medium-30-front-seated.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "m-plus-deep-35-front-front",
+      "path": "benchmarks/subjects/m-plus-deep-35-front-front.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "m-plus-deep-35-front-three-quarter",
+      "path": "benchmarks/subjects/m-plus-deep-35-front-three-quarter.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "m-plus-deep-35-front-side",
+      "path": "benchmarks/subjects/m-plus-deep-35-front-side.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "m-plus-deep-35-front-seated",
+      "path": "benchmarks/subjects/m-plus-deep-35-front-seated.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "m-tall-slim-medium-45-front-front",
+      "path": "benchmarks/subjects/m-tall-slim-medium-45-front-front.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "m-tall-slim-medium-45-front-three-quarter",
+      "path": "benchmarks/subjects/m-tall-slim-medium-45-front-three-quarter.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "m-tall-slim-medium-45-front-side",
+      "path": "benchmarks/subjects/m-tall-slim-medium-45-front-side.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "m-tall-slim-medium-45-front-seated",
+      "path": "benchmarks/subjects/m-tall-slim-medium-45-front-seated.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "m-short-average-light-55-front-front",
+      "path": "benchmarks/subjects/m-short-average-light-55-front-front.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "m-short-average-light-55-front-three-quarter",
+      "path": "benchmarks/subjects/m-short-average-light-55-front-three-quarter.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "m-short-average-light-55-front-side",
+      "path": "benchmarks/subjects/m-short-average-light-55-front-side.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "m-short-average-light-55-front-seated",
+      "path": "benchmarks/subjects/m-short-average-light-55-front-seated.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "m-plus-medium-70-front-front",
+      "path": "benchmarks/subjects/m-plus-medium-70-front-front.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "m-plus-medium-70-front-three-quarter",
+      "path": "benchmarks/subjects/m-plus-medium-70-front-three-quarter.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "m-plus-medium-70-front-side",
+      "path": "benchmarks/subjects/m-plus-medium-70-front-side.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "m-plus-medium-70-front-seated",
+      "path": "benchmarks/subjects/m-plus-medium-70-front-seated.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "w-slim-light-24-front-front",
+      "path": "benchmarks/subjects/w-slim-light-24-front-front.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "w-slim-light-24-front-three-quarter",
+      "path": "benchmarks/subjects/w-slim-light-24-front-three-quarter.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "w-slim-light-24-front-side",
+      "path": "benchmarks/subjects/w-slim-light-24-front-side.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "w-slim-light-24-front-seated",
+      "path": "benchmarks/subjects/w-slim-light-24-front-seated.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "w-average-medium-32-front-front",
+      "path": "benchmarks/subjects/w-average-medium-32-front-front.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "w-average-medium-32-front-three-quarter",
+      "path": "benchmarks/subjects/w-average-medium-32-front-three-quarter.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "w-average-medium-32-front-side",
+      "path": "benchmarks/subjects/w-average-medium-32-front-side.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "w-average-medium-32-front-seated",
+      "path": "benchmarks/subjects/w-average-medium-32-front-seated.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "w-plus-deep-29-front-front",
+      "path": "benchmarks/subjects/w-plus-deep-29-front-front.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "w-plus-deep-29-front-three-quarter",
+      "path": "benchmarks/subjects/w-plus-deep-29-front-three-quarter.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "w-plus-deep-29-front-side",
+      "path": "benchmarks/subjects/w-plus-deep-29-front-side.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "w-plus-deep-29-front-seated",
+      "path": "benchmarks/subjects/w-plus-deep-29-front-seated.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "w-average-light-40-hijab-front",
+      "path": "benchmarks/subjects/w-average-light-40-hijab-front.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "w-average-light-40-hijab-three-quarter",
+      "path": "benchmarks/subjects/w-average-light-40-hijab-three-quarter.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "w-average-light-40-hijab-side",
+      "path": "benchmarks/subjects/w-average-light-40-hijab-side.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "w-average-light-40-hijab-seated",
+      "path": "benchmarks/subjects/w-average-light-40-hijab-seated.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "w-slim-medium-65-glasses-front",
+      "path": "benchmarks/subjects/w-slim-medium-65-glasses-front.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "w-slim-medium-65-glasses-three-quarter",
+      "path": "benchmarks/subjects/w-slim-medium-65-glasses-three-quarter.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "w-slim-medium-65-glasses-side",
+      "path": "benchmarks/subjects/w-slim-medium-65-glasses-side.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "w-slim-medium-65-glasses-seated",
+      "path": "benchmarks/subjects/w-slim-medium-65-glasses-seated.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "w-average-deep-50-front-front",
+      "path": "benchmarks/subjects/w-average-deep-50-front-front.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "w-average-deep-50-front-three-quarter",
+      "path": "benchmarks/subjects/w-average-deep-50-front-three-quarter.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "w-average-deep-50-front-side",
+      "path": "benchmarks/subjects/w-average-deep-50-front-side.png",
+      "kind": "mannequin",
+      "synthetic": true
+    },
+    {
+      "id": "w-average-deep-50-front-seated",
+      "path": "benchmarks/subjects/w-average-deep-50-front-seated.png",
+      "kind": "mannequin",
+      "synthetic": true
+    }
+  ],
+  "missing_subjects": [
+    {
+      "id": "owner-front-studio",
+      "reason": "needs the owner's own photo with consent recorded"
+    },
+    {
+      "id": "owner-side",
+      "reason": "needs the owner's own photo with consent recorded"
+    },
+    {
+      "id": "owner-low-light",
+      "reason": "needs the owner's own photo with consent recorded"
+    },
+    {
+      "id": "owner-busy-background",
+      "reason": "needs the owner's own photo with consent recorded"
+    },
+    {
+      "id": "public-woman-plus-size",
+      "reason": "needs a licensed real photo with consent"
+    },
+    {
+      "id": "public-deep-skin-tone",
+      "reason": "needs a licensed real photo with consent"
+    },
+    {
+      "id": "public-elderly",
+      "reason": "needs a licensed real photo with consent"
+    }
+  ],
+  "conditions": [
+    {
+      "id": "as-shot",
+      "reason": "the subject image unchanged"
+    },
+    {
+      "id": "low-light",
+      "reason": "brightness halved, sensor noise added"
+    },
+    {
+      "id": "phone-quality",
+      "reason": "half resolution, blur, then upscale: a phone photo"
+    },
+    {
+      "id": "busy-background",
+      "reason": "a patterned background behind the subject"
+    },
+    {
+      "id": "side-pose",
+      "reason": "subject sheared to a side view"
+    },
+    {
+      "id": "three-quarter",
+      "reason": "subject rotated 12 degrees"
+    },
+    {
+      "id": "seated",
+      "reason": "legs cropped: a seated frame"
+    },
+    {
+      "id": "hijab",
+      "reason": "head covering drawn over hair and shoulders"
+    },
+    {
+      "id": "glasses",
+      "reason": "glasses drawn on the face"
+    },
+    {
+      "id": "long-hair-over-garment",
+      "reason": "hair drawn down over the shoulders"
+    }
+  ],
+  "excluded": [
+    {
+      "id": "children",
+      "reason": "policy and brand safety: not tested on images of children; garments sized for children remain supported as inputs"
+    }
+  ]
+}

@@ -10,17 +10,21 @@
   main { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
   h1 { font-size: 28px; margin: 0 0 4px; }
   p.lede { color: #55595f; margin: 0 0 24px; }
-  form { display: grid; gap: 16px; background: #fff; border: 1px solid #e3e4e8; border-radius: 12px; padding: 20px; }
+  form { display: grid; gap: 20px; background: #fff; border: 1px solid #e3e4e8; border-radius: 12px; padding: 20px; }
+  .step { display: grid; gap: 12px; }
+  .step > .num { font-size: 13px; font-weight: 700; color: #8a8f98; letter-spacing: .04em; text-transform: uppercase; }
   .row { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
   @media (max-width: 700px) { .row { grid-template-columns: 1fr; } }
   label { font-weight: 600; font-size: 14px; display: block; margin-bottom: 6px; }
   input[type=file] { width: 100%; }
   select, input[type=number] { padding: 8px; border: 1px solid #d6d8dd; border-radius: 8px; width: 100%; }
   button { padding: 12px 18px; border: 0; border-radius: 8px; background: #14161a; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+  button.ghost { background: #fff; color: #14161a; border: 1px solid #d6d8dd; font-weight: 500; padding: 8px 12px; font-size: 14px; }
   button:disabled { opacity: .6; cursor: progress; }
   .out { margin-top: 24px; background: #fff; border: 1px solid #e3e4e8; border-radius: 12px; padding: 20px; display: none; }
   .out img { max-width: 100%; border-radius: 8px; display: block; }
   .meta { margin-top: 12px; font-size: 14px; color: #55595f; }
+  .actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
   .h2 { font-size: 22px; margin: 40px 0 6px; }
   .sub { color: #55595f; margin: 0 0 18px; font-size: 15px; }
   .gallery { display: grid; gap: 16px; grid-template-columns: repeat(3, 1fr); }
@@ -28,11 +32,25 @@
   .gallery figure { margin: 0; background: #fff; border: 1px solid #e3e4e8; border-radius: 12px; padding: 10px; }
   .gallery img { width: 100%; border-radius: 6px; display: block; }
   .gallery figcaption { font-size: 13px; color: #55595f; margin-top: 8px; }
-  .hero { margin: 0 0 8px; background: #fff; border: 1px solid #e3e4e8; border-radius: 12px; padding: 10px; }
-  .hero img { width: 100%; max-width: 420px; border-radius: 8px; display: block; }
-  .hero figcaption { font-size: 13px; color: #55595f; margin-top: 8px; }
+  .hero { margin: 0 0 8px; background: #fff; border: 1px solid #e3e4e8; border-radius: 12px; padding: 14px; display: grid; grid-template-columns: minmax(220px, 420px) 1fr; gap: 22px; align-items: start; }
+  @media (max-width: 760px) { .hero { grid-template-columns: 1fr; } }
+  .hero img { width: 100%; border-radius: 8px; display: block; }
+  .hero dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; align-content: start; }
+  .hero dt { color: #8a8f98; font-weight: 600; }
+  .hero dd { margin: 0; color: #14161a; }
+  .hero .cap { font-size: 13px; color: #55595f; grid-column: 1 / -1; margin: 0; }
   .note { margin-top: 24px; font-size: 14px; color: #55595f; border-left: 3px solid #d6d8dd; padding-left: 12px; }
   code { background: #eceef2; padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+  .tips { margin: 0; padding-left: 18px; font-size: 13.5px; color: #55595f; }
+  .tips li { margin: 2px 0; }
+  .person-pick { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .thumb { width: 64px; height: 84px; object-fit: cover; border-radius: 6px; border: 1px solid #e3e4e8; display: none; }
+  .thumb.on { display: block; }
+  .models { display: flex; gap: 10px; flex-wrap: wrap; }
+  .models button { padding: 6px 10px; font-size: 13px; }
+  .models img { width: 34px; height: 46px; object-fit: cover; border-radius: 4px; vertical-align: middle; margin-right: 6px; }
+  .engine-note { font-size: 13px; color: #55595f; margin-top: 6px; }
+  .engine-note b { color: #14161a; }
 </style>
 </head>
 <body>
@@ -41,10 +59,18 @@
   <p class="lede">A person photo and a garment photo in, an image of that person wearing that garment out. Open weights only, no hosted AI API.</p>
 
   <h2 class="h2">A real result</h2>
-  <p class="sub">FASHN VTON v1.5, Apache-2.0 open weights, no hosted AI API. This is the quality engine on a CPU runner: the person and the navy tee below are AI-generated test images, and the time under the image is the measured wall time for that render, not an estimate.</p>
+  <p class="sub">FASHN VTON v1.5, Apache-2.0 open weights, no hosted AI API. The person and the navy tee below are AI-generated test images, and the time under the image is the measured wall time for that render, not an estimate.</p>
   <figure class="hero">
     <img src="/gallery/tee.png" alt="a generated person wearing the navy tee">
-    <figcaption>576&times;768 &middot; 8 sampling steps &middot; 752.6 s on 4 vCPU</figcaption>
+    <dl>
+      <dt>Engine</dt><dd>FASHN VTON v1.5, Apache-2.0 open weights</dd>
+      <dt>Resolution</dt><dd>576 &times; 768</dd>
+      <dt>Sampling</dt><dd>8 steps, seed 42</dd>
+      <dt>Time</dt><dd>752.6 s on 4 vCPU, measured</dd>
+      <dt>Inputs</dt><dd>A generated person and a navy tee, both AI-generated test images</dd>
+      <dt>What to look at</dt><dd>Sleeve hem, neckline and the drape across the chest: they follow the body, and the face is the original person's</dd>
+    </dl>
+    <figcaption class="cap">The same person and garment rendered by the quality engine, not a paste. The four other categories are in the gallery below.</figcaption>
   </figure>
 
   <h2 class="h2">What the quality engine produces</h2>
@@ -64,50 +90,60 @@
     lost at that size, and colour drifts on white, black and camel garments.
   </p>
 
-  <p class="note">
-    This page runs on a free instance: 0.1 CPU, and it sleeps when nobody is using
-    it, so the first request after a quiet spell can take up to a minute to wake.
-    A try-on then takes about fifteen to twenty seconds here - measured on this
-    server, not estimated. The same code takes half a second on a normal core.
-  </p>
-
-  <p class="note">
-    This page runs on a free instance: 0.1 CPU, and it sleeps when nobody is using
-    it, so the first request after a quiet spell can take up to a minute to wake.
-    A try-on then takes about fifteen to twenty seconds here - measured on this
-    server, not estimated. The same code takes half a second on a normal core.
-  </p>
   <h2 class="h2">Try it here</h2>
-  <p class="sub">This interactive engine is the fast CPU baseline: it warps the garment onto a torso estimate in about fifteen seconds on this free instance, and it is honest about being a composite, not a generated photograph. The renders above are the engine that actually makes a photograph, and they need a GPU and minutes, so they are shown as finished results rather than run live.</p>
+  <p class="sub">This interactive engine is the fast CPU baseline: it warps the garment onto a torso estimate in about fifteen seconds on this free instance, and it says on the result that it is a composite, not a generated photograph. The renders above come from the engine that actually makes a photograph; they need a GPU and minutes, so they are shown as finished results rather than run live.</p>
+
   <form id="f">
-    <div class="row">
-      <div>
-        <label for="person">Person photo (full body, plain background)</label>
-        <input id="person" name="person" type="file" accept="image/*" required>
+    <div class="step">
+      <div class="num">Step 1 &middot; the person</div>
+      <div class="person-pick">
+        <input id="person" name="person" type="file" accept="image/*">
+        <img id="person-thumb" class="thumb" alt="">
+        <button type="button" id="person-clear" class="ghost" hidden>Remove photo</button>
       </div>
-      <div>
-        <label for="garment">Garment photo (flat-lay or on a model)</label>
-        <input id="garment" name="garment" type="file" accept="image/*" required>
+      <div class="models">
+        <span style="font-size:13.5px;color:#55595f;align-self:center">No photo to hand? Use one of our models:</span>
+        <button type="button" class="ghost model" data-src="/gallery/person-m.png" data-name="model-m"><img src="/gallery/person-m.png" alt="">Model A</button>
+        <button type="button" class="ghost model" data-src="/gallery/person-w.png" data-name="model-w"><img src="/gallery/person-w.png" alt="">Model B</button>
       </div>
+      <ul class="tips">
+        <li>Full body from head to toe, or a selfie - one person, nobody else in frame.</li>
+        <li>Good light, clean background, no clutter.</li>
+        <li>Stand tall, hands visible and out of pockets.</li>
+        <li>Fitted clothing; baggy outfits distort the result.</li>
+        <li>No photos of children. You must be 18 or over to use this.</li>
+      </ul>
+      <div class="engine-note" id="person-note">Your photo stays in this browser tab and is sent once per render. Nothing is stored on the server.</div>
     </div>
-    <div class="row">
+
+    <div class="step">
+      <div class="num">Step 2 &middot; the garment</div>
+      <div class="row">
+        <div>
+          <label for="garment">Garment photo</label>
+          <input id="garment" name="garment" type="file" accept="image/*" required>
+        </div>
+        <div>
+          <label for="garment_type">How the garment is photographed</label>
+          <select id="garment_type" name="garment_type">
+            <option value="flat-lay" selected>Product shot / flat-lay</option>
+            <option value="model">Worn by a model</option>
+          </select>
+        </div>
+      </div>
       <div>
         <label for="category">Garment category</label>
         <select id="category" name="category">
-          <option value="tops">Top / shirt</option>
+          <option value="tops" selected>Top / shirt / jacket</option>
           <option value="bottoms">Trousers / skirt</option>
           <option value="one-pieces">Dress / one-piece</option>
         </select>
-      </div>
-      <div>
-        <label for="garment_type">Garment photo</label>
-        <select id="garment_type" name="garment_type">
-          <option value="flat-lay" selected>Product shot / flat-lay</option>
-          <option value="model">Worn by a model</option>
-        </select>
+        <div class="engine-note" id="category-note"></div>
       </div>
     </div>
-    <div class="row">
+
+    <div class="step">
+      <div class="num">Step 3 &middot; engine</div>
       <div>
         <label for="engine">Engine</label>
         <select id="engine" name="engine">
@@ -116,19 +152,52 @@
         </select>
       </div>
     </div>
-    <div>
-      <label><input type="checkbox" id="consent" name="consent" required> I have the right to use this photo of the person, and I agree to it being processed.</label>
+
+    <div class="step">
+      <div class="num">Step 4 &middot; consent</div>
+      <div>
+        <label><input type="checkbox" id="age" required> I am 18 or over.</label>
+      </div>
+      <div>
+        <label><input type="checkbox" id="consent" name="consent" required> I have the right to use this photo of the person, and I agree to it being processed.</label>
+      </div>
+      <button id="go" type="submit">Generate</button>
     </div>
-    <button id="go" type="submit">Generate</button>
   </form>
 
   <div class="out" id="out">
     <img id="img" alt="result">
+    <div class="actions">
+      <button type="button" id="save" class="ghost">Save image</button>
+      <button type="button" id="share" class="ghost" hidden>Share</button>
+      <button type="button" id="again" class="ghost">Try another garment</button>
+    </div>
     <div class="meta" id="meta"></div>
   </div>
 
+  <p class="note">
+    This page runs on a free instance: 0.1 CPU, and it sleeps when nobody is using
+    it, so the first request after a quiet spell can take up to a minute to wake.
+    A try-on then takes about fifteen to twenty seconds here - measured on this
+    server, not estimated. The same code takes half a second on a normal core.
+  </p>
+
+  <p class="note">
+    <b>Live camera try-on is not built, and the market says why.</b> In 2026 camera
+    try-on is footwear and in-store screens; nobody ships live apparel try-on at
+    image quality. Our own measurement puts one diffusion step at 15.6 s on a free
+    T4 (<code>docs/camera-latency.md</code>), so a live camera needs hardware and a
+    one-pass warping model this project does not have.
+  </p>
+
 </main>
 <script>
+const MEASURED = {
+  'tops': 'Measured on this engine: t-shirt, formal shirt, jacket and sweatshirt land at 1.8-13.3 delta E from the garment and read as worn. Soft fabric detail at 576x768.',
+  'bottoms': 'Measured on this engine: the trouser colour does land (the original jeans are replaced), the fit is loose and the waistband merges into the top. The colour number for bottoms is invalid - the mask covers the top too.',
+  'one-pieces': 'Measured on this engine: the dress silhouette lands but the colour is only approximated (38-48 delta E) and the hem renders short.'
+};
+
 // Ask the server which engines this machine can actually run, and grey out the
 // rest with the reason. A disabled option beats a click that fails.
 fetch('/health').then((r) => r.json()).then((h) => {
@@ -145,22 +214,104 @@ fetch('/health').then((r) => r.json()).then((h) => {
   }
 }).catch(() => {});
 
+// The category selector carries the engine's own record for that category: the
+// six measured pairs are not equally good, and the page should not imply they are.
+const catSel = document.getElementById('category');
+const catNote = document.getElementById('category-note');
+function showCategoryNote() { catNote.textContent = MEASURED[catSel.value] || ''; }
+catSel.addEventListener('change', showCategoryNote);
+showCategoryNote();
+
+// One photo, reused. Picking a model fills the same slot so the rest of the flow
+// does not care where the person came from.
+const personInput = document.getElementById('person');
+const personThumb = document.getElementById('person-thumb');
+const personClear = document.getElementById('person-clear');
+const personNote = document.getElementById('person-note');
+let personFile = null;
+
+function setPerson(file, label) {
+  personFile = file;
+  if (file) {
+    personThumb.src = URL.createObjectURL(file);
+    personThumb.classList.add('on');
+    personClear.hidden = false;
+    personNote.textContent = 'Using ' + label + '. The photo stays in this browser tab and is sent once per render.';
+  } else {
+    personThumb.removeAttribute('src');
+    personThumb.classList.remove('on');
+    personClear.hidden = true;
+    personNote.textContent = 'Your photo stays in this browser tab and is sent once per render. Nothing is stored on the server.';
+  }
+}
+
+personInput.addEventListener('change', () => {
+  const file = personInput.files && personInput.files[0];
+  setPerson(file || null, file ? 'your photo' : '');
+});
+
+personClear.addEventListener('click', () => {
+  personInput.value = '';
+  setPerson(null, '');
+});
+
+for (const btn of document.querySelectorAll('.model')) {
+  btn.addEventListener('click', async () => {
+    const r = await fetch(btn.dataset.src);
+    const blob = await r.blob();
+    const name = btn.dataset.name + '.png';
+    setPerson(new File([blob], name, { type: blob.type || 'image/png' }), btn.textContent.trim());
+  });
+}
+
 const f = document.getElementById('f');
+const out = document.getElementById('out');
+const meta = document.getElementById('meta');
+const imgEl = document.getElementById('img');
+let lastPng = null;
+
+document.getElementById('again').addEventListener('click', () => {
+  document.getElementById('garment').value = '';
+  out.style.display = 'none';
+  window.scrollTo({ top: document.getElementById('f').offsetTop - 20, behavior: 'smooth' });
+});
+
+document.getElementById('save').addEventListener('click', () => {
+  if (!lastPng) return;
+  const a = document.createElement('a');
+  a.href = lastPng;
+  a.download = 'tryon.png';
+  a.click();
+});
+
+const shareBtn = document.getElementById('share');
+if (navigator.canShare) {
+  shareBtn.hidden = false;
+  shareBtn.addEventListener('click', async () => {
+    if (!lastPng) return;
+    const blob = await (await fetch(lastPng)).blob();
+    const file = new File([blob], 'tryon.png', { type: 'image/png' });
+    if (navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'try-on' }); } catch (e) { /* user cancelled */ }
+    }
+  });
+}
+
 f.addEventListener('submit', async (e) => {
   e.preventDefault();
   const go = document.getElementById('go');
-  const out = document.getElementById('out');
-  const meta = document.getElementById('meta');
   go.disabled = true; go.textContent = 'Working...';
   out.style.display = 'none';
   const started = performance.now();
   try {
     const fd = new FormData(f);
+    if (personFile) fd.set('person', personFile, personFile.name);
     fd.set('consent', document.getElementById('consent').checked ? 'true' : 'false');
     const r = await fetch('/tryon', { method: 'POST', body: fd });
     const data = await r.json();
     if (!r.ok) { throw new Error(typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail)); }
-    document.getElementById('img').src = 'data:image/png;base64,' + data.image_png_base64;
+    lastPng = 'data:image/png;base64,' + data.image_png_base64;
+    imgEl.src = lastPng;
     const rep = data.report;
     const secs = ((performance.now() - started) / 1000).toFixed(1);
     const attempt = (rep.steps || []).find((s) => s.name.startsWith('attempt'));
@@ -171,7 +322,7 @@ f.addEventListener('submit', async (e) => {
   } catch (err) {
     meta.textContent = 'Failed: ' + err.message;
     out.style.display = 'block';
-    document.getElementById('img').removeAttribute('src');
+    imgEl.removeAttribute('src');
   } finally {
     go.disabled = false; go.textContent = 'Generate';
   }

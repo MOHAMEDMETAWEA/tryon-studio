@@ -61,3 +61,36 @@ def test_cli_refuses_without_consent(person_path, garment_path, tmp_path, capsys
     )
     assert code == 3
     assert "Consent" in capsys.readouterr().err
+
+
+def test_report_carries_quality_diagnostics_and_a_best_candidate(person, garment):
+    from tryon_studio.agent import TryOnAgent
+    from tryon_studio.contracts import Category, GarmentPhotoType, TryOnRequest
+
+    request = TryOnRequest(
+        person=person,
+        garment=garment,
+        category=Category.TOPS,
+        garment_photo_type=GarmentPhotoType.FLAT_LAY,
+        consent=True,
+        engine="composite",
+    )
+    report = TryOnAgent(engine_name="composite").run(request).to_dict()
+
+    # Diagnostics are recorded per attempt, and the mechanical verifier is still
+    # the only thing that decides whether an image is accepted.
+    assert report["candidates"], "no quality diagnostics recorded"
+    candidate = report["candidates"][0]
+    assert candidate["mechanical_ok"] is True
+    assert candidate["quality_score"] is not None
+    assert "delta_e00" in candidate["quality_metrics"]
+    assert report["best_candidate_attempt"] == 1
+
+
+def test_quality_score_ranks_a_missing_region_last():
+    from tryon_studio.agent import quality_score
+
+    assert quality_score({"region_ok": False}) > 1000
+    good = quality_score({"region_ok": True, "delta_e00": 2.0, "preserve_ssim": 0.95})
+    bad = quality_score({"region_ok": True, "delta_e00": 18.0, "preserve_ssim": 0.55})
+    assert good < bad

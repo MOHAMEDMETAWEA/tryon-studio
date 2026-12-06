@@ -22,7 +22,17 @@ jobs:
       - name: Types
         run: mypy src/tryon_studio
       - name: Tests
-        run: pytest -q
+        # A failing test must say what failed in the annotation itself: the job
+        # log needs a signed-in session to read, and a red X with no reason is
+        # not a diagnostic.
+        run: |
+          set +e
+          pytest -q 2>&1 | tee /tmp/pytest.log
+          code=${PIPESTATUS[0]}
+          if [ "$code" -ne 0 ]; then
+            tail -60 /tmp/pytest.log | sed 's/^/::error::/'
+            exit "$code"
+          fi
       - name: CLI smoke test
         run: |
           tryon-studio --list-engines

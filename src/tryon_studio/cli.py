@@ -12,7 +12,7 @@ from pathlib import Path
 
 from .agent import TryOnAgent
 from .contracts import Category, GarmentPhotoType, TryOnRequest
-from .engines.base import available_engines
+from .engines.base import EngineFailed, available_engines
 from .imageops import load_image, save_image
 from .safety import SafetyError
 
@@ -55,7 +55,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     try:
         report = TryOnAgent(engine_name=args.engine).run(request)
-    except SafetyError as exc:
+    except (SafetyError, EngineFailed) as exc:
         print(json.dumps({"error": str(exc)}), file=sys.stderr)
         return 3
 
