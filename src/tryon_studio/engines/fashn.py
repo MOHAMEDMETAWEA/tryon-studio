@@ -28,11 +28,18 @@ class FashnEngine:
         self._pipeline = None
 
     def available(self) -> tuple[bool, str]:
+        # The shim has to be in place before fashn_vton is imported here too:
+        # its pipeline module imports the NVIDIA-licensed parser at import time,
+        # so without the shim a machine that does not have that package looks
+        # like it does not have fashn_vton either. Found on a real GPU run.
+        from .own_parser import install_shim
+
+        install_shim()
         try:
             import fashn_vton  # noqa: F401
         except Exception as exc:  # noqa: BLE001 - probe must never raise
             # any import-time failure (missing lib, broken CUDA build) means unusable
-            return False, f"fashn-vton is not installed ({type(exc).__name__})"
+            return False, f"fashn-vton is not importable ({type(exc).__name__}: {exc})"
         if not os.path.isdir(self.weights_dir):
             return (
                 False,
