@@ -315,9 +315,10 @@ The direction, stated so it can be judged:
 the garment. Processing time is shown honestly on the page; it is not a
 constraint until the realism is there.
 
-**Compute ladder.** Free GPU now (Colab T4, 30 steps, timed), the owner's own
-machine for light work, and paid cloud only if the free tiers hit a ceiling the
-work cannot clear, with the cost stated before anything is spent.
+**Compute ladder: free and local only.** The free shared GPU queue for renders
+(FASHN v1.5, 30 steps, timed), and the owner's own machine for anything that
+needs to run on demand. Rented compute is not part of this project: the owner
+has ruled out spending, so no plan here depends on it and none asks for it.
 
 **Every garment type, not upper body only.** Tops, shirts, jackets, trousers,
 dresses, caps, and full outfits as a later stage, across men, women, children,

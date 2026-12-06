@@ -54,7 +54,12 @@ Three ways to get under 200 ms, in order of how much they cost in quality:
 | Desktop/workstation GPU, 24 GB | RTX 4090 | a distilled few-step model at reduced resolution, or a warping network at full rate | FASHN at 30 steps in real time |
 | Datacentre GPU | A100 40/80 GB, H100 | a distilled 1-2 step model at 576x768, or a warping network with room to spare | nothing relevant here |
 
-## What it costs per hour
+## What it costs per hour (reference only - this is not a plan)
+
+Rented compute is off the table for this project: the owner has ruled out
+spending, so no run in this repository may depend on a paid GPU. The prices
+below are kept only so that the size of the thing that was ruled out is on
+record, not as an option to pick.
 
 Live list prices, checked 6 December 2026 on RunPod's own pricing page
 (https://www.runpod.io/pricing):
@@ -73,7 +78,7 @@ about **$2.89**, on a 4090 about **$0.89**. The owner's own laptop costs nothing
 per hour once it is in front of him, which is why the local runner targets it
 first.
 
-## What the full matrix costs on a rented GPU
+## What the full matrix would cost on a rented GPU (not run, and not planned)
 
 Measured basis: 468 s per cell at 30 steps on a T4, and 125 s per cell at 8 steps
 (468 / 30 x 8). The matrix is 3000 cells per engine.
@@ -93,5 +98,6 @@ project yet**, so the number above is the honest ceiling, not a quote.
   the measured seconds per frame on the first real frame; that number, not this
   table, is what decides whether his card can hold the budget.
 * No sub-200 ms model has been built or benchmarked here. The warping-network
-  option is the class to evaluate, and evaluating it is a paid-GPU job with a
-  measured cost before any commitment.
+  option is the class to evaluate, and evaluating it needs a GPU this project
+  does not have; rented compute is ruled out by the owner's decision, so it
+  stays unevaluated rather than being quoted as a purchase.
