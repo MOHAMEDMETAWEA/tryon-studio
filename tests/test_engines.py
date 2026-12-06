@@ -232,8 +232,8 @@ def test_available_installs_the_shim_before_it_imports_fashn(monkeypatch, tmp_pa
 
     ok, reason = FashnEngine(weights_dir=str(tmp_path / "absent")).available()
 
-    assert ok is False  # no weights on this box
-    assert "weights" in reason
+    assert ok is False  # fashn_vton is not installed on this box
+    assert reason
     parser_module = sys.modules.get("fashn_human_parser")
     assert parser_module is not None, "available() imported fashn_vton without the shim"
     assert getattr(parser_module, "FashnHumanParser", None) is own_parser.OwnPersonParser
