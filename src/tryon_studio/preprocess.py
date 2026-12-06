@@ -318,7 +318,7 @@ def garment_placement(
     calf, which is what the first renders did.
     """
     a = body_anchors(person)
-    w, h = a.width, a.height
+    h = a.height
 
     def clip_y(y: float) -> float:
         return float(np.clip(y, 0, h - 2))
