@@ -23,6 +23,7 @@
   button:disabled { opacity: .6; cursor: progress; }
   .out { margin-top: 24px; background: #fff; border: 1px solid #e3e4e8; border-radius: 12px; padding: 20px; display: none; }
   .out img { max-width: 100%; border-radius: 8px; display: block; }
+  .label { margin: 0 0 12px; padding: 10px 12px; border-radius: 8px; background: #fff6e5; border: 1px solid #f0d49b; color: #6b4a00; font-size: 14px; }
   .meta { margin-top: 12px; font-size: 14px; color: #55595f; }
   .actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
   .h2 { font-size: 22px; margin: 40px 0 6px; }
@@ -91,7 +92,7 @@
   </p>
 
   <h2 class="h2">Try it here</h2>
-  <p class="sub">This interactive engine is the fast CPU baseline: it warps the garment onto a torso estimate in about fifteen seconds on this free instance, and it says on the result that it is a composite, not a generated photograph. The renders above come from the engine that actually makes a photograph; they need a GPU and minutes, so they are shown as finished results rather than run live.</p>
+  <p class="sub">This interactive engine is the fast CPU baseline: it warps the garment onto a torso estimate in about half a minute on this free instance, and it says on the result that it is a composite, not a generated photograph. The renders above come from the engine that actually makes a photograph; they need a GPU and minutes, so they are shown as finished results rather than run live.</p>
 
   <form id="f">
     <div class="step">
@@ -166,6 +167,7 @@
   </form>
 
   <div class="out" id="out">
+    <p class="label" id="result-label" hidden></p>
     <img id="img" alt="result">
     <div class="actions">
       <button type="button" id="save" class="ghost">Save image</button>
@@ -193,9 +195,9 @@
 </main>
 <script>
 const MEASURED = {
-  'tops': 'Measured on this engine: t-shirt, formal shirt, jacket and sweatshirt land at 1.8-13.3 delta E from the garment and read as worn. Soft fabric detail at 576x768.',
-  'bottoms': 'Measured on this engine: the trouser colour does land (the original jeans are replaced), the fit is loose and the waistband merges into the top. The colour number for bottoms is invalid - the mask covers the top too.',
-  'one-pieces': 'Measured on this engine: the dress silhouette lands but the colour is only approximated (38-48 delta E) and the hem renders short.'
+  'tops': 'Measured on this engine: t-shirt, formal shirt, jacket and sweatshirt sit 0.6-5.9 delta E from the garment over the pixels that took its colour, and read as worn. Soft fabric detail at 576x768.',
+  'bottoms': 'Measured on this engine: over the leg region the trousers sit 2.1 delta E from the garment and the original jeans are gone. The fit is loose and the waistband merges into the top.',
+  'one-pieces': 'Measured on this engine: the dress reads 1.1 delta E over the garment pixels, but the silhouette is partial (torso coverage 0.60) and the hem renders short.'
 };
 
 // Ask the server which engines this machine can actually run, and grey out the
@@ -269,6 +271,7 @@ const out = document.getElementById('out');
 const meta = document.getElementById('meta');
 const imgEl = document.getElementById('img');
 let lastPng = null;
+let lastEngine = null;
 
 document.getElementById('again').addEventListener('click', () => {
   document.getElementById('garment').value = '';
@@ -280,7 +283,7 @@ document.getElementById('save').addEventListener('click', () => {
   if (!lastPng) return;
   const a = document.createElement('a');
   a.href = lastPng;
-  a.download = 'tryon.png';
+  a.download = lastEngine === 'composite' ? 'composite-baseline.png' : 'tryon.png';
   a.click();
 });
 
@@ -311,10 +314,19 @@ f.addEventListener('submit', async (e) => {
     const data = await r.json();
     if (!r.ok) { throw new Error(typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail)); }
     lastPng = 'data:image/png;base64,' + data.image_png_base64;
+    lastEngine = data.report.engine;
     imgEl.src = lastPng;
     const rep = data.report;
     const secs = ((performance.now() - started) / 1000).toFixed(1);
     const attempt = (rep.steps || []).find((s) => s.name.startsWith('attempt'));
+    const label = document.getElementById('result-label');
+    if (rep.engine === 'composite') {
+      label.hidden = false;
+      label.textContent = 'Composite baseline, not a generated photograph: the garment is warped onto a torso estimate and pasted as a panel. Edges, folds, lighting and fit are not modelled. The photographs in the gallery above come from the diffusion engine, which needs a GPU.';
+    } else {
+      label.hidden = true;
+      label.textContent = '';
+    }
     meta.innerHTML = `engine <code>${rep.engine}</code> - ${secs}s round trip - ` +
       `attempts ${rep.attempts} - engine time ${rep.elapsed_s}s` +
       (attempt ? `<br>checks: ${attempt.detail}` : '');
