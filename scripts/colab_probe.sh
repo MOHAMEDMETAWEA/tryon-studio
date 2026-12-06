@@ -9,6 +9,31 @@
 # Fails loudly. Every assertion here has to be able to fail, or it proves nothing.
 set -euo pipefail
 
+# Colab's newest runtimes ship Python 3.13, where the FASHN dependency chain does
+# not install. Rather than fight that, this script builds its own Python 3.11
+# environment with micromamba and re-runs itself inside it. Same machine, same
+# GPU, an interpreter the stack supports.
+PYVER="$(python -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
+if [ "${PY311_READY:-0}" != "1" ] && [ "$PYVER" = "3.13" -o "${FORCE_PY311:-0}" = "1" ]; then
+  ENV_PREFIX="${ENV_PREFIX:-/content/py311}"
+  if [ ! -x "$ENV_PREFIX/bin/python" ]; then
+    echo "== python $PYVER found; building a python 3.11 environment =="
+    mkdir -p /content/mm
+    cd /content/mm
+    if [ ! -x /content/mm/bin/micromamba ]; then
+      curl -Ls https://micro.mamba.pm/api/micromamba/linux-64/latest | tar -xj bin/micromamba
+    fi
+    export MAMBA_ROOT_PREFIX=/content/mm
+    /content/mm/bin/micromamba create -y -p "$ENV_PREFIX" -c conda-forge python=3.11 pip \
+      > /tmp/mm-create.log 2>&1 || { tail -20 /tmp/mm-create.log; exit 1; }
+  fi
+  echo "== re-running inside $ENV_PREFIX =="
+  export PY311_READY=1
+  export PATH="$ENV_PREFIX/bin:$PATH"
+  exec bash "$0" "$@"
+fi
+echo "== python $PYVER =="
+
 MODE="${MODE:-probe}"
 REPO="${REPO:-/content/tryon-studio}"
 OUT="${OUT:-/content/tryon-colab}"
@@ -26,6 +51,9 @@ nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv || {
 
 echo "== install =="
 python -m pip install -q --upgrade pip
+# The CUDA build of torch, explicitly: the default wheel is CPU-only and would
+# make the GPU look absent.
+python -m pip install -q torch --index-url https://download.pytorch.org/whl/cu121
 pip install -q -e ".[fashn]"
 # On a CUDA box the GPU build of onnxruntime is the one that keeps pose
 # detection on the GPU. Swapping it for the CPU build silently slows DWPose down.
