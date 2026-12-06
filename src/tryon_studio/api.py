@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import base64
 import io
+import json
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -34,12 +35,87 @@ app.mount("/gallery", StaticFiles(directory=_APP_DIR / "gallery"), name="gallery
 app.mount("/gallery-real", StaticFiles(directory=_APP_DIR / "gallery-real"), name="gallery-real")
 
 
+_GALLERY_INDEX = _APP_DIR / "gallery-real" / "index.json"
+
+_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six",
+          7: "seven", 8: "eight", 9: "nine", 10: "ten"}
+
+
+def _word(n: int) -> str:
+    return _WORDS.get(n, str(n))
+
+
+def gallery_rows() -> list[dict]:
+    """The one source of truth for every render on the page.
+
+    The gallery, the timing table and every count in the prose are built from
+    this list, so a number in a sentence cannot drift from the table under it.
+    """
+    return json.loads(_GALLERY_INDEX.read_text())
+
+
+def _figure(row: dict) -> str:
+    return (
+        f'    <figure><img src="{row["file"]}" alt="{row["alt"]}">'
+        f'<figcaption>{row["caption"]} &middot; {row["seconds"]} s</figcaption></figure>'
+    )
+
+
+def _table_rows(rows: list[dict]) -> str:
+    return "\n".join(
+        f'      <tr><td>{r["label"]}</td><td>{r["category"]}</td>'
+        f'<td>{r["input"]}</td><td>{r["seconds"]} s</td></tr>'
+        for r in rows
+    )
+
+
+def _and_list(items: list[str]) -> str:
+    if len(items) == 1:
+        return items[0]
+    return ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def counts_sentence(rows: list[dict], others: list[dict]) -> str:
+    garments = {r["garment"] for r in rows}
+    bodies = {r["body"] for r in rows}
+    inputs = {r["input"] for r in rows}
+    cats = [c for c in ("tops", "bottoms", "outerwear") if c in {r["category"] for r in rows}]
+    input_phrase = "both input styles" if len(inputs) == 2 else f"{_word(len(inputs))} input styles"
+    return (
+        f'{_word(len(rows)).capitalize()} renders in all: the hero above and the '
+        f'{_word(len(others))} below. {_word(len(garments)).capitalize()} garment types '
+        f'across {_and_list(cats)}, {_word(len(bodies))} body shapes, {input_phrase} a brand '
+        f'sends - flat-lay product shots and garments photographed on a model. '
+        f'Times are measured, not estimated.'
+    )
+
+
+def render_index() -> str:
+    """Read index.html and fill its counts, gallery and table from the data."""
+    html = _INDEX.read_text()
+    rows = gallery_rows()
+    hero = next(r for r in rows if r.get("hero"))
+    others = [r for r in rows if not r.get("hero")]
+    fills = {
+        "<!--HERO-->": f'    <img src="{hero["file"]}" alt="{hero["alt"]}">',
+        "<!--HERO_RES-->": f'{hero["w"]} &times; {hero["h"]}',
+        "<!--HERO_TIME-->": str(hero["seconds"]),
+        "<!--RES-->": f'{hero["w"]}&times;{hero["h"]}',
+        "<!--COUNTS-->": counts_sentence(rows, others),
+        "<!--GALLERY-->": "\n".join(_figure(r) for r in others),
+        "<!--TIMES-->": _table_rows(rows),
+    }
+    for placeholder, value in fills.items():
+        html = html.replace(placeholder, value)
+    return html
+
+
 @app.get("/", response_class=HTMLResponse)
 def index() -> str:
     """The demo page. Same origin, so the form posts to /tryon directly."""
     if not _INDEX.exists():
         return "<h1>tryon-studio</h1><p>app/index.html is missing from this deployment.</p>"
-    return _INDEX.read_text()
+    return render_index()
 
 
 @app.get("/health")
