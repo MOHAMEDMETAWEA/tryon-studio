@@ -56,20 +56,40 @@ MIRROR="${MIRROR:-}"
 cd "$REPO"
 
 echo "== GPU =="
-nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv || {
+HAVE_GPU=0
+if nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv; then
+  HAVE_GPU=1
+elif [ "${ALLOW_CPU:-0}" = "1" ]; then
+  # Colab's free GPU quota is per account and can refuse a session for days. The
+  # engine still runs on CPU: minutes per step instead of seconds, but a real
+  # generated image rather than the warp-and-blend baseline. Opting in explicitly
+  # so a CPU run is never mistaken for a GPU run in the timings.
+  echo "no GPU visible; ALLOW_CPU=1 so this run continues on CPU"
+else
   echo "NO GPU VISIBLE. Runtime > Change runtime type > T4 GPU, then run again."
+  echo "(or re-run with ALLOW_CPU=1 to render on CPU, slowly)"
   exit 1
-}
+fi
 
 echo "== install =="
 python -m pip install -q --upgrade pip
-# The CUDA build of torch, explicitly: the default wheel is CPU-only and would
-# make the GPU look absent.
-python -m pip install -q torch --index-url https://download.pytorch.org/whl/cu121
+if [ "$HAVE_GPU" = "1" ]; then
+  # The CUDA build of torch, explicitly: the default wheel is CPU-only and would
+  # make the GPU look absent.
+  python -m pip install -q torch --index-url https://download.pytorch.org/whl/cu121
+else
+  # CPU wheel, not the 2 GB CUDA one: on a CPU runtime the CUDA build downloads
+  # for nothing and then fails to find a device.
+  python -m pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+fi
 pip install -q -e ".[fashn]"
-# On a CUDA box the GPU build of onnxruntime is the one that keeps pose
-# detection on the GPU. Swapping it for the CPU build silently slows DWPose down.
-pip install -q onnxruntime-gpu
+if [ "$HAVE_GPU" = "1" ]; then
+  # On a CUDA box the GPU build of onnxruntime is the one that keeps pose
+  # detection on the GPU. Swapping it for the CPU build silently slows DWPose down.
+  pip install -q onnxruntime-gpu
+else
+  pip install -q onnxruntime
+fi
 pip install -q "fashn-vton @ git+https://github.com/fashn-AI/fashn-vton-1.5.git"
 # The dependency chain pulls opencv 5.x, whose headless build has no
 # CascadeClassifier: detect_faces then returns nothing and the face check can only
@@ -156,6 +176,24 @@ if [ "$MODE" = "sweep" ] || [ "$MODE" = "both" ]; then
     --out "$OUT/bench-sweep" --only "$PAIRS" --steps $STEPS --guidance-scales $GUIDANCE --seeds 42 \
     ${MIRROR:+--mirror-dir "$MIRROR"}
   cat "$OUT/bench-sweep/results.md" || true
+
+  # The images have to come out of the session with no token and no file browser:
+  # a 256 px JPEG in base64 is a few kilobytes of text in the cell output, and it
+  # is the only copy that survives if the runtime dies.
+  python - <<'PYTHON_THUMBS'
+import base64, io, glob, os
+from PIL import Image
+paths = sorted(glob.glob(os.environ.get("OUT", "/content/tryon-colab") + "/bench-sweep/**/*.png", recursive=True))
+if not paths:
+    print("NO IMAGES FOUND under", os.environ.get("OUT", "/content/tryon-colab"))
+for path in paths:
+    im = Image.open(path).convert("RGB")
+    im.thumbnail((256, 256))
+    buf = io.BytesIO()
+    im.save(buf, format="JPEG", quality=82)
+    print("THUMBNAIL_B64:" + os.path.basename(path) + ":" + base64.b64encode(buf.getvalue()).decode())
+print("images:", len(paths))
+PYTHON_THUMBS
 fi
 
 echo "== push the result out of the session =="
