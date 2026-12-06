@@ -210,7 +210,9 @@ values from the same table:
 
 **What the six-pair table says, including the bad news:**
 
-* **Tops are in range; the bottoms number is a broken measurement.** T-shirt
+* **Tops are in range; the bottoms number is a broken measurement.** (Section 3
+  at the end of this document replaces that measurement: over the leg region the
+  same render sits at 2.1 delta E.) T-shirt
   8.8-13.2, formal shirt 4.0-13.1, jacket 5.1-13.3, sweatshirt 1.8-5.7. Trousers
   read **117-118 delta E**, and that reading does not survive inspection. The
   changed mask covers 41% of the torso box (0.408/0.386), so it includes the

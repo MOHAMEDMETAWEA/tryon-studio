@@ -178,17 +178,17 @@ parked backlog, not a plan that depends on free capacity.
 
 Measured, not guessed. Each of these is a number in `docs/benchmarks.md`.
 
-* **The colour metric is invalid for bottoms.** Trousers score 117-118 delta E,
-  but that number measures the mask, not the model: the changed mask covers 41% of
-  the torso box, so it swallows the unchanged grey tee and the background, and the
-  mean is dominated by pixels that are not the garment. Looking at the render, the
-  charcoal trouser colour did land - the person's original blue-grey jeans are gone
-  in both guidance tiles. The fix is a mask limited to garment pixels; until then
-  every bottoms dE in `docs/benchmarks.md` is marked invalid. Tops at the same
-  settings sit at 1.8-13.3 and do not have this problem (their mask is the garment).
-  The trousers fit is loose and the waistband merges into the tee hem.
-* **Dresses are partial**: the silhouette lands (torso coverage 0.60) but the
-  colour is an approximation at 38-48 delta E.
+* **Bottoms used to be unmeasurable; the metric now measures the garment.** The
+  old 117-118 delta E for trousers was the mask, not the model: the changed region
+  covered 41% of the torso box, so it swallowed the unchanged tee and the
+  background. Two masks replace it (`garment_colour_mask`, `garment_region_mask`),
+  and over the leg region the committed trousers render sits **2.1 delta E** from
+  the garment. The fit is still the weak part: loose, and the waistband merges
+  into the tee hem.
+* **Dresses are partial.** The silhouette lands (torso coverage 0.60) but it is
+  not a full garment: over the changed region the committed render reads 2.6
+  delta E, over garment pixels **1.1**. The 38-48 figures in the older table came
+  from the mixture mask and are superseded.
 * **Product-page resolution is not there.** Native output is 576x768; a product
   page needs 1500+ on the short side. Super-resolution is not built.
 * **Identity is not verified by a learned metric.** The face check is a detector
