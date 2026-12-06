@@ -162,3 +162,109 @@ is architectural.
 against any shipped product. We are claiming an honest, reproducible pipeline
 that renders a person wearing a garment from open weights, with a measurement
 sheet that says where it holds and where it does not.
+
+## How the interface works, screen by screen
+
+Checked 6 December 2026, from each product's own help pages. The market has
+settled into four interface shapes. Our pipeline is only one of them.
+
+### Shape A — garment on your photo, one product at a time
+
+**Google Shopping** (support.google.com/googleshopping/answer/16253678): search
+for a top, bottom or dress → tap the product → "Try it on" → upload a photo →
+image is generated → save or share. The photo is stored so it does not have to be
+uploaded again, and can be replaced or deleted. Rules Google publishes for the
+photo: full body or selfie, one person, good light, clean background, hands
+visible and out of pockets, fitted clothing; no children, no sitting, no shots
+from far away. Gates: 18+, logged in, 18 countries, Search history and
+personalised recommendations on. Categories: tops, bottoms, dresses. Excluded:
+lingerie, swimwear, accessories, and sponsored listings. In the US a selfie can
+be turned into a standing "digital version of you" with Nano Banana, and you can
+enter your usual size to improve body shape accuracy.
+
+**ASOS** (asos.com customer care, Feb 2026): open a product in the iOS app → tap
+Virtual Try-On → either upload your own photo or pick one of the AI virtual
+models, which cover "a range of body types, heights, and skin tones" → preview.
+Gates and limits: 16+, ~10,000 products, selected UK and US users. The photo
+stays on the device for 28 days, the provider keeps images 24 hours, and the
+result is for private use only.
+
+**ChatGPT** (Oct 2026): a "Try On" button on eligible listings, selfie in, image
+out. Walmart fashion was involved from launch.
+
+**Taobao**: upload a portrait, try apparel, and build multi-garment outfits in the
+app.
+
+### Shape B — build an avatar once, then dress it
+
+**Zara** (marketing4ecommerce, Mar 2026): app only → product → "Try On" → a
+generative-AI notice and disclaimer → build an avatar from a face photo and a
+full-body photo → the avatar renders in the products you pick, and it moves and
+changes pose. Single garments or a combined outfit. Live in 43 markets, 7m+
+sessions by March 2026.
+
+**Zalando**: a 3D avatar from height, weight and gender, with a fit heatmap;
+piloted for selected jeans.
+
+**Bershka** (3DLook): front and side photo build a 3D body map, then fit advice
+and a size recommendation rather than an image.
+
+### Shape C — pick a model, upload nothing
+
+**Walmart** "Choose My Model" (Mar 2022): 50 models, then "Be Your Own Model"
+with a shopper photo, 270,000+ items at launch. **Google's** original product
+(2023) was this shape: merchant garments rendered on real models from XXS to
+XXXL. **Gap** piloted five virtual body types in 2017.
+
+### Shape D — live camera (AR)
+
+Almost entirely footwear and in-store screens: Amazon "Virtual Try-On for Shoes"
+(iOS, 2022), Gucci Ace sneakers, GOAT, Pull&Bear, Massimo Dutti, JD Sports
+tracksuits (2026 trial), Tesco F&F in-store screen (AIUTA, Sep 2026), Aza Fashions
+in-store screens, Snapchat lenses for American Eagle and Farfetch. Real-time
+camera try-on shows how a product looks, not how it fits, and the 2026 list
+(renderedfits.com, updated 1 Dec 2026) still finds no live camera apparel try-on
+at image quality.
+
+## Coverage: what you can try on, and on whom
+
+| product | categories | body it lands on | people covered |
+| --- | --- | --- | --- |
+| Google Shopping | tops, bottoms, dresses, shoes; no lingerie, swimwear, accessories | your photo, a selfie-derived body, or Google's real models XXS-XXXL | 18+, 18 countries, one person per photo, no children |
+| Zara Try-On | apparel in the app, single items and combined outfits | your avatar (selfie + full body) | 43 markets; avatar age and size not published |
+| ASOS | ~10,000 products, women's and men's ranges | your photo or an AI model with varied body type, height, skin tone | 16+, iOS, select UK and US users |
+| Walmart | 270,000+ items | your photo or one of 50 models | US; model sizes not published |
+| Zalando | selected jeans (pilot) | 3D avatar from height, weight, gender | 25 markets, pilot |
+| ChatGPT | eligible listings, clothing and accessories | your selfie | rolling out globally from Oct 2026 |
+| Taobao | apparel, multi-garment outfits | your portrait | China |
+
+Two things stand out. First, **nobody lets a shopper try a garment on a child**;
+Google bans photos of children outright and both Google and ASOS set an age gate.
+Second, **every one of these products stores or reuses the shopper's photo or
+avatar**; a per-request upload with nothing remembered, which is what our API
+does today, is the exception rather than the norm.
+
+## What our interface has to do, given the above
+
+Derived from the table, not invented:
+
+1. **One upload, reused.** Keep the person image for the session at minimum, with
+   an explicit delete. Google and ASOS both found re-uploading per product bad
+   enough to solve.
+2. **A category selector that gates the engine.** Google ships tops, bottoms and
+   dresses only and hides the button elsewhere. Our engine has measured strengths
+   per category (`docs/benchmarks.md`), so the UI should show the category and the
+   engine's record for it, not pretend they are equal.
+3. **Upload guidance as part of the flow**, not a docs page: full body, one
+   person, good light, clean background, hands visible, fitted clothing.
+4. **An age gate and a consent line** before any render. 18+ for Google, 16+ for
+   ASOS; we already require an explicit `consent` flag in the request contract.
+5. **Save and share on the result.** Every product above ends there; ours ends at
+   a file.
+6. **A model choice for people who will not upload a photo.** ASOS and Walmart
+   both ship it, and it is the cheaper half of the catalogue use case.
+7. **Live camera is out of scope for now, and the market agrees.** Camera try-on
+   in 2026 is shoes and in-store screens. Our own measurement
+   (`docs/camera-latency.md`) says a diffusion step on a free T4 is 15.6 s, so a
+   live apparel camera needs hardware we do not have and a one-pass warping model
+   we have not built.
