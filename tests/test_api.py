@@ -159,6 +159,16 @@ def test_a_huge_photo_is_shrunk_to_the_service_limit(garment):
     assert max(out.size) <= MAX_SIDE
 
 
+def test_the_served_page_tells_the_visitor_what_the_wait_is():
+    # a 40-60 second render with no feedback reads as a broken page: pin the
+    # progress line, the honest wait copy and the consent message
+    page = client.get("/").text
+    assert 'id="progress"' in page
+    assert "Waking the free instance" in page
+    assert "25-45 seconds" in page
+    assert "Tick the consent box" in page
+
+
 def test_the_served_page_carries_the_composite_label():
     # the page tells the visitor the result says it is a composite: pin the notice
     # and the download name so the promise cannot silently stop being true
