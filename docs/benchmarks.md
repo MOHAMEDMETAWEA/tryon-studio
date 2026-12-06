@@ -164,7 +164,33 @@ What the table actually says:
   person image at this crop, so the face-preserved check passed without testing
   anything. Identity is not verified by this run, and the row says so.
 
-**The rest of the 30-step table is not measured and is not claimed.** The
+### The 30-step half of the same sweep
+
+Same session, same pairs, same seed, parser-free path:
+
+| pair | steps | guidance | seconds | s/step | colour delta E | torso coverage | verified |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| navy tee | 30 | 1.0 | 442.8 | 14.8 | 74.7 | 0.506 | yes |
+| navy tee | 30 | 1.5 | 447.9 | 14.9 | 75.1 | 0.489 | yes |
+| white formal shirt | 30 | 1.0 | 447.9 | 14.9 | 27.3 | 0.553 | yes |
+| white formal shirt | 30 | 1.5 | not measured | - | - | - | - |
+
+### 20 steps against 30, on identical pairs
+
+| pair | guidance | 20 steps | 30 steps | change |
+| --- | --- | --- | --- | --- |
+| navy tee | 1.0 | 271.9 s, delta E 74.8 | 442.8 s, delta E 74.7 | +63% time, colour unchanged |
+| navy tee | 1.5 | 287.9 s, delta E 74.8 | 447.9 s, delta E 75.1 | +56% time, colour unchanged |
+| white shirt | 1.0 | 294.7 s, delta E 27.6 | 447.9 s, delta E 27.3 | +52% time, colour unchanged |
+
+What this says, plainly: **on these two pairs, 30 steps buys nothing measurable
+over 20.** Time goes up by half, and every number that is computed here - colour
+delta, coverage, changed fraction, sharpness - lands within noise of the 20-step
+row. The one thing 30 steps should buy is detail, and detail is not what these
+metrics measure; that is the gap between having numbers and having evidence, and
+it is why the print-floor and human verdict columns exist.
+
+**The fourth 30-step row is not measured and is not claimed.** The
 session was recycled by the free tier mid-run, and a later attempt could not
 reinstall the stack: Colab's new runtime ships Python 3.13, where the FASHN
 dependency chain does not install. The next honest measurement is on the owner's
