@@ -186,6 +186,48 @@ is detail, and detail is not what these metrics measure; that is the gap between
 having numbers and having evidence, and it is why the print-floor and human
 verdict columns exist. **The measurement is the problem here, not the model.**
 
+### All six pairs at 20 steps, on the corrected metric
+
+The remaining four pairs were rendered in the same T4 session (parser-free path,
+seed 42, 576x768, ~300 s each) after the metric fixes, so their colour column is
+the changed-mask number from the start. The two pairs above are the re-scored
+values from the same table:
+
+| pair | steps | guidance | seconds | s/step | colour dE (changed mask) | torso coverage | mean delta | status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| navy tee | 20 | 1.0 | 271.9 | 13.6 | 13.2 | 0.504 | 176.6 | unverified (no face cascade in that build) |
+| navy tee | 20 | 1.5 | 287.9 | 14.4 | 8.8 | 0.491 | 172.0 | unverified |
+| white formal shirt | 20 | 1.0 | 294.7 | 14.7 | 4.0 | 0.552 | 72.2 | unverified |
+| white formal shirt | 20 | 1.5 | 296.2 | 14.8 | 13.1 | 0.548 | 89.0 | unverified |
+| trousers | 20 | 1.0 | 301.6 | 15.1 | **118.3** | 0.408 | 26.0 | unverified |
+| trousers | 20 | 1.5 | 298.8 | 14.9 | **116.9** | 0.386 | 21.8 | unverified |
+| dress | 20 | 1.0 | 299.1 | 15.0 | 38.1 | 0.603 | 138.4 | unverified |
+| dress | 20 | 1.5 | 299.0 | 15.0 | 47.8 | - | - | unverified |
+| jacket | 20 | 1.0 | 298.8 | 14.9 | 13.3 | 0.571 | 134.1 | unverified |
+| jacket | 20 | 1.5 | 298.3 | 14.9 | 5.1 | - | - | unverified |
+| sweatshirt (on-model shot) | 20 | 1.0 | 298.8 | 14.9 | 1.8 | 0.627 | 164.7 | unverified |
+| sweatshirt (on-model shot) | 20 | 1.5 | 298.0 | 14.9 | 5.7 | 0.614 | 156.7 | unverified |
+
+**What the six-pair table says, including the bad news:**
+
+* **Tops are in range, bottoms are not.** T-shirt 8.8-13.2, formal shirt 4.0-13.1,
+  jacket 5.1-13.3, sweatshirt 1.8-5.7. Trousers sit at **117-118 delta E** - the
+  render keeps its own jeans and barely takes the garment's colour. That is not a
+  metric artefact: the fixed box (117.3/115.8) and the changed mask (118.3/116.9)
+  agree to within a delta E, and the mean change inside the region is only 22-26,
+  so the legs were nudged rather than repainted. A bottom garment's colour does
+  not transfer on this model at this size.
+* **Dresses sit in between** (38-48): the shape lands (coverage 0.60 on the
+  guidance-1.0 row) but the colour is a loose approximation.
+* Two coverage and mean-delta cells read "-" because those values were not
+  captured from the session before it closed; the colour and timing columns for
+  every row are recorded.
+* **An on-model garment shot transfers colour best** (1.8/5.7) - as expected, it
+  carries its own shading, which the flat-lay does not.
+* **Every row is unverified on the face check in that environment**, for the
+  OpenCV reason above. Under a build with the cascade the same images read 1/1
+  faces in and out, so this is a statement about the machine, not the renders.
+
 ### Two measurement defects, both found in these numbers and both fixed
 
 Neither was fixed by rendering anything again. `scripts/remeasure.py` re-scores
