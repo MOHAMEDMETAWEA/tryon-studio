@@ -318,7 +318,7 @@ Re-scored on the six committed renders (`scripts/rescore_gallery.py`):
 | pair | changed region | ΔE over changed region | garment-colour frac | ΔE over garment pixels | ΔE over region mask |
 | --- | --- | --- | --- | --- | --- |
 | t-shirt | 0.084 | 5.9 | 0.081 | 5.9 | 5.9 |
-| formal-shirt | 0.098 | n/a | 0.098 | n/a | n/a |
+| formal-shirt | 0.098 | 2.3 | 0.098 | 2.3 | 2.3 |
 | trousers | 0.007 | n/a | 0.000 | n/a | **2.1** |
 | dress | 0.051 | 2.6 | 0.036 | **1.1** | 0.8 |
 | jacket | 0.100 | 5.4 | 0.093 | 5.4 | 6.4 |
@@ -339,6 +339,12 @@ What this changed:
   numbers are reported next to it as `delta_e00_garment` and
   `garment_colour_frac`, and are omitted rather than invented when fewer than
   50 pixels qualify.
-* **Formal shirt stays n/a**: its garment is near-white, so `flatlay_mask`
-  erodes almost everything and there is no garment colour to measure against.
-  That is a mask limitation to fix, not a render result.
+* **The formal shirt had no colour at all until the garment colour was
+  estimated honestly.** Its garment is near-white on a white sweep, under the
+  12 Lab foreground threshold, so `flatlay_mask` came back nearly empty and
+  every colour metric for that pair was `n/a` - not because the render was
+  wrong but because nothing was measured. `garment_lab()` now falls back to the
+  central 70% of the flat-lay when the foreground mask is under 1% of the
+  frame, which is the right answer for a photo that is almost all garment. The
+  pair reads **2.3 ΔE**. Five of the six pairs now have a colour number; the
+  trousers are the one that still needs the region mask.
