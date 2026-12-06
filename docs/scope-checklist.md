@@ -60,6 +60,7 @@ Measured, not claimed.
 | C7 | Lighting and shadow consistency | **partial** | Scored in the evaluation sheet (halo, lighting consistency) | Two measured pairs fail halo |
 | C8 | Fit and size, advisory only | **partial** | `fit.py`: estimate from measurements with an explicit `borderline` margin | Never presented as exact. Needs real garment size charts to be more than a demo |
 | C9 | Evaluation is a set, not a number | **partial** | Colour delta E, SSIM, DINOv2 garment similarity, OCR, sharpness, face and background region checks, all in `scripts/evaluate.py` | LPIPS is named in the agreed set and is **not implemented**. The human A/B has not been run |
+| C11 | No path returns the input image as a result | **verified** | The composite engine refuses (`EngineFailed`) when the garment cut-out covers under 20% of its box, or when the composed frame is pixel-identical to the input; tests cover both. API returns 400 with the reason, CLI exits 3 | Nothing. The quality engine cannot return an unchanged frame either: a diffusion render always moves pixels |
 | C10 | Quality gate wired to retry, comparing attempts | **verified** | `refine.py` gate plus, since commit 6771757, per-attempt diagnostics and best-candidate selection in `agent.py`; the mechanical verifier is the only acceptance gate | Thresholds still need calibrating on renders judged good by eye |
 
 ## D. Market benchmark

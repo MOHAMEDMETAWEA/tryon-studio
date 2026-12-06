@@ -298,3 +298,38 @@ def test_face_check_is_unverified_when_the_detector_itself_is_missing(monkeypatc
     assert check.metrics["face_detector_available"] == 0.0
     assert check.status == "unverified", check.status
     assert any("no face cascade" in note for note in check.unverified)
+
+
+def test_composite_refuses_a_garment_it_cannot_separate(person):
+    """A white garment on a pale background used to return the person unchanged.
+
+    That is the one failure a try-on product must never ship: the input recorded
+    as a result. The engine now refuses with a reason instead.
+    """
+    from PIL import Image, ImageDraw
+
+    from tryon_studio.engines.base import EngineFailed
+
+    white_on_pale = Image.new("RGB", (600, 600), (247, 247, 248))
+    draw = ImageDraw.Draw(white_on_pale)
+    draw.polygon(
+        [(200, 120), (400, 120), (430, 180), (400, 460), (200, 460), (170, 180)],
+        fill=(252, 252, 253),
+    )
+    with pytest.raises(EngineFailed) as caught:
+        run_tryon(_request(person, white_on_pale), engine_name="composite")
+    assert "could not be separated" in str(caught.value)
+
+
+def test_composite_never_returns_the_input_unchanged(person, garment):
+    from tryon_studio.engines.base import EngineFailed
+    from tryon_studio.imageops import to_np
+
+    request = _request(person, garment)
+    try:
+        result = run_tryon(request, engine_name="composite")
+    except EngineFailed:
+        return  # refusing is the correct alternative to a no-op result
+    import numpy as np
+
+    assert not np.array_equal(to_np(result.images[0]), to_np(person))

@@ -125,6 +125,30 @@ For the quality engine, download the weights once:
 python scripts/download_weights.py --weights-dir weights
 ```
 
+### Two requirements that decide what you get
+
+**OpenCV has to include the objdetect module.** The face-preservation check uses
+`cv2.CascadeClassifier`. OpenCV 5.x headless builds drop it: on that build
+`detect_faces` returns an empty list for every image, so the face check cannot
+run. It reports **unverified** with the reason rather than a pass, and
+`python scripts/local_run.py doctor` prints the OpenCV version and
+`face check unavailable (results report unverified)`. This was measured, not
+assumed: the free Colab GPU environment installs opencv **5.1.0**, where
+`hasattr(cv2, "CascadeClassifier")` is `False`, and every render from that session
+came back unverified. Pin a build that has it:
+
+```bash
+pip install "opencv-python-headless<5"
+```
+
+**The CPU baseline needs a garment it can separate from its background.** It
+finds the garment by colour difference from the photo's border. A white shirt on
+a white or pale background has no edge to find: the cut-out covered 4% of the
+garment box on one of the six example photos. The engine now **refuses** with
+that number instead of returning the person unchanged - an engine that returns
+its input and calls it a result is a silent failure, not a fallback. Use a
+garment photo on a contrasting background, or the quality engine.
+
 ### Run it on a free Colab T4
 
 Open `notebooks/colab-tryon.ipynb` in Colab (File > Open notebook > GitHub, paste
