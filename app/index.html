@@ -95,6 +95,7 @@
     <figure><img src="/gallery-real/sweatshirt.png" alt="olive sweatshirt"><figcaption>sweatshirt, worn-garment input &middot; 10.6 s</figcaption></figure>
     <figure><img src="/gallery-real/checked-shirt.png" alt="blue gingham shirt"><figcaption>patterned shirt &middot; 26.6 s</figcaption></figure>
     <figure><img src="/gallery-real/heavyset-blazer.png" alt="blazer on a heavyset man"><figcaption>blazer, different body &middot; 10.7 s</figcaption></figure>
+    <figure><img src="/gallery-real/heavyset-tee.png" alt="navy t-shirt on a heavyset man"><figcaption>t-shirt, different body &middot; 27.8 s</figcaption></figure>
   </div>
   <table class="times">
     <caption>Measured render times, FASHN v1.5, 30 steps, guidance 1.5, seed 42, 576&times;768, on a shared ZeroGPU</caption>
@@ -182,9 +183,9 @@
     </div>
 
     <div class="step">
-      <div class="num">Step 3 &middot; engine</div>
+      <div class="num">Step 3 &middot; method</div>
       <div>
-        <label for="engine">Engine</label>
+        <label for="engine">Method</label>
         <select id="engine" name="engine">
           <option value="composite">CPU baseline - seconds, visibly a composite</option>
           <option value="fashn" disabled>FASHN VTON v1.5 - the engine behind the renders above; needs the weights and a GPU, so it is not run on this free instance</option>
