@@ -141,58 +141,81 @@ that counts, on a real GPU with the real weights.
 
 ### The 20-step sweep: two pairs, two guidance values
 
-Same T4 session, parser-free path, seed 42, 576x768:
+Same T4 session, parser-free path, seed 42, 576x768. Re-scored afterwards with
+the corrected metrics (see the section below), on the same eight images, no
+re-render:
 
-| pair | steps | guidance | seconds | s/step | colour delta E | torso coverage | verified |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| navy tee | 20 | 1.0 | 271.9 | 13.6 | 74.8 | 0.504 | yes |
-| navy tee | 20 | 1.5 | 287.9 | 14.4 | 74.8 | 0.491 | yes |
-| white formal shirt | 20 | 1.0 | 294.7 | 14.7 | 27.6 | 0.552 | yes |
-| white formal shirt | 20 | 1.5 | 296.2 | 14.8 | 21.7 | 0.548 | yes |
-
-What the table actually says:
-
-* **Guidance moves colour, not much else.** On the formal shirt, 1.5 cuts the
-  colour difference from 27.6 to 21.7. On the navy tee it changes nothing at all
-  (74.8 both times), which says the tee's number is not measuring the garment:
-  74.8 is far outside any passable colour match, while the render plainly shows a
-  navy tee. The torso-region colour proxy is measuring the jeans and skin in the
-  box as much as the shirt.
-* **20 steps cost about 14 s per step**, the same rate as 8 and 30 steps. Sampling
-  count scales linearly on this card; nothing else about the run changes.
-* **`faces_before` is 0 on both pairs.** The face detector found no face in the
-  person image at this crop, so the face-preserved check passed without testing
-  anything. Identity is not verified by this run, and the row says so.
+| pair | steps | guidance | seconds | s/step | colour dE (torso box) | colour dE (changed mask) | torso coverage | status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| navy tee | 20 | 1.0 | 271.9 | 13.6 | 74.8 | **13.2** | 0.504 | pass |
+| navy tee | 20 | 1.5 | 287.9 | 14.4 | 74.8 | **8.8** | 0.491 | pass |
+| white formal shirt | 20 | 1.0 | 294.7 | 14.7 | 27.6 | **4.0** | 0.552 | pass |
+| white formal shirt | 20 | 1.5 | 296.2 | 14.8 | 21.7 | **13.1** | 0.548 | pass |
 
 ### The 30-step half of the same sweep
 
-Same session, same pairs, same seed, parser-free path:
+Same session, same pairs, same seed, parser-free path, same re-scoring:
 
-| pair | steps | guidance | seconds | s/step | colour delta E | torso coverage | verified |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| navy tee | 30 | 1.0 | 442.8 | 14.8 | 74.7 | 0.506 | yes |
-| navy tee | 30 | 1.5 | 447.9 | 14.9 | 75.1 | 0.489 | yes |
-| white formal shirt | 30 | 1.0 | 447.9 | 14.9 | 27.3 | 0.553 | yes |
-| white formal shirt | 30 | 1.5 | not measured | - | - | - | - |
+| pair | steps | guidance | seconds | s/step | colour dE (torso box) | colour dE (changed mask) | torso coverage | status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| navy tee | 30 | 1.0 | 442.8 | 14.8 | 74.7 | **13.8** | 0.506 | pass |
+| navy tee | 30 | 1.5 | 447.9 | 14.9 | 75.1 | **8.8** | 0.489 | pass |
+| white formal shirt | 30 | 1.0 | 447.9 | 14.9 | 27.3 | **0.8** | 0.553 | pass |
+| white formal shirt | 30 | 1.5 | 447.3 | 14.9 | 21.8 | **13.2** | 0.549 | pass |
+
+The fourth row completed at 01:08 in the session that ran the sweep. It is in
+`results.json` with the other three; an earlier note here said it was not
+measured, which was wrong - the cell that should have printed it read the wrong
+path and failed, and the row was never looked at again.
 
 ### 20 steps against 30, on identical pairs
 
 | pair | guidance | 20 steps | 30 steps | change |
 | --- | --- | --- | --- | --- |
-| navy tee | 1.0 | 271.9 s, delta E 74.8 | 442.8 s, delta E 74.7 | +63% time, colour unchanged |
-| navy tee | 1.5 | 287.9 s, delta E 74.8 | 447.9 s, delta E 75.1 | +56% time, colour unchanged |
-| white shirt | 1.0 | 294.7 s, delta E 27.6 | 447.9 s, delta E 27.3 | +52% time, colour unchanged |
+| navy tee | 1.0 | 271.9 s, dE 13.2 | 442.8 s, dE 13.8 | +63% time, colour 0.6 worse |
+| navy tee | 1.5 | 287.9 s, dE 8.8 | 447.9 s, dE 8.8 | +56% time, colour identical |
+| white shirt | 1.0 | 294.7 s, dE 4.0 | 447.9 s, dE 0.8 | +52% time, colour 3.2 better |
+| white shirt | 1.5 | 296.2 s, dE 13.1 | 447.3 s, dE 13.2 | +51% time, colour 0.1 worse |
 
 What this says, plainly: **on these two pairs, 30 steps buys nothing measurable
-over 20.** Time goes up by half, and every number that is computed here - colour
-delta, coverage, changed fraction, sharpness - lands within noise of the 20-step
-row. The one thing 30 steps should buy is detail, and detail is not what these
-metrics measure; that is the gap between having numbers and having evidence, and
-it is why the print-floor and human verdict columns exist.
+over 20.** Time goes up by half. Three of the four rows move by less than one
+delta E; the one that moves more (white shirt at guidance 1.0, 4.0 -> 0.8) is the
+row that was already the best match, so the gain is at the edge of what the eye
+resolves and inside the noise of a single seed. The one thing 30 steps should buy
+is detail, and detail is not what these metrics measure; that is the gap between
+having numbers and having evidence, and it is why the print-floor and human
+verdict columns exist. **The measurement is the problem here, not the model.**
 
-**The fourth 30-step row is not measured and is not claimed.** The
-session was recycled by the free tier mid-run, and a later attempt could not
-reinstall the stack: Colab's new runtime ships Python 3.13, where the FASHN
-dependency chain does not install. The next honest measurement is on the owner's
-own GPU, where `scripts/local_run.py doctor` reports the machine and `tryon`
-prints the real seconds per image.
+### Two measurement defects, both found in these numbers and both fixed
+
+Neither was fixed by rendering anything again. `scripts/remeasure.py` re-scores
+images that already exist, so the pictures stayed the same and only the ruler
+changed.
+
+**1. The colour metric was measuring the wrong region.** It averaged a fixed
+torso box: head, neck, arms, waistband and jeans included. A navy tee that
+rendered correctly scored 74.8 delta E, which reads as "the colour is wrong"
+when the colour was right. The metric now averages the region the render
+actually changed (`changed_mask`, eroded a few pixels past the blend at its
+edge), falling back to the box only when no baseline image is given. On the same
+eight images the tee goes from 74.8 to 13.2 and 8.8. A test pins it: a garment
+that landed correctly must score under 5 on the mask and over 15 on the box.
+
+**2. The face check was passing without testing anything.** The render
+environment (`/content/py311`, opencv **5.1.0**) has no `CascadeClassifier` at
+all - that headless build drops the objdetect module - so `detect_faces` returned
+an empty list for every image and the old check read that as "face preserved".
+Two things changed:
+
+* The check now has three states. No detector in this OpenCV build, or no face
+  detected in the source image, reports **unverified** with the reason; it never
+  reports a pass. Re-scored in that same environment, all eight rows now read
+  `unverified` instead of `verified: yes`.
+* Under a build that does have the cascade (Colab's default interpreter), the
+  same eight images detect one face in the source and one in the output on every
+  row: the face check now genuinely runs and passes. `scripts/local_run.py
+  doctor` reports both the OpenCV version and whether the face check is
+  available, so a machine that cannot verify identity says so before it renders.
+
+The colour numbers above are identical in both interpreters; only the face
+verdict depends on the OpenCV build, which is why the build is now reported.

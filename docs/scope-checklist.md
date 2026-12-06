@@ -52,9 +52,9 @@ Measured, not claimed.
 | # | Item | Status | Evidence | What is left |
 | --- | --- | --- | --- | --- |
 | C1 | No blind face swap or face paste | **verified** | No face-paste code exists; identity is preserved by conditioning only | Nothing. This is a constraint to keep, and a test guards against a paste path being added |
-| C2 | Identity preserved and verified | **partial** | Face region scored structurally (masked SSIM); a pixel-identity check would be wrong for a diffusion render and was removed | No learned face-similarity metric (ArcFace-class embedding). The agreed evaluation set names face similarity explicitly |
+| C2 | Identity preserved and verified | **partial** | Face check now has three states and can no longer pass untested: no cascade in this OpenCV build, or no face in the source, reports unverified with the reason (`pipeline.py`, tests). On the eight T4 renders, a build with the cascade finds one face in source and output on every row; in the render environment (opencv 5.1.0, no objdetect) all eight now read unverified instead of a false pass | No learned face-similarity metric (ArcFace-class embedding). The agreed evaluation set names face similarity explicitly |
 | C3 | Garment fidelity: logos, text, pattern, stitching | **partial** | Garment similarity (DINOv2) and OCR text survival are implemented in `metrics.py`; print floor fails on every measured pair at 576x768 | Resolution is the binding constraint; local detail restoration at logos and zips is not built |
-| C4 | Colour accuracy, measured | **partial** | CIEDE2000 in `metrics.py`, garment-region colour correction in `colorfix.py`; delta E reported per pair | 3 of 6 pairs fail colour today; correction is measured on synthetic fixtures, not yet on real renders end to end |
+| C4 | Colour accuracy, measured | **partial** | CIEDE2000 in `metrics.py`, garment-region colour correction in `colorfix.py`. `scripts/benchmark.py` now measures colour on the region the render changed instead of a fixed torso box: the navy tee went from 74.8 to 13.2 dE on the same image, a test pins mask-vs-box | 13 dE is still a visible difference, not a match. Correction is measured on synthetic fixtures, not yet on real renders end to end |
 | C5 | Product-page resolution | **open** | Native output 576x768/576x864 | A reference-guided super-resolution stage that the gate rejects when OCR or garment similarity drops. Not started |
 | C6 | Fabric texture retention | **partial** | Reported per pair; survives on cotton and denim, lost on wool at this size | Tied to C5 |
 | C7 | Lighting and shadow consistency | **partial** | Scored in the evaluation sheet (halo, lighting consistency) | Two measured pairs fail halo |
@@ -72,7 +72,7 @@ the highest of them as the bar.
 | D1 | How the market does it, from their own sources | **verified** | `docs/retail-tryon.md`: Zara, ASOS, Google Shopping, Walmart, H&M | It is a snapshot; needs a re-read before any external claim |
 | D2 | Google Shopping as the realism bar | **verified** as the reference | Its published behaviour: one uploaded photo, saved for reuse, tops/bottoms/dresses only, 18+ | The gap to it is resolution and sampling, not architecture |
 | D3 | FASHN against Leffa on the same pairs | **blocked (compute)** | Not run. Leffa needs a GPU; the free CPU runner cannot render it in a reasonable time | Needs a free GPU session. Leffa's licence caveat is written down in the README Plan |
-| D4 | Effect of sampling: 8 steps against 30 | **blocked (compute)** | T4 per-step time measured live (13.4-16.0 s/step at 576x768 bf16) | The 30-step render set and its metrics are the run in flight |
+| D4 | Effect of sampling: 8 steps against 30 | **verified** on four pairs | T4, parser-free: 8/20/30 steps all at 13.6-14.9 s/step; the 20-vs-30 table in `docs/benchmarks.md` shows three of four rows moving less than 1 dE for +50-63% time | Detail is not what these metrics measure, so "30 buys nothing" is a statement about the measurement, not proof the model stops improving |
 
 ## E. Engineering and licences
 
@@ -81,10 +81,11 @@ the highest of them as the bar.
 | E1 | Open weights only, no hosted AI API | **verified** | Every engine runs locally; `tests/test_offline.py` blocks sockets and proves the pipeline needs no network | Nothing |
 | E2 | Built from scratch, not wrapped around someone's product | **verified** | Own agent loop, own verifier, own metrics, own composite engine; the diffusion model is a dependency, and the README says so plainly | Nothing |
 | E3 | Commercial-clean licences | **partial, fix implemented** | FASHN VTON v1.5 weights are Apache-2.0; the repository is Apache-2.0. The NVIDIA-licensed human parser is no longer used: `src/tryon_studio/engines/own_parser.py` installs our own segmenter before `fashn_vton` is imported, and `scripts/download_weights.py` no longer fetches its weights. Proved by unit tests (shim replaces an installed package; the engine installs it before the import) and by `scripts/colab_probe.sh`, which uninstalls the parser package and fails if it gets imported | Proved by a real render on a free T4 with the parser package uninstalled: `RENDER OK ... 576x768 in 114.5 s`, and the only parser module loaded was our shim (`docs/benchmarks.md`). Commercial caveat stays: the FASHN weights are Apache-2.0 but a render is also a product of its training data, and this is not legal advice |
-| E4 | Tests and CI | **verified** | 81 tests, no network, no weights, synthetic fixtures; CI runs ruff, mypy and pytest on every push | Coverage of the new camera and outfit paths when they exist |
+| E4 | Tests and CI | **verified** | 88 tests, no network, no weights, synthetic fixtures; CI runs ruff, mypy and pytest on every push | Coverage of the new camera and outfit paths when they exist |
 | E5 | Benchmark tooling that does not overwrite history | **verified** | `scripts/benchmark.py`: sweeps over steps, guidance, seeds and samples; config-hashed run ids; append-not-overwrite results | Nothing |
 | E6 | Ablation table: baseline, plus gate, plus colour, plus resolution | **open** | Named in the README Plan | Needs the stages finished first |
 | E7 | Repo hygiene | **verified** | Caches ignored and untracked; branch-per-change; `main` only after checks | Nothing |
+| E8 | A wrong metric is fixed on the same pixels, not on new ones | **verified** | `scripts/remeasure.py` re-scores a run's existing images and writes both the old and new number per row; used for the eight T4 renders | Nothing |
 
 ## F. Delivery and honesty
 

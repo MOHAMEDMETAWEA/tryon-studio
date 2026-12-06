@@ -62,6 +62,8 @@ def capability_report() -> dict:
         "driver": None,
         "cuda_runtime": None,
         "onnxruntime": None,
+        "opencv": None,
+        "face_detector": False,
         "fashn_installed": False,
         "weights_present": False,
         "engines": {},
@@ -128,6 +130,23 @@ def capability_report() -> dict:
         report["onnxruntime"] = None
 
     try:
+        import cv2
+
+        report["opencv"] = cv2.__version__
+    except Exception:  # noqa: BLE001
+        report["opencv"] = None
+
+    from tryon_studio.preprocess import face_detector_available
+
+    report["face_detector"] = face_detector_available()
+    if not report["face_detector"]:
+        report["notes"].append(
+            "This OpenCV build has no face cascade, so face preservation cannot be "
+            "checked: every result reports unverified instead of a pass. OpenCV 5.x "
+            "headless builds drop the objdetect module; install opencv-python-headless<5."
+        )
+
+    try:
         import fashn_vton  # noqa: F401
 
         report["fashn_installed"] = True
@@ -180,6 +199,11 @@ def cmd_doctor(_: argparse.Namespace) -> int:
     print(f"driver          {report['driver'] or '-'}")
     print(f"CUDA runtime    {report['cuda_runtime'] or '-'}")
     print(f"onnxruntime     {report['onnxruntime'] or 'not installed'}")
+    print(f"opencv          {report['opencv'] or 'not installed'}")
+    print(
+        "face check      "
+        + ("available" if report["face_detector"] else "unavailable (results report unverified)")
+    )
     print(f"fashn-vton      {'installed' if report['fashn_installed'] else 'not installed'}")
     print(f"weights         {'present' if report['weights_present'] else 'missing'}")
     print("\nengines:")
