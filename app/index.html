@@ -36,6 +36,10 @@
   .actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
   .h2 { font-size: 22px; margin: 40px 0 6px; }
   .sub { color: #55595f; margin: 0 0 18px; font-size: 15px; }
+  table.times { width: 100%; border-collapse: collapse; margin: 18px 0 6px; font-size: 14px; }
+  table.times caption { text-align: left; font-size: 13px; color: #55595f; padding-bottom: 8px; }
+  table.times th, table.times td { text-align: left; padding: 7px 10px; border-bottom: 1px solid #e3e4e8; }
+  table.times th { font-weight: 600; color: #14161a; }
   .gallery { display: grid; gap: 16px; grid-template-columns: repeat(3, 1fr); }
   @media (max-width: 700px) { .gallery { grid-template-columns: 1fr 1fr; } }
   .gallery figure { margin: 0; background: #fff; border: 1px solid #e3e4e8; border-radius: 12px; padding: 10px; }
@@ -68,30 +72,55 @@
   <p class="lede">A person photo and a garment photo in, an image of that person wearing that garment out. Open weights only, no hosted AI API.</p>
 
   <h2 class="h2">A real result</h2>
-  <p class="sub">FASHN VTON v1.5, Apache-2.0 open weights, no hosted AI API. The person and the navy tee below are AI-generated test images, and the time under the image is the measured wall time for that render, not an estimate.</p>
+  <p class="sub">FASHN VTON v1.5, Apache-2.0 open weights. Rendered on a shared ZeroGPU (RTX Pro 6000 Blackwell, 48 GB), 30 sampling steps, seed 42, 576 &times; 768. Every time below is measured wall clock from call to returned file, queue included, so the warm renders and the queued ones differ. The people and garments are AI-generated test images.</p>
   <figure class="hero">
-    <img src="/gallery/tee.png" alt="a generated person wearing the navy tee">
+    <img src="/gallery-real/blazer.png" alt="a generated person wearing a camel blazer">
     <dl>
       <dt>Engine</dt><dd>FASHN VTON v1.5, Apache-2.0 open weights</dd>
+      <dt>Machine</dt><dd>Shared ZeroGPU, RTX Pro 6000 Blackwell, 48 GB</dd>
       <dt>Resolution</dt><dd>576 &times; 768</dd>
-      <dt>Sampling</dt><dd>8 steps, seed 42</dd>
-      <dt>Time</dt><dd>752.6 s on 4 vCPU, measured</dd>
-      <dt>Inputs</dt><dd>A generated person and a navy tee, both AI-generated test images</dd>
-      <dt>What to look at</dt><dd>Sleeve hem, neckline and the drape across the chest: they follow the body, and the face is the original person's</dd>
+      <dt>Sampling</dt><dd>30 steps, guidance 1.5, seed 42</dd>
+      <dt>Time</dt><dd>23.2 s measured, queue included</dd>
+      <dt>What to look at</dt><dd>The lapels sit on the chest at the right angle, the collar rolls off the neck, the flap pockets stay flat, and the jacket opens over the t-shirt instead of fusing to it. Outerwear is the category a warp-and-blend composite cannot attempt at all.</dd>
     </dl>
-    <figcaption class="cap">The same person and garment rendered by the quality engine, not a paste. The four other categories are in the gallery below.</figcaption>
+    <figcaption class="cap">A garment with structure, not a single flat layer. The gallery below is the same engine on the other categories, including a body shape that is not the sample model's.</figcaption>
   </figure>
 
   <h2 class="h2">What the quality engine produces</h2>
-  <p class="sub">FASHN VTON v1.5, Apache-2.0 weights, CPU only. Each image below was rendered from the same person and the garment shown, on a 4 vCPU / 16 GB runner, and the time under it is the measured wall time for that image, not an estimate.</p>
+  <p class="sub">Eight renders, five garment types, two body shapes, both input styles a brand sends: flat-lay product shots and garments photographed on a model. Times are measured, not estimated.</p>
   <div class="gallery">
-    <figure><img src="/gallery/tee.png" alt="navy tee"><figcaption>t-shirt &middot; 576&times;768 &middot; 752.6 s</figcaption></figure>
-    <figure><img src="/gallery/shirt.png" alt="white shirt"><figcaption>formal shirt &middot; 576&times;768 &middot; 744.1 s</figcaption></figure>
-    <figure><img src="/gallery/trousers.png" alt="charcoal trousers"><figcaption>trousers &middot; 576&times;768 &middot; 741.7 s</figcaption></figure>
-    <figure><img src="/gallery/dress.png" alt="black slip dress"><figcaption>dress &middot; 576&times;768 &middot; 737.6 s</figcaption></figure>
-    <figure><img src="/gallery/jacket.png" alt="camel blazer"><figcaption>jacket &middot; 576&times;768 &middot; 746.2 s</figcaption></figure>
-    <figure><img src="/gallery/sweatshirt.png" alt="olive sweatshirt"><figcaption>sweatshirt, worn-garment input &middot; 576&times;768 &middot; 756.2 s</figcaption></figure>
+    <figure><img src="/gallery-real/tee.png" alt="navy tee"><figcaption>t-shirt &middot; 27.1 s</figcaption></figure>
+    <figure><img src="/gallery-real/jeans.png" alt="charcoal jeans"><figcaption>trousers &middot; 10.8 s</figcaption></figure>
+    <figure><img src="/gallery-real/formal-shirt.png" alt="white formal shirt"><figcaption>formal shirt &middot; 11.9 s</figcaption></figure>
+    <figure><img src="/gallery-real/sweatshirt.png" alt="olive sweatshirt"><figcaption>sweatshirt, worn-garment input &middot; 10.6 s</figcaption></figure>
+    <figure><img src="/gallery-real/checked-shirt.png" alt="blue gingham shirt"><figcaption>patterned shirt &middot; 26.6 s</figcaption></figure>
+    <figure><img src="/gallery-real/heavyset-blazer.png" alt="blazer on a heavyset man"><figcaption>blazer, different body &middot; 10.7 s</figcaption></figure>
   </div>
+  <table class="times">
+    <caption>Measured render times, FASHN v1.5, 30 steps, guidance 1.5, seed 42, 576&times;768, on a shared ZeroGPU</caption>
+    <thead><tr><th>Garment</th><th>Category</th><th>Input</th><th>Wall clock</th></tr></thead>
+    <tbody>
+      <tr><td>Navy t-shirt</td><td>tops</td><td>flat-lay</td><td>27.1 s</td></tr>
+      <tr><td>Charcoal jeans</td><td>bottoms</td><td>flat-lay</td><td>10.8 s</td></tr>
+      <tr><td>White formal shirt</td><td>tops</td><td>flat-lay</td><td>11.9 s</td></tr>
+      <tr><td>Olive sweatshirt</td><td>tops</td><td>on model</td><td>10.6 s</td></tr>
+      <tr><td>Camel blazer</td><td>tops</td><td>flat-lay</td><td>23.2 s</td></tr>
+      <tr><td>Blue gingham shirt</td><td>tops</td><td>flat-lay</td><td>26.6 s</td></tr>
+      <tr><td>Camel blazer, heavyset body</td><td>tops</td><td>flat-lay</td><td>10.7 s</td></tr>
+      <tr><td>Navy t-shirt, heavyset body</td><td>tops</td><td>flat-lay</td><td>27.8 s</td></tr>
+    </tbody>
+  </table>
+
+  <p class="note">
+    <strong>Limits, published rather than discovered.</strong> Warm calls run in
+    10-12 seconds; the rest is queue time on a shared GPU, so a busy afternoon
+    can double any number above. On complex checks the pattern registration
+    drifts: the squares compress correctly at the elbow crease but pull out of
+    alignment across the placket and grow slightly on the far sleeve. 576&times;768
+    is below product-page resolution. Every person and garment on this page is
+    synthetic; none of them is a customer, a model, or anyone whose photo was used.
+  </p>
+
   <p class="note">
     Every pair above, with the criteria each passes and fails, is in the
     repository: <code>docs/evaluation-fashn.md</code>. The render is honest about
