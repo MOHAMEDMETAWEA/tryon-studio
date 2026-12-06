@@ -8,8 +8,8 @@ from an open-weight checkpoint you download yourself.
 
 **Live demo: <https://tryon-studio-q9g3.onrender.com>** - a free instance, so it
 sleeps when idle and a try-on there takes about fifteen to twenty seconds. The
-interactive engine on that page is the CPU baseline; the renders under it are the
-quality engine, made on a 4 vCPU runner, with their measured times.
+interactive box on that page is the composite preview; the renders above it are
+the quality engine, made on a shared free GPU queue, with their measured times.
 
 ![composite baseline result](examples/composite_result_tops.png)
 
