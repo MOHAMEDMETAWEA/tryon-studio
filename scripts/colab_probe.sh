@@ -13,6 +13,11 @@ set -euo pipefail
 # bootstrap below re-runs it from a different working directory.
 SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
 
+# fashn_vton imports matplotlib, and Colab exports a notebook-only backend that
+# does not exist inside a plain environment: without this, `import fashn_vton`
+# fails with a matplotlib backend error that looks like a missing package.
+export MPLBACKEND=Agg
+
 # Colab's newest runtimes ship Python 3.13, where the FASHN dependency chain does
 # not install. Rather than fight that, this script builds its own Python 3.11
 # environment with micromamba and re-runs itself inside it. Same machine, same
