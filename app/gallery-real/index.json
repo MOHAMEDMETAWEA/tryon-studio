@@ -1,0 +1,50 @@
+[
+ {
+  "name": "tee",
+  "file": "/gallery-real/tee.png",
+  "w": 576,
+  "h": 768
+ },
+ {
+  "name": "jeans",
+  "file": "/gallery-real/jeans.png",
+  "w": 576,
+  "h": 768
+ },
+ {
+  "name": "blazer",
+  "file": "/gallery-real/blazer.png",
+  "w": 576,
+  "h": 768
+ },
+ {
+  "name": "sweatshirt",
+  "file": "/gallery-real/sweatshirt.png",
+  "w": 576,
+  "h": 768
+ },
+ {
+  "name": "formal-shirt",
+  "file": "/gallery-real/formal-shirt.png",
+  "w": 576,
+  "h": 768
+ },
+ {
+  "name": "checked-shirt",
+  "file": "/gallery-real/checked-shirt.png",
+  "w": 576,
+  "h": 768
+ },
+ {
+  "name": "heavyset-blazer",
+  "file": "/gallery-real/heavyset-blazer.png",
+  "w": 576,
+  "h": 768
+ },
+ {
+  "name": "heavyset-tee",
+  "file": "/gallery-real/heavyset-tee.png",
+  "w": 576,
+  "h": 768
+ }
+]

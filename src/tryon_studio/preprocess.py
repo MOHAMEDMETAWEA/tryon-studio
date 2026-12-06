@@ -175,6 +175,256 @@ def guess_category(garment: Image.Image, mask: np.ndarray | None = None) -> str:
     return "tops"
 
 
+# Ratios of face height below the chin, from standard figure proportions. The
+# face box is the one landmark the CPU path finds reliably; everything else is a
+# ratio off it. Heuristics with a visible error bar, not measurements of the
+# person in the photo.
+SHOULDER_BELOW_CHIN = 0.55
+WAIST_BELOW_CHIN = 3.1
+CROTCH_BELOW_CHIN = 4.6
+KNEE_BELOW_CHIN = 6.5
+ANKLE_BELOW_CHIN = 8.9
+
+
+@dataclass
+class BodyAnchors:
+    """Where the body's landmarks are, in pixels, from the face box alone."""
+
+    cx: float
+    face: Box | None
+    shoulder: float
+    waist: float
+    crotch: float
+    knee: float
+    ankle: float
+    half_shoulder: float
+    half_shoulder_wide: float
+    width: int
+    height: int
+
+
+def body_anchors(person: Image.Image) -> BodyAnchors:
+    """Landmark rows for a standing person, from the largest face.
+
+    Without a face the proportions fall back to fractions of the frame, which is
+    only right for a full-body portrait; the caller is told which happened by
+    ``face`` being None.
+    """
+    w, h = person.size
+    faces = detect_faces(person)
+    f = faces[0] if faces else None
+    if f:
+        chin, fh, cx = float(f.bottom), float(f.h), float(f.cx)
+        return BodyAnchors(
+            cx=cx,
+            face=f,
+            shoulder=chin + SHOULDER_BELOW_CHIN * fh,
+            waist=chin + WAIST_BELOW_CHIN * fh,
+            crotch=chin + CROTCH_BELOW_CHIN * fh,
+            knee=chin + KNEE_BELOW_CHIN * fh,
+            ankle=chin + ANKLE_BELOW_CHIN * fh,
+            half_shoulder=1.42 * f.w,
+            half_shoulder_wide=1.55 * f.w,
+            width=w,
+            height=h,
+        )
+    return BodyAnchors(
+        cx=w / 2,
+        face=None,
+        shoulder=0.20 * h,
+        waist=0.50 * h,
+        crotch=0.58 * h,
+        knee=0.80 * h,
+        ankle=0.92 * h,
+        half_shoulder=0.24 * w,
+        half_shoulder_wide=0.26 * w,
+        width=w,
+        height=h,
+    )
+
+
+@dataclass
+class Band:
+    """One piece of a garment: a source slice of the crop and the quad it fills."""
+
+    dst: np.ndarray  # 4x2 float32, TL TR BR BL
+    src_top: float  # fraction of the crop's height
+    src_bottom: float
+
+
+@dataclass
+class Placement:
+    bands: list[Band]
+    overall: np.ndarray  # 4x2 quad covering every band, TL TR BR BL
+    anchors: BodyAnchors
+    category: str
+
+    @property
+    def top(self) -> float:
+        return float(self.overall[:, 1].min())
+
+    @property
+    def bottom(self) -> float:
+        return float(self.overall[:, 1].max())
+
+
+def garment_crotch_fraction(alpha: np.ndarray, default: float = 0.34) -> float:
+    """Row where a pair of trousers splits into two legs, as a fraction of height.
+
+    A flat-lay trouser photo carries its own crotch height, and matching that row
+    to the body's crotch is what keeps the seat from flattening. Falls back to the
+    measured average of the example set when the cut-out never splits (a skirt, a
+    garment on a model).
+    """
+    binary = (alpha > 8).astype(np.uint8)
+    h = binary.shape[0]
+    if h < 10:
+        return default
+
+    def runs(row: np.ndarray) -> int:
+        return int(np.sum(np.diff(np.r_[0, row, 0]) == 1))
+
+    for y in range(h):
+        if runs(binary[y]) >= 2 and all(runs(binary[yy]) >= 2 for yy in range(y, min(h, y + 15))):
+            return y / h
+    return default
+
+
+def _quad(cx: float, top: float, bottom: float, half_top: float, half_bottom: float) -> np.ndarray:
+    return np.array(
+        [
+            [cx - half_top, top],
+            [cx + half_top, top],
+            [cx + half_bottom, bottom],
+            [cx - half_bottom, bottom],
+        ],
+        dtype=np.float32,
+    )
+
+
+def garment_placement(
+    person: Image.Image,
+    category: str,
+    crotch_fraction: float | None = None,
+) -> Placement:
+    """Where a garment lands on this person, as one or two bands.
+
+    Tops sit between the collar and the hip, one band. A one-piece runs from the
+    shoulder to the knee, one band. Trousers are two bands with the garment's own
+    crotch row pinned to the body's crotch: without that, fitting a full-length
+    trouser to a shorter trapezoid squeezes the seat and stops the cuffs at the
+    calf, which is what the first renders did.
+    """
+    a = body_anchors(person)
+    h = a.height
+
+    def clip_y(y: float) -> float:
+        return float(np.clip(y, 0, h - 2))
+
+    if category == "bottoms":
+        half_top = 1.30 * (a.half_shoulder / 1.42)
+        half_bottom = half_top * 0.86
+        top = clip_y(a.waist)
+        bottom = clip_y(max(a.ankle, top + 8))
+        crotch = clip_y(min(max(a.crotch, top + 4), bottom - 4))
+        cf = 0.34 if crotch_fraction is None else float(np.clip(crotch_fraction, 0.12, 0.6))
+        upper = Band(
+            dst=_quad(a.cx, top, crotch, half_top, half_top * 0.96), src_top=0.0, src_bottom=cf
+        )
+        lower = Band(
+            dst=_quad(a.cx, crotch, bottom, half_top * 0.96, half_bottom),
+            src_top=cf,
+            src_bottom=1.0,
+        )
+        overall = _quad(a.cx, top, bottom, half_top, half_bottom)
+        return Placement([upper, lower], overall, a, category)
+
+    if category == "one-pieces":
+        top = clip_y(a.shoulder)
+        bottom = clip_y(max(a.knee, top + 8))
+        half_top = a.half_shoulder
+        half_bottom = half_top * 0.80
+        band = Band(
+            dst=_quad(a.cx, top, bottom, half_top, half_bottom), src_top=0.0, src_bottom=1.0
+        )
+        return Placement([band], band.dst.copy(), a, category)
+
+    # tops: collar to hip, as before, because these renders already landed right
+    if a.face:
+        top = clip_y(a.face.bottom + 0.38 * a.face.h)
+        bottom = clip_y(a.face.bottom + 4.1 * a.face.h)
+    else:
+        top, bottom = clip_y(0.20 * h), clip_y(0.62 * h)
+    # The shoulder line, not a wider span: widening to 1.55 x face width covers
+    # more of the person's own sleeve, but it also stretches the garment past the
+    # body and drops the output sharpness under the flat-output guard on a plain
+    # test frame. Measured, kept out, and written down rather than tuned around.
+    half_top = a.half_shoulder
+    half_bottom = half_top * 0.86
+    band = Band(dst=_quad(a.cx, top, bottom, half_top, half_bottom), src_top=0.0, src_bottom=1.0)
+    return Placement([band], band.dst.copy(), a, category)
+
+
+def warp_garment(crop: np.ndarray, placement: Placement, out_size: tuple[int, int]) -> np.ndarray:
+    """Warp a garment crop into its placement with one continuous row-wise map.
+
+    The source row is a piecewise interpolation through the band knots and the
+    horizontal extent is interpolated per row, so a trouser's own crotch row lands
+    on the body's crotch without the seam two separate perspective warps leave at
+    the join. Rows outside the placement stay fully transparent.
+    """
+    pw, ph = out_size
+    gh, gw = crop.shape[:2]
+    top = float(placement.top)
+    bottom = float(placement.bottom)
+    first = int(max(0, round(top)))
+    last = int(min(ph - 1, round(bottom)))
+    rows = np.arange(first, last + 1)
+    if len(rows) < 4 or gh < 4 or gw < 4:
+        return np.zeros((ph, pw, 4), np.uint8)
+    span = max(1.0, bottom - top)
+    t = (rows - top) / span
+
+    knot_t = [0.0]
+    knot_s = [0.0]
+    for band in placement.bands[1:]:
+        knot_t.append(float((float(np.min(band.dst[:, 1])) - top) / span))
+        knot_s.append(float(band.src_top))
+    knot_t.append(1.0)
+    knot_s.append(1.0)
+    src_frac = np.interp(t, knot_t, knot_s)
+
+    knot_hw_t: list[float] = []
+    knot_hw: list[float] = []
+    for band in placement.bands:
+        half_top = float((band.dst[1, 0] - band.dst[0, 0]) / 2)
+        half_bottom = float((band.dst[2, 0] - band.dst[3, 0]) / 2)
+        knot_hw_t += [
+            float((float(np.min(band.dst[:, 1])) - top) / span),
+            float((float(np.max(band.dst[:, 1])) - top) / span),
+        ]
+        knot_hw += [half_top, half_bottom]
+    half = np.interp(t, knot_hw_t, knot_hw)
+
+    xs = np.arange(pw, dtype=np.float32)
+    left = placement.anchors.cx - half
+    right = placement.anchors.cx + half
+    src_x = (xs[None, :] - left[:, None]) / np.maximum(1e-6, (right - left)[:, None]) * (gw - 1)
+    map_x = np.full((ph, pw), -1.0, np.float32)
+    map_y = np.full((ph, pw), -1.0, np.float32)
+    map_x[rows] = src_x.astype(np.float32)
+    map_y[rows] = (src_frac * (gh - 1)).astype(np.float32)[:, None]
+    warped: np.ndarray = cv2.remap(
+        crop,
+        map_x,
+        map_y,
+        cv2.INTER_LINEAR,
+        borderMode=cv2.BORDER_CONSTANT,
+        borderValue=(0, 0, 0, 0),
+    )
+    return warped
+
+
 def torso_quad(person: Image.Image, category: str, aspect: float | None = None) -> np.ndarray:
     """Four points (TL, TR, BR, BL) where a garment should land.
 
@@ -183,45 +433,6 @@ def torso_quad(person: Image.Image, category: str, aspect: float | None = None) 
     own proportions instead of stretching it to a fixed drop. Heuristic by
     design; the composite engine is a baseline, not the quality path.
     """
-    w, h = person.size
-    faces = detect_faces(person)
-    if faces:
-        f = faces[0]
-        head_cx = f.cx
-        shoulder_y = f.bottom + 0.55 * f.h
-        half_shoulder = 1.42 * f.w
-        if category == "tops":
-            top_y = f.bottom + 0.38 * f.h
-            bottom_y = f.bottom + 4.1 * f.h
-        elif category == "bottoms":
-            top_y, bottom_y = f.bottom + 3.1 * f.h, f.bottom + 6.9 * f.h
-        else:
-            top_y, bottom_y = shoulder_y, f.bottom + 6.6 * f.h
-        half_bottom = half_shoulder * (0.86 if category == "tops" else 0.78)
-    else:
-        head_cx = w / 2
-        if category == "tops":
-            top_y, bottom_y = 0.20 * h, 0.62 * h
-        elif category == "bottoms":
-            top_y, bottom_y = 0.52 * h, 0.90 * h
-        else:
-            top_y, bottom_y = 0.20 * h, 0.88 * h
-        half_shoulder = 0.24 * w
-        half_bottom = 0.21 * w
-    if aspect and category != "tops":
-        width = 2 * half_shoulder
-        bottom_y = top_y + width * float(aspect) * 0.92
-    top_y = float(np.clip(top_y, 0, h - 2))
-    bottom_y = float(np.clip(bottom_y, top_y + 2, h))
-    pts = np.array(
-        [
-            [head_cx - half_shoulder, top_y],
-            [head_cx + half_shoulder, top_y],
-            [head_cx + half_bottom, bottom_y],
-            [head_cx - half_bottom, bottom_y],
-        ],
-        dtype=np.float32,
-    )
-    pts[:, 0] = np.clip(pts[:, 0], 0, w - 1)
-    pts[:, 1] = np.clip(pts[:, 1], 0, h - 1)
-    return pts
+    # One placement, used by the engine and by the metric that scores it: if these
+    # two disagree, the colour measurement is taken over the wrong pixels.
+    return garment_placement(person, category).overall

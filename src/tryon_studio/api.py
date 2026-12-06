@@ -28,6 +28,10 @@ _INDEX = _APP_DIR / "index.html"
 
 
 app.mount("/gallery", StaticFiles(directory=_APP_DIR / "gallery"), name="gallery")
+# The engine's own renders, served as files rather than embedded blobs, so a
+# visitor can open one full size. Kept separate from /gallery so that nothing
+# on the page can confuse a generated photograph with the CPU composite.
+app.mount("/gallery-real", StaticFiles(directory=_APP_DIR / "gallery-real"), name="gallery-real")
 
 
 @app.get("/", response_class=HTMLResponse)
