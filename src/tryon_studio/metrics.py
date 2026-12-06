@@ -215,6 +215,76 @@ def changed_mask(
 # --------------------------------------------------------------------------- #
 
 
+def garment_colour_mask(
+    person_rgb: np.ndarray,
+    output_rgb: np.ndarray,
+    garment_rgb: np.ndarray,
+    base_mask: np.ndarray | None = None,
+    thr: float = 14.0,
+    tol: float = 30.0,
+) -> np.ndarray:
+    """The part of the changed region that actually looks like the garment.
+
+    `changed_mask` answers "what changed". On a bottom worn with a top, the answer
+    includes the tee (the model re-renders it) and some background, and a median
+    over that mixture is a colour neither garment has - which is why the trousers
+    scored 117 delta E while the render plainly showed charcoal trousers.
+
+    This keeps the changed pixels whose colour in the output sits within `tol` LAB
+    units of the garment's own median colour. Requiring only that a pixel "moved
+    toward" the garment is not enough: a tee that darkened slightly qualifies, and
+    then the mixture comes back.
+    """
+    person = _resize_like(person_rgb, output_rgb)
+    base = base_mask if base_mask is not None else changed_mask(person, output_rgb, thr=thr)
+    base = _resize_like(base.astype(np.uint8), output_rgb).astype(bool)
+    g_mask = _erode(flatlay_mask(garment_rgb), 6)
+    g_lab = _median_lab(garment_rgb, g_mask)
+    if g_lab is None:
+        return base
+    b = _to_lab(output_rgb)
+    d_out = np.linalg.norm(b - g_lab[None, None, :], axis=2)
+    keep = base & (d_out < tol)
+    keep = _largest_components(keep, 0.005, None)
+    return _fill_holes(keep)
+
+
+def garment_region_mask(
+    person_rgb: np.ndarray,
+    output_rgb: np.ndarray,
+    garment_rgb: np.ndarray,
+    category: str,
+    tol: float = 30.0,
+) -> np.ndarray:
+    """Where the garment should be, kept only where it looks like the garment.
+
+    A diff-based mask cannot find a swap between two dark garments: charcoal
+    trousers over dark blue jeans moves the median only a few LAB units, so almost
+    nothing crosses the change threshold and the region shrinks to noise. This
+    starts from the expected region for the category (the same quad the composite
+    engine uses) and keeps the pixels whose output colour is within `tol` of the
+    garment's own colour. No difference image is involved.
+    """
+    from PIL import Image
+
+    from .preprocess import torso_quad
+
+    person_img = Image.fromarray(_resize_like(person_rgb, output_rgb).astype(np.uint8))
+    quad = torso_quad(person_img, category)
+    canvas = np.zeros((person_img.height, person_img.width), np.uint8)
+    cv2.fillPoly(canvas, [quad.astype(np.int32)], 255)
+    region: np.ndarray = _resize_like(canvas, output_rgb) > 0
+
+    g_mask = _erode(flatlay_mask(garment_rgb), 6)
+    g_lab = _median_lab(garment_rgb, g_mask)
+    if g_lab is None:
+        return region
+    d_out = np.linalg.norm(_to_lab(output_rgb) - g_lab[None, None, :], axis=2)
+    keep = region & (d_out < tol)
+    keep = _largest_components(keep, 0.005, None)
+    return _fill_holes(keep)
+
+
 def _median_lab(rgb: np.ndarray, mask: np.ndarray) -> np.ndarray | None:
     if mask.sum() < 50:
         return None
@@ -410,6 +480,7 @@ def evaluate_pair(
     output: str | Path | np.ndarray,
     case_id: str = "case",
     garment_mask: np.ndarray | None = None,
+    category: str | None = None,
     use_semantic: bool = False,
     use_text: bool = False,
     dino_model: str = "facebook/dinov2-small",
@@ -432,6 +503,23 @@ def evaluate_pair(
     m["region_ok"] = True
 
     m.update(color_metrics(g, o, mask))
+
+    # The pass/fail gate keeps using the changed region, so a threshold that was
+    # tuned on it does not move under the tests. The refined number is reported
+    # next to it: a region mask when the category is known (it does not need the
+    # two garments to differ in colour), otherwise the changed-region subset that
+    # actually looks like the garment.
+    if category is not None:
+        colour_mask = garment_region_mask(p, o, g, category)
+    else:
+        colour_mask = garment_colour_mask(p, o, g, mask)
+    m["garment_colour_frac"] = float(colour_mask.mean())
+    if colour_mask.sum() >= 50:
+        refined = color_metrics(g, o, colour_mask)
+        if "delta_e00" in refined:
+            m["delta_e00_garment"] = refined["delta_e00"]
+            m["garment_colour_ok"] = refined.get("color_ok", False)
+
     m.update(preservation_ssim(p, o, mask))
     if use_semantic:
         m.update(semantic_similarity(g, o, mask, dino_model))

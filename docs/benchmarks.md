@@ -298,3 +298,47 @@ Two things changed:
 
 The colour numbers above are identical in both interpreters; only the face
 verdict depends on the OpenCV build, which is why the build is now reported.
+
+### 3. The colour column was measuring the wrong pixels
+
+The ΔE column above is a median over every pixel the render changed. On a
+full-body photo that region includes the background, the hands, and the other
+garment, so the number can describe a colour neither garment has. Two masks now
+sit beside it:
+
+* `garment_colour_mask` - the changed region, kept only where the output is
+  within 30 ΔE of the garment's median LAB colour. No category needed.
+* `garment_region_mask` - the torso quad for the pair's category, kept only
+  where the output is close to the garment colour. This one does not need the
+  two garments to differ in colour, which is the case the changed-region mask
+  cannot see at all.
+
+Re-scored on the six committed renders (`scripts/rescore_gallery.py`):
+
+| pair | changed region | ΔE over changed region | garment-colour frac | ΔE over garment pixels | ΔE over region mask |
+| --- | --- | --- | --- | --- | --- |
+| t-shirt | 0.084 | 5.9 | 0.081 | 5.9 | 5.9 |
+| formal-shirt | 0.098 | n/a | 0.098 | n/a | n/a |
+| trousers | 0.007 | n/a | 0.000 | n/a | **2.1** |
+| dress | 0.051 | 2.6 | 0.036 | **1.1** | 0.8 |
+| jacket | 0.100 | 5.4 | 0.093 | 5.4 | 6.4 |
+| sweatshirt (on-model) | 0.097 | 0.6 | 0.095 | 0.6 | 0.6 |
+
+What this changed:
+
+* **Trousers were never unmeasurable, they were unmeasured.** Charcoal on dark
+  blue jeans moves about 5.9 ΔE, which is under the changed-mask threshold, so
+  the changed region covered 0.7% of the frame and contained none of the new
+  trousers. Over the leg region the render sits **2.1 ΔE** from the garment.
+  The earlier "117 ΔE" and the "no measurement" that replaced it were both
+  artefacts of the mask; the render was closer than the table said.
+* **The dress number was inflated by a factor of 2.4** by background pixels
+  inside the changed region.
+* **The pass/fail gate is unchanged.** `passes()` still reads the changed-region
+  number, so the thresholds the tests were tuned on did not move. The refined
+  numbers are reported next to it as `delta_e00_garment` and
+  `garment_colour_frac`, and are omitted rather than invented when fewer than
+  50 pixels qualify.
+* **Formal shirt stays n/a**: its garment is near-white, so `flatlay_mask`
+  erodes almost everything and there is no garment colour to measure against.
+  That is a mask limitation to fix, not a render result.
