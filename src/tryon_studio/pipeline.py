@@ -10,7 +10,7 @@ from PIL import Image
 from .contracts import TryOnRequest, TryOnResult
 from .engines.base import resolve_engine
 from .imageops import change_stats, changed_fraction, crop_to_aspect, sharpness, to_np
-from .preprocess import detect_faces, torso_quad
+from .preprocess import detect_faces, face_detector_available, torso_quad
 from .safety import check_request
 
 
@@ -29,6 +29,16 @@ class Verification:
     checks: dict[str, bool] = field(default_factory=dict)
     metrics: dict[str, float] = field(default_factory=dict)
     failures: list[str] = field(default_factory=list)
+    # Checks that could not run at all: the input gave them nothing to test.
+    # These are reported as "unverified", never counted as a pass.
+    unverified: list[str] = field(default_factory=list)
+
+    @property
+    def status(self) -> str:
+        """pass / unverified / fail - three states, so silence is never a pass."""
+        if not self.ok:
+            return "fail"
+        return "unverified" if self.unverified else "pass"
 
 
 def verify_result(request: TryOnRequest, result: TryOnResult) -> Verification:
@@ -36,6 +46,7 @@ def verify_result(request: TryOnRequest, result: TryOnResult) -> Verification:
     checks: dict[str, bool] = {}
     metrics: dict[str, float] = {}
     failures: list[str] = []
+    unverified: list[str] = []
 
     if not result.images:
         return Verification(False, {"has_image": False}, {}, ["engine returned no image"])
@@ -105,15 +116,34 @@ def verify_result(request: TryOnRequest, result: TryOnResult) -> Verification:
     if not checks["not_blurred"]:
         failures.append(f"output is nearly flat (sharpness {sharp:.1f})")
 
-    faces_before = len(detect_faces(person_ref))
-    faces_after = len(detect_faces(out))
+    detector = face_detector_available()
+    metrics["face_detector_available"] = 1.0 if detector else 0.0
+    faces_before = len(detect_faces(person_ref)) if detector else 0
+    faces_after = len(detect_faces(out)) if detector else 0
     metrics["faces_before"] = float(faces_before)
     metrics["faces_after"] = float(faces_after)
-    checks["face_preserved"] = faces_after >= min(1, faces_before) if faces_before else True
-    if not checks["face_preserved"]:
-        failures.append("the face is no longer detectable in the output")
+    if not detector:
+        metrics["face_verified"] = 0.0
+        unverified.append(
+            "face_preserved: this OpenCV build has no face cascade, so face "
+            "preservation could not be tested at all"
+        )
+    elif faces_before:
+        checks["face_preserved"] = faces_after >= 1
+        metrics["face_verified"] = 1.0
+        if not checks["face_preserved"]:
+            failures.append("the face is no longer detectable in the output")
+    else:
+        # No face in the source means the check tested nothing. Calling that a
+        # pass is how a render with a destroyed face gets through: the previous
+        # version did exactly that. Unverified, explicitly.
+        metrics["face_verified"] = 0.0
+        unverified.append(
+            "face_preserved: no face was detected in the source person image, "
+            "so face preservation was not tested"
+        )
 
-    return Verification(all(checks.values()), checks, metrics, failures)
+    return Verification(all(checks.values()), checks, metrics, failures, unverified)
 
 
 def images_equal(a: Image.Image, b: Image.Image) -> bool:

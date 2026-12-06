@@ -124,3 +124,55 @@ def test_a_sweep_writes_one_image_per_cell_and_appends_every_row(tmp_path, perso
     images = sorted(p.name for p in run_dirs[0].glob("*.png"))
     assert "tee_s1_g1_seed7.png" in images
     assert "tee_s1_g1.5_seed7.png" in images
+
+
+def test_colour_delta_measures_the_changed_region_not_a_fixed_torso_box():
+    """A correct navy tee scored 74.8 against a box that was half trousers.
+
+    The changed mask must score a garment that landed correctly as correct,
+    where the fixed torso box scores the same render as wrong. That gap is the
+    whole reason the metric changed.
+    """
+    import cv2
+    import numpy as np
+    from PIL import Image
+
+    red = (200, 40, 40)
+
+    def person() -> np.ndarray:
+        img = np.full((384, 288, 3), (200, 205, 210), np.uint8)
+        cv2.circle(img, (144, 70), 38, (224, 172, 140), -1)  # head
+        cv2.rectangle(img, (74, 110), (214, 240), (224, 172, 140), -1)  # bare torso
+        cv2.rectangle(img, (74, 240), (214, 384), (30, 32, 40), -1)  # navy trousers
+        rng = np.random.default_rng(0)
+        noise = rng.integers(-6, 6, img.shape, dtype=np.int16)
+        return np.clip(img.astype(np.int16) + noise, 0, 255).astype(np.uint8)
+
+    before = person()
+    after = before.copy()
+    after[110:240, 74:214] = red  # the tee, and nothing else, changed
+
+    tee_img = np.full((300, 300, 3), 245, np.uint8)
+    cv2.rectangle(tee_img, (50, 50), (250, 250), red, -1)
+
+    person_in, person_out = Image.fromarray(before), Image.fromarray(after)
+    tee = Image.fromarray(tee_img)
+
+    masked = bench.garment_colour_delta(person_out, tee, person_input=person_in)
+    boxed = bench.garment_colour_delta(person_out, tee)
+
+    # The fixed box reaches from the head to the hips, so it averages skin and
+    # trousers into a tee that rendered perfectly.
+    assert masked < 5.0, masked
+    assert boxed > 15.0, boxed
+    assert boxed > masked + 10.0, (boxed, masked)
+
+
+def test_colour_delta_still_works_without_a_baseline_image():
+    from PIL import Image
+
+    from tests._synth import garment as synth_garment
+
+    tee = Image.fromarray(synth_garment((28, 40, 92)))
+    value = bench.garment_colour_delta(tee, tee)
+    assert value == pytest.approx(0.0, abs=1.0)

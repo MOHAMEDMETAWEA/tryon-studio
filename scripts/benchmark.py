@@ -32,15 +32,24 @@ from tryon_studio.imageops import (
     sharpness,
     to_np,
 )
+from tryon_studio.metrics import changed_mask
 from tryon_studio.pipeline import verify_result
 from tryon_studio.preprocess import detect_faces, garment_cutout, torso_quad
 
 
-def garment_colour_delta(person_result: Image.Image, garment: Image.Image) -> float:
-    """Mean LAB distance between the garment's own colours and where it landed.
+def garment_colour_delta(
+    person_result: Image.Image,
+    garment: Image.Image,
+    category: str = "tops",
+    person_input: Image.Image | None = None,
+) -> float:
+    """LAB colour difference between the garment and where it actually landed.
 
-    A low number means the output kept the garment's colour; a high one means it
-    washed it out or repainted it.
+    The region is the one the render changed, not a fixed torso box. A fixed box
+    averages jeans, skin and background into the garment's colour: a navy tee that
+    rendered correctly scored 74.8 against a box that was half trousers. With
+    ``person_input`` the region is what changed between input and output; without
+    it this falls back to the torso box.
     """
     mask, box = garment_cutout(garment)
     crop = garment.crop((box.x, box.y, box.x + box.w, box.y + box.h))
@@ -50,7 +59,18 @@ def garment_colour_delta(person_result: Image.Image, garment: Image.Image) -> fl
     garment_lab = cv2.cvtColor(to_np(crop), cv2.COLOR_RGB2LAB).astype(np.float32)
     garment_mean = garment_lab[crop_mask].mean(axis=0)
 
-    quad = torso_quad(person_result, "tops")
+    if person_input is not None:
+        changed = changed_mask(to_np(person_input), to_np(person_result))
+        if changed.sum() >= 200:
+            # The mask boundary is a blend of garment and what was underneath:
+            # averaging it in drags the colour toward the old pixels. Erode a
+            # few pixels so the score is the garment's own colour.
+            inner = cv2.erode(changed.astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
+            region = inner if inner.sum() >= 200 else changed
+            out_lab = cv2.cvtColor(to_np(person_result), cv2.COLOR_RGB2LAB).astype(np.float32)
+            return float(np.linalg.norm(out_lab[region].mean(axis=0) - garment_mean))
+
+    quad = torso_quad(person_result, category)
     x0, y0 = int(quad[:, 0].min()), int(quad[:, 1].min())
     x1, y1 = int(quad[:, 0].max()), int(quad[:, 1].max())
     x0, y0 = max(0, x0), max(0, y0)
@@ -231,6 +251,8 @@ def main() -> int:
                 "sample": None,
                 "seconds": round(elapsed, 1),
                 "verified": False,
+                "status": "fail",
+                "unverified": [],
                 "failures": ["engine returned no images"],
             }
             rows.append(row)
@@ -275,7 +297,10 @@ def main() -> int:
                 "wall_seconds": round(elapsed, 1),
                 "output_size": native_size,
                 "changed_fraction": _finite_round(changed_fraction(aligned, compared)),
-                "garment_colour_delta": _finite_round(garment_colour_delta(compared, garment), 1),
+                "garment_colour_delta": _finite_round(
+                    garment_colour_delta(compared, garment, person_input=person), 1
+                ),
+                "colour_region": "changed-mask" if result.images else "torso-box",
                 "torso_coverage": _finite_round(check.metrics.get("torso_coverage", 0.0), 3),
                 "torso_mean_delta": _finite_round(check.metrics.get("torso_mean_delta", 0.0), 1),
                 "sharpness": _finite_round(sharpness(compared), 1),
@@ -284,6 +309,8 @@ def main() -> int:
                 "faces_before": len(detect_faces(aligned)),
                 "faces_in_output": len(detect_faces(compared)),
                 "verified": check.ok,
+                "status": check.status,
+                "unverified": check.unverified,
                 "failures": check.failures,
                 "output": str(run_dir / f"{cell}.png"),
                 "contact_sheet": str(run_dir / f"{cell}_sheet.png"),
@@ -295,7 +322,7 @@ def main() -> int:
     combined = _append_results(out_dir / "results.json", rows)
     header = (
         "| pair | steps | guidance | seed | sample | seconds | changed | coverage "
-        "| mean delta | colour delta | sharpness | faces | verified |\n"
+        "| mean delta | colour delta | sharpness | faces | status |\n"
         "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
     )
     body = "".join(
@@ -303,14 +330,15 @@ def main() -> int:
         f"| {r.get('sample')} "
         f"| {r['seconds']} | {r['changed_fraction']} | {r['torso_coverage']} "
         f"| {r['torso_mean_delta']} | {r['garment_colour_delta']} | {r['sharpness']} "
-        f"| {r['faces_in_output']} | {'yes' if r['verified'] else 'NO'} |\n"
+        f"| {r['faces_in_output']} | {r.get('status') or ('pass' if r['verified'] else 'fail')} |\n"
         for r in rows
     )
     note = (
         "\nSharpness and changed fraction are diagnostics, not a score: a higher\n"
         "number does not mean a more realistic image. The columns that speak to\n"
-        "fidelity are colour delta (lower is closer to the garment) and whether the\n"
-        "mechanical checks passed. Human judgement of drape and fit lives in\n"
+        "fidelity are colour delta (lower is closer to the garment) and the status\n"
+        "column: pass, unverified (a check had nothing to test) or fail. Human\n"
+        "judgement of drape and fit lives in\n"
         "docs/benchmarks.md, from looking at the images.\n"
     )
     (run_dir / "results.md").write_text(header + body + note)

@@ -390,6 +390,7 @@ def main() -> int:
                     "engine": engine.name,
                     "steps": args.steps,
                     "status": "ran",
+                    "verification_status": check.status,
                     "seconds": round(elapsed, 2),
                     "output_size": list(output.size) if output else None,
                     "verified": check.ok,
@@ -419,9 +420,11 @@ def main() -> int:
     rows = _merge_rows(out_dir / "results.json", rows)
     (out_dir / "results.json").write_text(json.dumps(rows, indent=2) + "\n")
     failed = [r for r in rows if r["status"] == "ran" and not r["verified"]]
+    unverified = [r for r in rows if r.get("verification_status") == "unverified"]
     print(
         f"{len(rows)} cells: {ran} ran, {len(rows) - ran} skipped, "
-        f"{len(failed)} failed verification. Rows in {out_dir / 'results.json'}"
+        f"{len(failed)} failed verification, {len(unverified)} unverified "
+        f"(a check had nothing to test). Rows in {out_dir / 'results.json'}"
     )
     return 0
 

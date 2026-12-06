@@ -33,6 +33,16 @@ _FRONTAL = _load_cascade()
 FACE_DETECT_MIN_SIDE = 1000
 
 
+def face_detector_available() -> bool:
+    """False when this OpenCV build cannot load a face cascade at all.
+
+    detect_faces returns [] in that case, which is indistinguishable from "there
+    is no face here" - so callers that need to know whether a check actually ran
+    have to ask this instead of trusting an empty list.
+    """
+    return _FRONTAL is not None
+
+
 @dataclass
 class Box:
     x: int

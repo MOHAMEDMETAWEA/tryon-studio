@@ -116,6 +116,8 @@ class TryOnAgent:
             run_s = time.perf_counter() - t
             check = verify_result(attempt_request, result)
             detail = ", ".join(f"{k}={'ok' if v else 'fail'}" for k, v in check.checks.items())
+            if check.unverified:
+                detail += " | unverified: " + "; ".join(check.unverified)
             report.add(f"attempt {attempt}", check.ok, detail, run_s)
 
             # Diagnostics and ranking only: the verifier above is still the one
@@ -124,6 +126,8 @@ class TryOnAgent:
                 "attempt": attempt,
                 "seed": attempt_request.seed,
                 "mechanical_ok": check.ok,
+                "verification_status": check.status,
+                "unverified": check.unverified,
                 "mechanical_failures": check.failures,
                 "quality_score": None,
             }

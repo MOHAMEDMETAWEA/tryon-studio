@@ -237,3 +237,64 @@ def test_available_installs_the_shim_before_it_imports_fashn(monkeypatch, tmp_pa
     parser_module = sys.modules.get("fashn_human_parser")
     assert parser_module is not None, "available() imported fashn_vton without the shim"
     assert getattr(parser_module, "FashnHumanParser", None) is own_parser.OwnPersonParser
+
+
+def test_face_check_is_unverified_when_the_source_has_no_detectable_face(person, garment):
+    """A detector that finds no face has tested nothing: that is not a pass.
+
+    This was the defect that let a render with a destroyed face through: the
+    check reported True because faces_before was 0.
+    """
+    request = _request(person, garment)
+    result = run_tryon(request, engine_name="composite")
+    check = verify_result(request, result)
+    assert check.metrics["faces_before"] == 0.0
+    assert check.metrics["face_verified"] == 0.0
+    assert "face_preserved" not in check.checks
+    assert check.status == "unverified", check.status
+    assert any("face_preserved" in note for note in check.unverified)
+
+
+def test_face_check_fails_when_the_face_disappears(monkeypatch, person, garment):
+    import tryon_studio.pipeline as pipeline
+
+    seen = iter([[object()], []])
+
+    def fake_detect(_image):
+        return next(seen, [])
+
+    monkeypatch.setattr(pipeline, "detect_faces", fake_detect)
+    request = _request(person, garment)
+    result = run_tryon(request, engine_name="composite")
+    check = verify_result(request, result)
+    assert check.checks["face_preserved"] is False
+    assert check.status == "fail"
+    assert any("face is no longer detectable" in f for f in check.failures)
+
+
+def test_face_check_passes_when_the_face_survives(monkeypatch, person, garment):
+    import tryon_studio.pipeline as pipeline
+
+    monkeypatch.setattr(pipeline, "detect_faces", lambda _image: [object()])
+    request = _request(person, garment)
+    result = run_tryon(request, engine_name="composite")
+    check = verify_result(request, result)
+    assert check.checks["face_preserved"] is True
+    assert check.status == "pass", (check.status, check.unverified, check.failures)
+
+
+def test_face_check_is_unverified_when_the_detector_itself_is_missing(monkeypatch, person, garment):
+    """An OpenCV build without a cascade returned [] and that read as a pass.
+
+    That is the silent path this test closes: no detector is its own state,
+    separate from "no face in this photo".
+    """
+    import tryon_studio.pipeline as pipeline
+
+    monkeypatch.setattr(pipeline, "face_detector_available", lambda: False)
+    request = _request(person, garment)
+    result = run_tryon(request, engine_name="composite")
+    check = verify_result(request, result)
+    assert check.metrics["face_detector_available"] == 0.0
+    assert check.status == "unverified", check.status
+    assert any("no face cascade" in note for note in check.unverified)
