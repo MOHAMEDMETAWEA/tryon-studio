@@ -350,3 +350,14 @@ What this changed:
   frame, which is the right answer for a photo that is almost all garment. The
   pair reads **2.3 ΔE**. Five of the six pairs now have a colour number; the
   trousers are the one that still needs the region mask.
+
+### 4. The evaluation sheets' colour column is a mean, and means are not robust
+
+`docs/evaluation-fashn.md` and `docs/evaluation-composite.md` score colour as a
+LAB distance between two **means**. Re-measured on the committed renders, the
+same pixels give: t-shirt 9.7 mean vs 5.9 median, formal shirt 16.0 vs 2.3,
+trousers 5.8 vs 2.1, dress **36.6 vs 1.1**, jacket 16.3 vs 5.4, sweatshirt 2.9
+vs 0.6. Three colour verdicts in those sheets read NO mostly because of the
+estimator. Both sheets now carry that table above their summary; the verdicts are
+left as generated, because each pair's overall result also rests on other
+criteria and re-running the sweep is the only honest way to flip them.
