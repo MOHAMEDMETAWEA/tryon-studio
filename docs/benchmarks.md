@@ -123,6 +123,22 @@ Two things this run also proved, both about the verifier rather than the model:
 (fixed), and a garment that covers the whole torso was being rejected by an
 upper bound that had no business existing (fixed).
 
+### The parser-free path, proved by a render
+
+A second T4 session built its own Python 3.11 environment (Colab's runtime now
+ships 3.13, where the FASHN dependency chain does not install), uninstalled the
+`fashn-human-parser` package outright, and rendered one pair:
+
+```
+RENDER OK: /content/probe-parser-free.png (576, 768) in 114.5 s
+ok: the only parser module loaded is our shim (fashn_human_parser)
+```
+
+114.5 s at 8 steps is 14.3 s per step, which matches the 15.6 s per step measured
+at 30 steps: the shim does not change the cost of a render, and no NVIDIA-licensed
+weights were downloaded or loaded. That is the licence fix verified the only way
+that counts, on a real GPU with the real weights.
+
 **The rest of the 30-step table is not measured and is not claimed.** The
 session was recycled by the free tier mid-run, and a later attempt could not
 reinstall the stack: Colab's new runtime ships Python 3.13, where the FASHN

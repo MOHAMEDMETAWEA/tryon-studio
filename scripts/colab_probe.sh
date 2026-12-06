@@ -124,6 +124,16 @@ if foreign:
 if not loaded:
     sys.exit("FAIL: no parser module at all - the shim was never installed, so this proves nothing")
 print(f"ok: the only parser module loaded is our shim ({loaded[0].__name__})")
+
+# A small base64 thumbnail, so the render can be looked at without a token or a
+# file browser: 256 px wide JPEG is a few kilobytes of text.
+import base64, io
+
+thumb = result.images[0].copy()
+thumb.thumbnail((256, 256))
+buffer = io.BytesIO()
+thumb.save(buffer, format="JPEG", quality=80)
+print("THUMBNAIL_B64:" + base64.b64encode(buffer.getvalue()).decode())
 print("ok: no human-parser module was imported during a real render")
 PY
   cp /content/probe-parser-free.png "$OUT/probe-parser-free.png" 2>/dev/null || {
