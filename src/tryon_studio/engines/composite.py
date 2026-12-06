@@ -110,11 +110,14 @@ class CompositeEngine:
             # A composite only pastes over what is there: the person's own top has
             # to go, or a slip dress reads as a top over whatever they wore.
             anchors = placement.anchors
+            # anchors.face is the same box as faces[0] whenever a face was found,
+            # and this branch only runs when one was; the local keeps mypy honest.
+            face_box = faces[0]
             out, own_top_faded = fade_own_top(
                 out,
                 base,
-                faces[0],
-                band_top=anchors.face.bottom + 0.05 * anchors.face.h,
+                face_box,
+                band_top=face_box.bottom + 0.05 * face_box.h,
                 band_bottom=anchors.waist,
                 garment_alpha=alpha,
                 silhouette=person_silhouette(person),
