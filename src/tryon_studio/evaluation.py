@@ -6,8 +6,12 @@ visual score is written by hand next to it.
 
 Criteria, and what is measured for each:
 
-    colour accuracy      LAB distance between the garment's own mean colour and
-                         the mean colour of the region it landed in
+    colour accuracy      LAB distance between the garment's own median colour and
+                         the median colour of the region it landed in. Medians,
+                         not means: a mean is dragged by the few background or
+                         edge pixels that always survive inside the region, which
+                         made a correct dress read 36.6 against a median of 1.1
+                         (docs/benchmarks.md section 4)
     texture retention    high-frequency energy in the output garment region over
                          the garment image's own, same-sized energy
     detail retention     local contrast (block std of L) ratio, same idea
@@ -244,14 +248,14 @@ def score_pair(pair: dict, output_path: Path, garment_shot: str = "flat-lay") ->
     gcrop = garment.crop((gbox.x, gbox.y, gbox.x + gbox.w, gbox.y + gbox.h))
     gcrop_mask = gmask[gbox.y : gbox.y + gbox.h, gbox.x : gbox.x + gbox.w] > 0
     garment_lab = _lab(gcrop)
-    garment_mean = (
-        garment_lab[gcrop_mask].mean(axis=0)
+    garment_median = (
+        np.median(garment_lab[gcrop_mask], axis=0)
         if gcrop_mask.any()
-        else garment_lab.reshape(-1, 3).mean(axis=0)
+        else np.median(garment_lab.reshape(-1, 3), axis=0)
     )
     out_lab = _lab(output)
-    landed_mean = out_lab[landed].mean(axis=0) if landed.any() else out_lab[region].mean(axis=0)
-    colour_delta = float(np.linalg.norm(landed_mean - garment_mean))
+    landed_lab = out_lab[landed] if landed.any() else out_lab[region]
+    colour_delta = float(np.linalg.norm(np.median(landed_lab, axis=0) - garment_median))
     score.criteria.append(
         Criterion(
             "colour accuracy",

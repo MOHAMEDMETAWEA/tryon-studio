@@ -18,6 +18,25 @@ from PIL import Image
 from tryon_studio.evaluation import render_markdown, score_pair
 
 
+def _output_for(bench: Path, name: str) -> Path | None:
+    """Find a pair's render.
+
+    Two layouts exist: a flat ``bench/<pair>.png`` from the earliest runs, and the
+    run-directory layout ``bench/<run-id>/<pair>_s<steps>_g<guidance>_seed<seed>.png``
+    that ``scripts/benchmark.py`` writes now. Read both, newest run first, so the
+    two scripts compose.
+    """
+    flat = bench / f"{name}.png"
+    if flat.exists():
+        return flat
+    candidates = sorted(
+        (p for run in bench.iterdir() if run.is_dir() for p in run.glob(f"{name}_s*.png")),
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
+    return candidates[0] if candidates else None
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bench", required=True, help="benchmark output directory")
@@ -44,8 +63,8 @@ def main() -> int:
 
     scores = []
     for pair in pairs:
-        output = bench / f"{pair['name']}.png"
-        if not output.exists():
+        output = _output_for(bench, pair["name"])
+        if output is None:
             continue
         scores.append(score_pair(pair, output, pair.get("garment_shot", "flat-lay")))
 
