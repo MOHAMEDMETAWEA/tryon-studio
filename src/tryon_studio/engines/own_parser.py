@@ -144,6 +144,7 @@ def build_shim_module() -> types.ModuleType:
     module = types.ModuleType("fashn_human_parser")
     attributes: dict[str, Any] = {
         "__doc__": "Stand-in for fashn-human-parser; see tryon_studio.engines.own_parser.",
+        "__is_tryon_studio_shim__": True,
         "CATEGORY_TO_BODY_COVERAGE": CATEGORY_TO_BODY_COVERAGE,
         "BODY_COVERAGE_TO_LABELS": BODY_COVERAGE_TO_LABELS,
         "LABELS_TO_IDS": LABELS_TO_IDS,

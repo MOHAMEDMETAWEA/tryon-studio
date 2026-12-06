@@ -115,9 +115,15 @@ result.images[0].save(out)
 print(f"RENDER OK: {out} {result.images[0].size} in {elapsed:.1f} s")
 
 # The claim, checked after the render: nothing pulled the NVIDIA parser in.
-loaded = [name for name in sys.modules if "human_parser" in name]
-if loaded:
-    sys.exit(f"FAIL: the parser was imported anyway: {loaded}")
+import types
+
+loaded = [mod for name, mod in sys.modules.items() if "human_parser" in name]
+foreign = [mod for mod in loaded if not getattr(mod, "__is_tryon_studio_shim__", False)]
+if foreign:
+    sys.exit(f"FAIL: the real parser package was imported: {[m.__name__ for m in foreign]}")
+if not loaded:
+    sys.exit("FAIL: no parser module at all - the shim was never installed, so this proves nothing")
+print(f"ok: the only parser module loaded is our shim ({loaded[0].__name__})")
 print("ok: no human-parser module was imported during a real render")
 PY
   cp /content/probe-parser-free.png "$OUT/probe-parser-free.png" 2>/dev/null || {
