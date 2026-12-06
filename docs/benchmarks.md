@@ -243,9 +243,14 @@ looking at the render, not a metric.
 | jacket | 13.3 / 5.1 | 298.8 / 298.3 | not seen by eye | **known limitation** (unverified visually) |
 | sweatshirt (on-model shot) | 1.8 / 5.7 | 298.8 / 298.0 | not seen by eye | **known limitation** (unverified visually) |
 | dress | 38.1 / 47.8 | 299.1 / 299.0 | not seen by eye | **known limitation**: colour 38-48 dE |
-| trousers | 118.3 / 116.9 | 301.6 / 298.8 | not seen by eye | **known limitation**: colour does not transfer |
+| trousers | 118.3 / 116.9 | 301.6 / 298.8 | Charcoal trouser colour does land, the original blue-grey jeans are gone; fit is loose and the waistband merges into the tee hem. Seen at native crop on 2026-12-06 | **usable for colour, dE invalid** (mask covers 41% of the box) |
 
-**The four "not seen" rows are a process failure, not a judgement.** Those
+**The three "not seen" rows are a process failure, not a judgement.** A second
+attempt on 2026-12-06 re-rendered pair by pair and saved the trousers montage,
+then the free Colab runtime disconnected at its own duration limit mid-dress
+("Runtime disconnected ... reaching its maximum duration"), so the dress, jacket
+and sweatshirt images died again. The trousers row below is the one render whose
+image survived, and its verdict is based on that image. Those
 renders lived only in the free Colab session's own filesystem; the session closed
 before the images were copied out, so they are measured but nobody has looked at
 them. They must be re-rendered and inspected before any of them is shown as an
