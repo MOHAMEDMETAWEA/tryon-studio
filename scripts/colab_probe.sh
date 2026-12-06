@@ -83,7 +83,7 @@ echo "ok: fashn_human_parser is not installed"
 echo "== weights =="
 python scripts/download_weights.py --weights-dir weights
 
-if [ "$MODE" = "probe" ]; then
+if [ "$MODE" = "probe" ] || [ "$MODE" = "both" ]; then
   echo "== probe: one pair, parser-free =="
   python - <<'PY'
 import sys, time
@@ -139,7 +139,9 @@ PY
   cp /content/probe-parser-free.png "$OUT/probe-parser-free.png" 2>/dev/null || {
     mkdir -p "$OUT"; cp /content/probe-parser-free.png "$OUT/probe-parser-free.png";
   }
-else
+fi
+
+if [ "$MODE" = "sweep" ] || [ "$MODE" = "both" ]; then
   echo "== sweep: pairs=$PAIRS steps=$STEPS guidance=$GUIDANCE =="
   # shellcheck disable=SC2086
   python scripts/benchmark.py --engine fashn --pairs examples/pairs.json \
