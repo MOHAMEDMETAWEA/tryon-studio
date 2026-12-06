@@ -15,6 +15,7 @@ import argparse
 import hashlib
 import json
 import math
+import shutil
 import time
 from itertools import product
 from pathlib import Path
@@ -115,6 +116,32 @@ def _run_id(args: argparse.Namespace) -> str:
     return f"{stamp}-{digest}"
 
 
+def _mirror(mirror_dir: str | None, *paths: Path) -> None:
+    """Copy finished artefacts somewhere that outlives the session.
+
+    A free Colab session takes its filesystem with it. Losing a rendered image
+    loses the only chance to look at it, so each one is copied the moment it
+    exists, not at the end of the sweep.
+    """
+    if not mirror_dir:
+        return
+    target = Path(mirror_dir)
+    target.mkdir(parents=True, exist_ok=True)
+    for path in paths:
+        if path.exists():
+            shutil.copy2(path, target / path.name)
+
+
+def _mirror_rows(mirror_dir: str | None, results_path: Path, rows: list[dict]) -> None:
+    """Keep the mirror's results.json current after every row."""
+    if not mirror_dir:
+        return
+    target = Path(mirror_dir)
+    target.mkdir(parents=True, exist_ok=True)
+    payload = _append_results(results_path, []) if results_path.exists() else rows
+    (target / "results.json").write_text(json.dumps(payload, indent=2) + "\n")
+
+
 def _append_results(path: Path, rows: list[dict]) -> list[dict]:
     """Append to results.json. Earlier experiments are kept, never replaced."""
     existing: list[dict] = []
@@ -152,6 +179,12 @@ def main() -> int:
     parser.add_argument("--engine", required=True)
     parser.add_argument("--pairs", default="examples/pairs.json")
     parser.add_argument("--out", required=True)
+    parser.add_argument(
+        "--mirror-dir",
+        default=None,
+        help="copy every image and results.json here as soon as it exists, so a "
+        "session that dies mid-sweep still leaves the rows it finished",
+    )
     parser.add_argument(
         "--steps",
         nargs="+",
@@ -264,6 +297,11 @@ def main() -> int:
             cell = _cell_name(pair["name"], steps, guidance, seed, sample)
             output.save(run_dir / f"{cell}.png")
             contact_sheet(person, garment, output).save(run_dir / f"{cell}_sheet.png")
+            _mirror(
+                getattr(args, "mirror_dir", None),
+                run_dir / f"{cell}.png",
+                run_dir / f"{cell}_sheet.png",
+            )
 
             # A fixed-size engine reframes the person to its own aspect; compare
             # against the person cropped the same way, never stretched.
@@ -317,6 +355,7 @@ def main() -> int:
             }
             rows.append(row)
             print(json.dumps(row))
+            _mirror_rows(getattr(args, "mirror_dir", None), out_dir / "results.json", rows)
 
     # Every experiment is appended, so a sweep never destroys an earlier one.
     combined = _append_results(out_dir / "results.json", rows)

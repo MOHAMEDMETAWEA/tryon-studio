@@ -49,6 +49,9 @@ OUT="${OUT:-/content/tryon-colab}"
 STEPS="${STEPS:-8}"
 PAIRS="${PAIRS:-t-shirt}"
 GUIDANCE="${GUIDANCE:-1.0 1.5}"
+# Where to copy each finished image, so a dead session does not take the renders
+# with it. In Colab: /content/drive/MyDrive/tryon-bench (after mounting Drive).
+MIRROR="${MIRROR:-}"
 
 cd "$REPO"
 
@@ -145,7 +148,8 @@ if [ "$MODE" = "sweep" ] || [ "$MODE" = "both" ]; then
   echo "== sweep: pairs=$PAIRS steps=$STEPS guidance=$GUIDANCE =="
   # shellcheck disable=SC2086
   python scripts/benchmark.py --engine fashn --pairs examples/pairs.json \
-    --out "$OUT/bench-sweep" --only "$PAIRS" --steps $STEPS --guidance-scales $GUIDANCE --seeds 42
+    --out "$OUT/bench-sweep" --only "$PAIRS" --steps $STEPS --guidance-scales $GUIDANCE --seeds 42 \
+    ${MIRROR:+--mirror-dir "$MIRROR"}
   cat "$OUT/bench-sweep/results.md" || true
 fi
 

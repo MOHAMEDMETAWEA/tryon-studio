@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -176,3 +177,58 @@ def test_colour_delta_still_works_without_a_baseline_image():
     tee = Image.fromarray(synth_garment((28, 40, 92)))
     value = bench.garment_colour_delta(tee, tee)
     assert value == pytest.approx(0.0, abs=1.0)
+
+
+def test_a_sweep_mirrors_each_image_as_it_lands(tmp_path, monkeypatch):
+    """Save-first: a session that dies mid-sweep still leaves what it finished.
+
+    The mirror is written per image, not at the end, because the end is exactly
+    what a dead Colab session never reaches.
+    """
+    person_path = tmp_path / "person.png"
+    garment_path = tmp_path / "garment.png"
+    Image.new("RGB", (256, 384), (210, 210, 214)).save(person_path)
+    garment_img = Image.new("RGB", (128, 128), (255, 255, 255))
+    garment_img.paste((30, 40, 90), (20, 20, 108, 108))  # a garment it can separate
+    garment_img.save(garment_path)
+    pairs_path = tmp_path / "pairs.json"
+    pairs_path.write_text(
+        json.dumps(
+            [
+                {
+                    "name": "tee",
+                    "person": str(person_path),
+                    "garment": str(garment_path),
+                    "category": "tops",
+                    "garment_shot": "flat-lay",
+                }
+            ]
+        )
+    )
+    out = tmp_path / "bench"
+    mirror = tmp_path / "mirror"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "benchmark.py",
+            "--engine",
+            "composite",
+            "--pairs",
+            str(pairs_path),
+            "--out",
+            str(out),
+            "--steps",
+            "1",
+            "--guidance-scales",
+            "1.0",
+            "--seeds",
+            "42",
+            "--mirror-dir",
+            str(mirror),
+        ],
+    )
+    assert bench.main() == 0
+    mirrored = sorted(p.name for p in mirror.glob("*.png"))
+    assert any("_sheet" not in name for name in mirrored), mirrored
+    assert (mirror / "results.json").exists()
