@@ -166,6 +166,14 @@ uvicorn tryon_studio.api:app --host 0.0.0.0 --port 8000   # http://localhost:800
 `render.yaml` is the same service on Render's free tier: no GPU, no card, no paid
 plan. The page greys out any engine the machine cannot run and says why.
 
+## Waiting for a GPU
+
+Everything that needs real GPU time - the six pairs at 20 steps, the latency
+numbers, printed garments, body variety, the categories we have never rendered -
+is listed with its exact command and expected duration in
+[`docs/waiting-for-the-laptop.md`](docs/waiting-for-the-laptop.md). It is a
+parked backlog, not a plan that depends on free capacity.
+
 ## Known limitations
 
 Measured, not guessed. Each of these is a number in `docs/benchmarks.md`.
