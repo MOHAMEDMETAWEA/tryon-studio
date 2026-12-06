@@ -166,6 +166,27 @@ uvicorn tryon_studio.api:app --host 0.0.0.0 --port 8000   # http://localhost:800
 `render.yaml` is the same service on Render's free tier: no GPU, no card, no paid
 plan. The page greys out any engine the machine cannot run and says why.
 
+## Known limitations
+
+Measured, not guessed. Each of these is a number in `docs/benchmarks.md`.
+
+* **Bottoms do not take the garment's colour.** Trousers render at 117-118 delta E
+  from the garment at 20 steps and 576x768 - the model keeps its own jeans. The
+  fixed torso box and the changed-mask region agree to within one delta E, and the
+  mean change inside the region is only 22-26, so this is the model, not the
+  metric. Tops at the same settings sit at 1.8-13.3.
+* **Dresses are partial**: the silhouette lands (torso coverage 0.60) but the
+  colour is an approximation at 38-48 delta E.
+* **Product-page resolution is not there.** Native output is 576x768; a product
+  page needs 1500+ on the short side. Super-resolution is not built.
+* **Identity is not verified by a learned metric.** The face check is a detector
+  count, and it reports unverified when the OpenCV build has no cascade (see
+  Install).
+* **Live camera is not live.** A labelled preview plus a real quality frame
+  arriving seconds later; no diffusion model runs at frame rate.
+* **One garment per request.** Full outfits need a multi-garment path that does
+  not exist yet.
+
 ## Use
 
 ```bash

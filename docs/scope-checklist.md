@@ -40,7 +40,7 @@ children, every age, every size and shape, and show where it breaks.
 
 | # | Item | Status | Evidence | What is left |
 | --- | --- | --- | --- | --- |
-| B1 | Tops, shirts, jackets, trousers, dresses | **verified** as inputs | Six measured pairs cover t-shirt, formal shirt, trousers, slip dress, blazer, sweatshirt-on-model (`docs/evaluation-fashn.md`) | Fidelity per type is uneven: blazer loses texture and colour, dress and formal shirt fail colour |
+| B1 | Tops, shirts, jackets, trousers, dresses | **verified** as inputs, **partial** as output | Six measured pairs cover t-shirt, formal shirt, trousers, slip dress, blazer, sweatshirt-on-model (`docs/evaluation-fashn.md`) | Fidelity per type is uneven, now measured with the corrected metric: tops 1.8-13.3 dE (usable), dress 38-48 (colour approximated), **trousers 117-118 (colour does not transfer - known limitation)**. Jacket and sweatshirt renders were never inspected by eye |
 | B2 | Men, women, children, ages, body sizes | **open** | Every image in the repo is AI-generated and adult. No child, no plus-size, no elderly subject has been run | A real coverage matrix. Children need a decision first: the market bar (Google's own try-on) restricts to 18+, and generating minors in garments is a policy risk, not just a test gap |
 | B3 | Hard cases: crossed arms, long hair, busy patterns, colours near skin tone, side poses | **open** | `docs/retail-tryon.md` names them as the failure modes the market hides | The set has to be built and run, with the failures published |
 

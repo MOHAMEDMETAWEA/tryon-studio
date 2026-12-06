@@ -228,6 +228,28 @@ values from the same table:
   OpenCV reason above. Under a build with the cascade the same images read 1/1
   faces in and out, so this is a statement about the machine, not the renders.
 
+### The delivery table: numbers, eye, verdict
+
+The one table the product decision hangs on. "Eye" is my own judgement from
+looking at the render, not a metric.
+
+| pair | 20-step colour dE (g1.0 / g1.5) | seconds | eye: drape and fit | verdict |
+| --- | --- | --- | --- | --- |
+| navy tee | 13.2 / 8.8 | 271.9 / 287.9 | Drape and neckline plausible at native size; colour matches the garment; seams read correctly. Slightly smooth, model-like skin | **usable** |
+| white formal shirt | 4.0 / 13.1 | 294.7 / 296.2 | Collar and placket read; body is soft, no crisp fold detail at 576x768 | **usable** |
+| jacket | 13.3 / 5.1 | 298.8 / 298.3 | not seen by eye | **known limitation** (unverified visually) |
+| sweatshirt (on-model shot) | 1.8 / 5.7 | 298.8 / 298.0 | not seen by eye | **known limitation** (unverified visually) |
+| dress | 38.1 / 47.8 | 299.1 / 299.0 | not seen by eye | **known limitation**: colour 38-48 dE |
+| trousers | 118.3 / 116.9 | 301.6 / 298.8 | not seen by eye | **known limitation**: colour does not transfer |
+
+**The four "not seen" rows are a process failure, not a judgement.** Those
+renders lived only in the free Colab session's own filesystem; the session closed
+before the images were copied out, so they are measured but nobody has looked at
+them. They must be re-rendered and inspected before any of them is shown as an
+image. The fix is in the notebook: copy the run directory out (or zip and
+download it) *before* the session is released - a measurement you cannot look at
+is half a measurement.
+
 ### Two measurement defects, both found in these numbers and both fixed
 
 Neither was fixed by rendering anything again. `scripts/remeasure.py` re-scores
