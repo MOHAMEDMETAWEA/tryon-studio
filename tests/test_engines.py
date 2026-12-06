@@ -215,7 +215,7 @@ def test_a_destroyed_frame_is_still_rejected(person, garment):
     assert any("whole frame" in failure for failure in check.failures)
 
 
-def test_available_installs_the_shim_before_it_imports_fashn(monkeypatch):
+def test_available_installs_the_shim_before_it_imports_fashn(monkeypatch, tmp_path):
     """The probe has to see the engine as usable on a machine with no parser.
 
     fashn_vton's pipeline module imports the NVIDIA-licensed parser at import
@@ -224,24 +224,16 @@ def test_available_installs_the_shim_before_it_imports_fashn(monkeypatch):
     happened on the first parser-free GPU run.
     """
     import sys
-    import types
 
     from tryon_studio.engines import own_parser
     from tryon_studio.engines.fashn import FashnEngine
 
-    seen: dict[str, object] = {}
-
-    fake = types.ModuleType("fashn_vton")
-
-    def _explode_on_import() -> None:
-        seen["parser_module"] = sys.modules.get("fashn_human_parser")
-
-    fake.__getattr__ = lambda name: _explode_on_import()  # type: ignore[attr-defined]
-    monkeypatch.setitem(sys.modules, "fashn_vton", fake)
     monkeypatch.delitem(sys.modules, "fashn_human_parser", raising=False)
 
-    ok, reason = FashnEngine(weights_dir="weights").available()
+    ok, reason = FashnEngine(weights_dir=str(tmp_path / "absent")).available()
 
-    parser_module = seen.get("parser_module")
-    assert parser_module is not None, reason
+    assert ok is False  # no weights on this box
+    assert "weights" in reason
+    parser_module = sys.modules.get("fashn_human_parser")
+    assert parser_module is not None, "available() imported fashn_vton without the shim"
     assert getattr(parser_module, "FashnHumanParser", None) is own_parser.OwnPersonParser
