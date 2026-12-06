@@ -69,7 +69,7 @@
 <body>
 <main>
   <h1>tryon-studio</h1>
-  <p class="lede">A person photo and a garment photo in, an image of that person wearing that garment out. Open weights only, no hosted AI API.</p>
+  <p class="lede">A person photo and a garment photo in, an image of that person wearing that garment out. Open weights only, no hosted AI API: the weights run on a shared free GPU queue, not a paid endpoint.</p>
 
   <h2 class="h2">A real result</h2>
   <p class="sub">FASHN VTON v1.5, Apache-2.0 open weights. Rendered on a shared ZeroGPU (RTX Pro 6000 Blackwell, 48 GB), 30 sampling steps, seed 42, 576 &times; 768. Every time below is measured wall clock from call to returned file, queue included, so the warm renders and the queued ones differ. The people and garments are AI-generated test images.</p>
@@ -128,8 +128,8 @@
     lost at that size, and colour drifts on white, black and camel garments.
   </p>
 
-  <h2 class="h2">Try it here</h2>
-  <p class="sub">This interactive engine is the fast CPU baseline: it warps the garment onto a torso estimate in about half a minute on this free instance, and it says on the result that it is a composite, not a generated photograph. The renders above come from the engine that actually makes a photograph; they need a GPU and minutes, so they are shown as finished results rather than run live.</p>
+  <h2 class="h2">Try the composite preview</h2>
+  <p class="sub">This box is a composite preview, not the engine. It warps the garment onto a torso estimate in about half a minute on this free instance, and every result says on it that it is a composite. The real engine needs GPU queue time for every image, so the interactive demo stays on the composite method and the page stays free to open. The renders above are that engine's finished output.</p>
 
   <form id="f">
     <div class="step">
@@ -187,7 +187,7 @@
         <label for="engine">Engine</label>
         <select id="engine" name="engine">
           <option value="composite">CPU baseline - seconds, visibly a composite</option>
-          <option value="fashn">FASHN VTON v1.5 - quality, needs the weights and minutes on CPU</option>
+          <option value="fashn" disabled>FASHN VTON v1.5 - the engine behind the renders above; needs the weights and a GPU, so it is not run on this free instance</option>
         </select>
       </div>
     </div>
