@@ -111,3 +111,58 @@ def test_page_serves_the_demo_and_its_gallery():
     assert 'id="garment_type"' in response.text
     for name in ("tee", "shirt", "trousers", "dress", "jacket", "sweatshirt"):
         assert client.get(f"/gallery/{name}.png").status_code == 200
+
+
+def test_a_file_that_is_not_an_image_is_a_400(person):
+    response = client.post(
+        "/tryon",
+        files={
+            "person": ("person.txt", b"not a png", "text/plain"),
+            "garment": ("garment.png", _png_bytes(person), "image/png"),
+        },
+        data={"category": "tops", "consent": "true"},
+    )
+    assert response.status_code == 400
+    assert "not a readable image" in response.json()["detail"]
+    assert "person" in response.json()["detail"]
+
+
+def test_unknown_category_is_a_400(person, garment):
+    response = client.post(
+        "/tryon",
+        files={
+            "person": ("person.png", _png_bytes(person), "image/png"),
+            "garment": ("garment.png", _png_bytes(garment), "image/png"),
+        },
+        data={"category": "hats", "consent": "true"},
+    )
+    assert response.status_code == 400
+    assert "hats" in response.json()["detail"] or "category" in response.json()["detail"]
+
+
+def test_a_huge_photo_is_shrunk_to_the_service_limit(garment):
+    # a phone photo is easily wider than MAX_SIDE; the service shrinks it rather
+    # than dying on a free instance's memory
+    from tryon_studio.api import MAX_SIDE
+
+    big = Image.new("RGB", (MAX_SIDE * 2, MAX_SIDE + 200), (120, 120, 125))
+    response = client.post(
+        "/tryon",
+        files={
+            "person": ("person.png", _png_bytes(big), "image/png"),
+            "garment": ("garment.png", _png_bytes(garment), "image/png"),
+        },
+        data={"category": "tops", "consent": "true", "engine": "composite"},
+    )
+    assert response.status_code == 200, response.text
+    out = Image.open(io.BytesIO(base64.b64decode(response.json()["image_png_base64"])))
+    assert max(out.size) <= MAX_SIDE
+
+
+def test_the_served_page_carries_the_composite_label():
+    # the page tells the visitor the result says it is a composite: pin the notice
+    # and the download name so the promise cannot silently stop being true
+    page = client.get("/").text
+    assert 'id="result-label"' in page
+    assert "not a generated photograph" in page
+    assert "composite-baseline.png" in page
