@@ -32,9 +32,13 @@
   .gallery figure { margin: 0; background: #fff; border: 1px solid #e3e4e8; border-radius: 12px; padding: 10px; }
   .gallery img { width: 100%; border-radius: 6px; display: block; }
   .gallery figcaption { font-size: 13px; color: #55595f; margin-top: 8px; }
-  .hero { margin: 0 0 8px; background: #fff; border: 1px solid #e3e4e8; border-radius: 12px; padding: 10px; }
-  .hero img { width: 100%; max-width: 420px; border-radius: 8px; display: block; }
-  .hero figcaption { font-size: 13px; color: #55595f; margin-top: 8px; }
+  .hero { margin: 0 0 8px; background: #fff; border: 1px solid #e3e4e8; border-radius: 12px; padding: 14px; display: grid; grid-template-columns: minmax(220px, 420px) 1fr; gap: 22px; align-items: start; }
+  @media (max-width: 760px) { .hero { grid-template-columns: 1fr; } }
+  .hero img { width: 100%; border-radius: 8px; display: block; }
+  .hero dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; align-content: start; }
+  .hero dt { color: #8a8f98; font-weight: 600; }
+  .hero dd { margin: 0; color: #14161a; }
+  .hero .cap { font-size: 13px; color: #55595f; grid-column: 1 / -1; margin: 0; }
   .note { margin-top: 24px; font-size: 14px; color: #55595f; border-left: 3px solid #d6d8dd; padding-left: 12px; }
   code { background: #eceef2; padding: 1px 5px; border-radius: 4px; font-size: 13px; }
   .tips { margin: 0; padding-left: 18px; font-size: 13.5px; color: #55595f; }
@@ -58,7 +62,15 @@
   <p class="sub">FASHN VTON v1.5, Apache-2.0 open weights, no hosted AI API. The person and the navy tee below are AI-generated test images, and the time under the image is the measured wall time for that render, not an estimate.</p>
   <figure class="hero">
     <img src="/gallery/tee.png" alt="a generated person wearing the navy tee">
-    <figcaption>576&times;768 &middot; 8 sampling steps &middot; 752.6 s on 4 vCPU</figcaption>
+    <dl>
+      <dt>Engine</dt><dd>FASHN VTON v1.5, Apache-2.0 open weights</dd>
+      <dt>Resolution</dt><dd>576 &times; 768</dd>
+      <dt>Sampling</dt><dd>8 steps, seed 42</dd>
+      <dt>Time</dt><dd>752.6 s on 4 vCPU, measured</dd>
+      <dt>Inputs</dt><dd>A generated person and a navy tee, both AI-generated test images</dd>
+      <dt>What to look at</dt><dd>Sleeve hem, neckline and the drape across the chest: they follow the body, and the face is the original person's</dd>
+    </dl>
+    <figcaption class="cap">The same person and garment rendered by the quality engine, not a paste. The four other categories are in the gallery below.</figcaption>
   </figure>
 
   <h2 class="h2">What the quality engine produces</h2>
