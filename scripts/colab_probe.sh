@@ -9,6 +9,10 @@
 # Fails loudly. Every assertion here has to be able to fail, or it proves nothing.
 set -euo pipefail
 
+# Absolute path to this script, captured before anything changes directory: the
+# bootstrap below re-runs it from a different working directory.
+SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
+
 # Colab's newest runtimes ship Python 3.13, where the FASHN dependency chain does
 # not install. Rather than fight that, this script builds its own Python 3.11
 # environment with micromamba and re-runs itself inside it. Same machine, same
@@ -30,7 +34,7 @@ if [ "${PY311_READY:-0}" != "1" ] && [ "$PYVER" = "3.13" -o "${FORCE_PY311:-0}" 
   echo "== re-running inside $ENV_PREFIX =="
   export PY311_READY=1
   export PATH="$ENV_PREFIX/bin:$PATH"
-  exec bash "$0" "$@"
+  exec bash "$SELF" "$@"
 fi
 echo "== python $PYVER =="
 
