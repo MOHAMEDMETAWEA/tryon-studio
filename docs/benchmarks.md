@@ -139,6 +139,31 @@ at 30 steps: the shim does not change the cost of a render, and no NVIDIA-licens
 weights were downloaded or loaded. That is the licence fix verified the only way
 that counts, on a real GPU with the real weights.
 
+### The 20-step sweep: two pairs, two guidance values
+
+Same T4 session, parser-free path, seed 42, 576x768:
+
+| pair | steps | guidance | seconds | s/step | colour delta E | torso coverage | verified |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| navy tee | 20 | 1.0 | 271.9 | 13.6 | 74.8 | 0.504 | yes |
+| navy tee | 20 | 1.5 | 287.9 | 14.4 | 74.8 | 0.491 | yes |
+| white formal shirt | 20 | 1.0 | 294.7 | 14.7 | 27.6 | 0.552 | yes |
+| white formal shirt | 20 | 1.5 | 296.2 | 14.8 | 21.7 | 0.548 | yes |
+
+What the table actually says:
+
+* **Guidance moves colour, not much else.** On the formal shirt, 1.5 cuts the
+  colour difference from 27.6 to 21.7. On the navy tee it changes nothing at all
+  (74.8 both times), which says the tee's number is not measuring the garment:
+  74.8 is far outside any passable colour match, while the render plainly shows a
+  navy tee. The torso-region colour proxy is measuring the jeans and skin in the
+  box as much as the shirt.
+* **20 steps cost about 14 s per step**, the same rate as 8 and 30 steps. Sampling
+  count scales linearly on this card; nothing else about the run changes.
+* **`faces_before` is 0 on both pairs.** The face detector found no face in the
+  person image at this crop, so the face-preserved check passed without testing
+  anything. Identity is not verified by this run, and the row says so.
+
 **The rest of the 30-step table is not measured and is not claimed.** The
 session was recycled by the free tier mid-run, and a later attempt could not
 reinstall the stack: Colab's new runtime ships Python 3.13, where the FASHN
