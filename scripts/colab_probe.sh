@@ -71,6 +71,11 @@ pip install -q -e ".[fashn]"
 # detection on the GPU. Swapping it for the CPU build silently slows DWPose down.
 pip install -q onnxruntime-gpu
 pip install -q "fashn-vton @ git+https://github.com/fashn-AI/fashn-vton-1.5.git"
+# The dependency chain pulls opencv 5.x, whose headless build has no
+# CascadeClassifier: detect_faces then returns nothing and the face check can only
+# report unverified. Pin a build that has objdetect so the check actually runs.
+pip install -q "opencv-python-headless<5"
+python -c "import cv2; print('opencv', cv2.__version__, 'face cascade:', hasattr(cv2, 'CascadeClassifier'))"
 
 echo "== the parser package must not be needed at all =="
 if python -c "import fashn_human_parser" 2>/dev/null; then
