@@ -41,5 +41,37 @@
     "garment": "examples/garment_sweatshirt_onmodel_generated.png",
     "category": "tops",
     "garment_shot": "on-model"
+  },
+  {
+    "name": "checked-shirt",
+    "person": "examples/person_generated.png",
+    "garment": "examples/garment_checked_shirt_generated.png",
+    "category": "tops",
+    "garment_shot": "flat-lay",
+    "note": "print: the case where pattern registration drifts"
+  },
+  {
+    "name": "heavyset-tee",
+    "person": "examples/person_heavyset_generated.png",
+    "garment": "examples/garment_flatlay_generated.png",
+    "category": "tops",
+    "garment_shot": "flat-lay",
+    "note": "second body shape"
+  },
+  {
+    "name": "heavyset-blazer",
+    "person": "examples/person_heavyset_generated.png",
+    "garment": "examples/garment_jacket_flatlay_generated.png",
+    "category": "tops",
+    "garment_shot": "flat-lay",
+    "note": "second body shape, outerwear"
+  },
+  {
+    "name": "woman-tee",
+    "person": "examples/person_woman_generated.png",
+    "garment": "examples/garment_flatlay_generated.png",
+    "category": "tops",
+    "garment_shot": "flat-lay",
+    "note": "second person"
   }
 ]
