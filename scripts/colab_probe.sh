@@ -153,12 +153,12 @@ if not loaded:
     sys.exit("FAIL: no parser module at all - the shim was never installed, so this proves nothing")
 print(f"ok: the only parser module loaded is our shim ({loaded[0].__name__})")
 
-# A small base64 thumbnail, so the render can be looked at without a token or a
+# A base64 thumbnail at native size, so the render can be looked at without a token or a
 # file browser: 256 px wide JPEG is a few kilobytes of text.
 import base64, io
 
 thumb = result.images[0].copy()
-thumb.thumbnail((256, 256))
+thumb.thumbnail((576, 576))
 buffer = io.BytesIO()
 thumb.save(buffer, format="JPEG", quality=80)
 print("THUMBNAIL_B64:" + base64.b64encode(buffer.getvalue()).decode())
@@ -188,7 +188,7 @@ if not paths:
     print("NO IMAGES FOUND under", os.environ.get("OUT", "/content/tryon-colab"))
 for path in paths:
     im = Image.open(path).convert("RGB")
-    im.thumbnail((256, 256))
+    im.thumbnail((576, 576))
     buf = io.BytesIO()
     im.save(buf, format="JPEG", quality=82)
     print("THUMBNAIL_B64:" + os.path.basename(path) + ":" + base64.b64encode(buf.getvalue()).decode())
