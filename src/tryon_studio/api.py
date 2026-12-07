@@ -11,6 +11,9 @@ from __future__ import annotations
 import base64
 import io
 import json
+import os
+import tempfile
+import uuid
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -21,6 +24,7 @@ from PIL import Image
 from .agent import TryOnAgent
 from .contracts import Category, GarmentPhotoType, TryOnRequest
 from .engines.base import EngineFailed, EngineUnavailable, available_engines
+from .queue_render import RenderQueue, SpaceBackend
 from .safety import SafetyError
 
 app = FastAPI(title="tryon-studio", version="0.1.0")
@@ -148,6 +152,58 @@ def health() -> dict:
 @app.get("/engines")
 def engines() -> dict:
     return available_engines()
+
+
+_ENABLE = os.environ.get("REAL_RENDER", "") == "1"
+_QUEUE = RenderQueue(SpaceBackend() if _ENABLE else None, Path(tempfile.gettempdir()))
+
+
+@app.post("/render-request")
+async def render_request(
+    person: UploadFile = File(...),
+    garment: UploadFile = File(...),
+    category: str = Form("tops"),
+    garment_type: str = Form("model"),
+    consent: bool = Form(False),
+    adult: bool = Form(False),
+) -> JSONResponse:
+    if not (consent and adult):
+        raise HTTPException(
+            status_code=400, detail="Both the consent box and the 18-or-over box must be ticked."
+        )
+    try:
+        slot = Category.parse(category)
+        photo_type = GarmentPhotoType.parse(garment_type)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    paths = []
+    for up, name in ((person, "person"), (garment, "garment")):
+        img = _decode(up, name, await up.read())
+        path = Path(tempfile.gettempdir()) / f"{uuid.uuid4().hex}-{name}.png"
+        img.save(path)
+        paths.append(path)
+    job = _QUEUE.submit(paths[0], paths[1], slot.value, photo_type.value)
+    return JSONResponse(job.view())
+
+
+@app.get("/render-status/{job_id}")
+def render_status(job_id: str) -> JSONResponse:
+    job = _QUEUE.jobs.get(job_id)
+    if job is None:
+        raise HTTPException(
+            status_code=404, detail="Unknown job. It may have been cleared when the site restarted."
+        )
+    return JSONResponse(job.view())
+
+
+@app.get("/render-result/{job_id}")
+def render_result(job_id: str):
+    from fastapi.responses import FileResponse
+
+    job = _QUEUE.jobs.get(job_id)
+    if job is None or job.result is None:
+        raise HTTPException(status_code=404, detail="No image for this job.")
+    return FileResponse(job.result, media_type="image/webp")
 
 
 MAX_SIDE = 1600  # keeps a phone photo inside the memory of a free instance
