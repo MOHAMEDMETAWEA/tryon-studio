@@ -29,7 +29,10 @@ GALLERY = {
 def main() -> int:
     pairs = json.loads((ROOT / "examples" / "pairs.json").read_text())
     pairs = pairs if isinstance(pairs, list) else pairs["pairs"]
-    print("| pair | changed region frac | dE over changed region | garment frac | dE over garment pixels |")
+    print(
+        "| pair | changed region frac | dE over changed region "
+        "| garment frac | dE over garment pixels |"
+    )
     print("| --- | --- | --- | --- | --- |")
     for pair in pairs:
         name = pair["name"]

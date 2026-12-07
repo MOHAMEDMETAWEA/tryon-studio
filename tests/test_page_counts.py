@@ -19,13 +19,13 @@ def test_counts_match_the_rows() -> None:
     rows = gallery_rows()
     others = [r for r in rows if not r.get("hero")]
     sentence = counts_sentence(rows, others)
-    assert len(rows) == 8
-    assert f"{len(rows)} renders in all".replace("8", "Eight") in sentence
+    assert len(rows) == 10
+    assert f"{len(rows)} renders in all".replace("10", "Ten") in sentence
     # garment types are counted by name, so a second body shape is not a new type
-    assert len({r["garment"] for r in rows}) == 6
-    assert "Six garment types" in sentence
-    assert len({r["body"] for r in rows}) == 2
-    assert "two body shapes" in sentence
+    assert len({r["garment"] for r in rows}) == 7
+    assert "Seven garment types" in sentence
+    assert len({r["body"] for r in rows}) == 3
+    assert "three body shapes" in sentence
     assert "both input styles" in sentence
     assert "outerwear" in sentence
 
@@ -75,7 +75,7 @@ def test_data_file_keeps_its_shape() -> None:
             "seconds",
         ):
             assert key in row, (row.get("name"), key)
-        assert row["category"] in {"tops", "bottoms", "outerwear"}
+        assert row["category"] in {"tops", "bottoms", "outerwear", "one-pieces"}
         assert row["input"] in {"flat-lay", "on model"}
 
 

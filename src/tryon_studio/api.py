@@ -93,7 +93,8 @@ def counts_sentence(rows: list[dict], others: list[dict]) -> str:
     garments = {r["garment"] for r in rows}
     bodies = {r["body"] for r in rows}
     inputs = {r["input"] for r in rows}
-    cats = [c for c in ("tops", "bottoms", "outerwear") if c in {r["category"] for r in rows}]
+    present = {r["category"] for r in rows}
+    cats = [c for c in ("tops", "bottoms", "outerwear", "one-pieces") if c in present]
     input_phrase = "both input styles" if len(inputs) == 2 else f"{_word(len(inputs))} input styles"
     return (
         f"{_word(len(rows)).capitalize()} renders in all: the hero above and the "

@@ -249,6 +249,74 @@ def garment_colour_mask(
     return _fill_holes(keep)
 
 
+def _background_lab(rgb: np.ndarray, patch: int = 12) -> np.ndarray | None:
+    """Median Lab of the four corner patches: the studio backdrop, not the person."""
+    h, w = rgb.shape[:2]
+    if h < 4 * patch or w < 4 * patch:
+        return None
+    corners = [
+        rgb[:patch, :patch],
+        rgb[:patch, -patch:],
+        rgb[-patch:, :patch],
+        rgb[-patch:, -patch:],
+    ]
+    samples = np.concatenate([c.reshape(-1, 3) for c in corners], axis=0)
+    lab = _to_lab(samples.reshape(1, -1, 3).astype(np.uint8)).reshape(-1, 3)
+    return np.median(lab, axis=0)
+
+
+def garment_colour_delta_de00(
+    person_rgb: np.ndarray,
+    output_rgb: np.ndarray,
+    garment_rgb: np.ndarray,
+    category: str,
+    thr: float = 14.0,
+    bg_tol: float = 10.0,
+    erode_px: int = 5,
+) -> tuple[float, float, int]:
+    """CIEDE2000 between the garment and the pixels it actually landed on.
+
+    The region is what changed, kept only where the garment belongs (the torso
+    quad for the category), with the studio backdrop removed and the mask
+    boundary eroded away. Hair, floor and wall are what made the plain
+    changed-mask number meaningless: the dress scored 48.9 while the render
+    plainly showed a black satin dress, because the median was taken over hair,
+    backdrop and satin highlights together.
+
+    Returns (median per-pixel dE00, dE00 between the two medians, pixel count).
+    """
+    from PIL import Image as _Image
+
+    from .preprocess import torso_quad
+
+    person = _resize_like(person_rgb, output_rgb)
+    changed = changed_mask(person, output_rgb, thr=thr)
+    quad = torso_quad(_Image.fromarray(person.astype(np.uint8)), category)
+    canvas = np.zeros(person.shape[:2], np.uint8)
+    cv2.fillPoly(canvas, [quad.astype(np.int32)], 255)
+    region = changed & (canvas > 0)
+
+    out_lab = _to_lab(output_rgb).astype(np.float32)
+    bg = _background_lab(person)
+    if bg is not None:
+        region &= np.linalg.norm(out_lab - bg[None, None, :], axis=2) > bg_tol
+    if erode_px > 0:
+        eroded = cv2.erode(region.astype(np.uint8), np.ones((erode_px * 2 + 1,) * 2, np.uint8)) > 0
+        if eroded.sum() >= 200:
+            region = eroded
+
+    g_lab = garment_lab(garment_rgb)
+    if g_lab is None or region.sum() < 200:
+        return float("nan"), float("nan"), int(region.sum())
+
+    landed = out_lab[region]
+    per_pixel = skcolor.deltaE_ciede2000(landed, np.tile(g_lab, (landed.shape[0], 1)))
+    median_pixel = float(np.median(per_pixel))
+    med = np.median(landed, axis=0)
+    between = float(skcolor.deltaE_ciede2000(med[None, :], g_lab[None, :])[0])
+    return median_pixel, between, int(region.sum())
+
+
 def garment_region_mask(
     person_rgb: np.ndarray,
     output_rgb: np.ndarray,
