@@ -13,7 +13,7 @@ Written 7 December 2026.
 | a whole 30-step render, same machine | 468 s | same |
 | composite engine, 4 vCPU, per frame | **0.2-0.6 s** | `benchmarks/matrix-composite/results.json` |
 | composite engine, the free web host (0.1 CPU) | 15-20 s | the live page's own note |
-| FASHN on the public Space, warm, shared free GPU | 10.6-27.8 s | `docs/evaluation-fashn.md` |
+| FASHN v1.5, 30 steps, on a ZeroGPU Space: first call / warm | **27.1 s / 10.8 s** | `docs/fashn-space-run.log` |
 | a camera needs, to feel live | under 200 ms/frame; 67-100 ms is "responsive" | `docs/camera-latency.md` |
 
 One diffusion step on free GPU hardware is 15.6 s. A camera needs 200 ms. That is

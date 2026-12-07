@@ -1,0 +1,14 @@
+space=fashn-ai/fashn-vton-1.5 connected
+RENDER OK t-shirt 27.1s -> /downloads/fashn-space/t-shirt.png
+RENDER OK trousers 10.8s -> /downloads/fashn-space/trousers.png
+RENDER FAIL dress after 1.6s: AppError You have exceeded your ZeroGPU runs limit. Authenticate with a Hugging Face token for more quota - https://huggingface.co/settings/tokens
+DONE
+FAIL merve/fashn-vton-1.5: AppError You have exceeded your ZeroGPU runs limit. Authenticate with a Hugging Face token for more quota - https://huggingface.co/settings/tokens
+FAIL Nymbo/fashn-vton-1.5: AppError You have exceeded your ZeroGPU runs limit. Authenticate with a Hugging Face token for more quota - https://huggingface.co/settings/tokens
+FAIL tryitonvirtual/fashn-vton-1.5: ValueError The current space is in the invalid state: PAUSED. Please contact the owner to fix this.
+DONE2
+Kwai-Kolors/Kolors-Virtual-Try-On endpoints=[]
+yisol/IDM-VTON endpoints=['/tryon']
+Nymbo/Virtual-Try-On endpoints=['/tryon']
+Miragic-AI/Miragic-Virtual-Try-On endpoints=['/virtual_tryon', '/like_button_interface']
+texelmoda/virtual-try-on-diffusion-vton-d endpoints=[]
