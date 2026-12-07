@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -73,11 +75,41 @@ def main() -> int:
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     dst = out_dir / f"{args.pair}_{args.width}x{args.height}_s{args.steps}_g{args.guidance:g}.png"
-    result.images[0].save(dst)
+    image = result.images[0]
+    image.save(dst)
+
+    smi = shutil.which("nvidia-smi")
+    gpu = "nvidia-smi not found"
+    if smi:
+        try:
+            gpu = subprocess.run(  # noqa: S603 - a fixed argument list, resolved path
+                [smi, "--query-gpu=name,memory.total", "--format=csv,noheader"],
+                capture_output=True,
+                text=True,
+                check=False,
+            ).stdout.strip()
+        except OSError:
+            gpu = "nvidia-smi failed"
+
+    # One line, one JSON object: the numbers a report is allowed to quote.
+    measured = {
+        "pair": args.pair,
+        "width": args.width,
+        "height": args.height,
+        "steps": args.steps,
+        "guidance": args.guidance,
+        "gpu": gpu,
+        "seconds": round(elapsed, 1),
+        "peak_mib": round(peak, 0),
+        "peak_method": "torch.cuda.max_memory_allocated after reset_peak_memory_stats",
+        "output_size": list(image.size),
+        "output": str(dst),
+    }
     print(
         f"SIZE OK {args.pair} {args.width}x{args.height} steps={args.steps} "
         f"guidance={args.guidance:g} seconds={elapsed:.1f} peak_mib={peak:.0f} -> {dst}"
     )
+    print("MEASURED " + json.dumps(measured))
     return 0
 
 
