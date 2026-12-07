@@ -271,8 +271,14 @@ append behaviour and argument rules, and the CLI.
 ## Licence, and what you may sell
 
 * This repository: Apache-2.0.
-* FASHN VTON v1.5 weights and code: Apache-2.0, commercial use allowed
-  (https://huggingface.co/fashn-ai/fashn-vton-1.5).
+* FASHN VTON v1.5 weights and code: Apache-2.0 on the model page
+  (https://huggingface.co/fashn-ai/fashn-vton-1.5). Corrected 7 Dec 2026: the
+  words "commercial use allowed" were not established for the whole pipeline.
+  FASHN's own parser inherits NVIDIA's SegFormer licence, whose section 3.3 says
+  the Work "only may be used or intended for use non-commercially" (research or
+  evaluation only). This repository replaces that parser with its own, but the
+  gallery renders on the page were made on FASHN's hosted Space, which I could not
+  inspect. Treat commercial use as unconfirmed and get a legal read before any brand.
 * FASHN's bundled human parser is a SegFormer derivative under the NVIDIA Source
   Code License, and the upstream pipeline loads it on construction. This
   repository no longer uses it: `src/tryon_studio/engines/own_parser.py` supplies

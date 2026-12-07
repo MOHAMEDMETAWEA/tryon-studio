@@ -8,7 +8,11 @@ Apache-2.0.
 
 ## The quality engine: FASHN VTON v1.5
 
-* Weights and code: Apache-2.0, commercial use permitted.
+* Weights and code: Apache-2.0 on the model page. Corrected 7 Dec 2026: "commercial use
+  permitted" was not established for the whole pipeline. The FASHN parser inherits
+  NVIDIA's SegFormer licence (https://github.com/NVlabs/SegFormer/blob/master/LICENSE,
+  section 3.3: non-commercial, research or evaluation only). Our own parser shim
+  replaces it locally, but the page renders came from the hosted Space. Unconfirmed.
   https://huggingface.co/fashn-ai/fashn-vton-1.5
   https://github.com/fashn-AI/fashn-vton-1.5
 * Model: 972M-parameter MMDiT, pixel space, 576x864 output, mask-free by default.
