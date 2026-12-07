@@ -111,6 +111,18 @@ echo "ok: fashn_human_parser is not installed"
 echo "== weights =="
 python scripts/download_weights.py --weights-dir weights
 
+if [ "$MODE" = "big" ]; then
+  echo "== torch check, before anything else =="
+  python -c "import torch; print('torch', torch.__version__, 'cuda', torch.cuda.is_available()); assert torch.cuda.is_available(), 'no CUDA'"
+  echo "== 768x1024 render: time and peak VRAM =="
+  WIDTH="${WIDTH:-768}"
+  HEIGHT="${HEIGHT:-1024}"
+  PAIR="${PAIR:-tee}"
+  python scripts/render_size.py --pair "$PAIR" --width "$WIDTH" --height "$HEIGHT" \
+    --steps "$STEPS" --guidance "${BIG_GUIDANCE:-1.5}" --seed 42 --out "${OUT}/big"
+  exit 0
+fi
+
 if [ "$MODE" = "probe" ] || [ "$MODE" = "both" ]; then
   echo "== probe: one pair, parser-free =="
   python - <<'PY'
