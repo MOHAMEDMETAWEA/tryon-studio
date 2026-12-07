@@ -54,6 +54,48 @@ distilled 1-2 step model, or a real GPU - are all in `docs/camera-latency.md`,
 and all of them either need training compute or rented hardware. None of them is
 reachable under "free only".
 
+## What the preview looks like today
+
+Measured on the repository's own pair (`examples/person_generated.png` with
+`examples/garment_checked_shirt_generated.png`), 7 December 2026. The geometry is
+`app/preview.js`; the check renders the same affine transforms with OpenCV so the
+numbers and the picture come from one source. The pose landmarks in that check are
+placed by hand on the still, because MediaPipe is not installed in this sandbox:
+the geometry is verified, the landmark detector is not.
+
+![the torso warp](preview-torso-20261207.png)
+
+Left is the input photograph, right is the preview. What works: the garment lands
+on the torso, the placket runs down the centre, the hem sits at the hips, the
+collar sits at the neck, and the garment keeps its own silhouette (the grey you see
+at the outer shoulders is the shirt's own shoulder slope, not a gap).
+
+What does not work: **the sleeves are missing.** The preview warps the torso band
+only. A flat-lay sleeve lies on a diagonal and has to bend over the elbow to hang
+down the arm; one affine transform per sleeve cannot do that, and the attempt below
+flares the cloth away from the body like a wing.
+
+![the sleeve attempt](preview-sleeve-flare-20261207.png)
+
+So the sleeve is left out rather than drawn wrong. Drawing it needs a mesh warp
+(the sleeve cut into slices along its axis, each slice with its own transform),
+which is the next piece of work in this layer, not a tuning change. Until then the
+preview shows a sleeveless torso and says so.
+
+Two things the check changed in the code, both now covered by `tests/preview.test.mjs`
+(14 tests, `node --test tests/preview.test.mjs`):
+
+* the source of the warp is the garment's **torso band**, not the whole cut-out.
+  Mapping the whole flat lay onto the torso squeezed it into a narrow bib, because a
+  flat lay is about two torso widths across once the sleeves are spread.
+* the band's top is the **shoulder row**, and its width is the run of cloth through
+  the middle of the cut-out at the hem, not the widest row. The widest row picks up
+  the sleeve roots and drags sleeve cloth into the torso as diagonal streaks.
+
+The preview is not wired into a page yet: `app/preview.js` is a module with no
+caller, so nothing on the live site claims a live preview. The frame rate on a
+phone is still unmeasured.
+
 ## What this mode does not claim
 
 * The preview is not a try-on. It is a pasted garment that moves with the body.
