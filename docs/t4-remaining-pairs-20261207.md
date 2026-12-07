@@ -52,3 +52,17 @@ before adding rows to `app/gallery-real/index.json`.
 
 - three settings on the dress (steps 20, guidance 1.0 and 2.0, same seed), ~15-20 min on a T4.
 - one 768x1024 render of `tee` for time and peak memory, ~10-12 min.
+
+## The 768x1024 attempt in the second session failed to start
+
+The render cell ran `/content/py311/bin/python scripts/render_size.py` and died with
+`No module named 'torch' in /usr/local/lib/python3.12/site-packages`: the
+interpreter that ran the script was not the 3.11 venv that has torch. The
+576x768 renders in the same session worked because `scripts/render_remaining.sh`
+builds and uses that venv itself. The fix for the next session is to drive the
+768x1024 render through the same bootstrap (or to assert
+`/content/py311/bin/python -c "import torch"` before the render starts), not to
+call `render_size.py` directly.
+
+Nothing was measured for 768x1024: no wall time, no peak memory. The question
+"does a 768x1024 canvas fit on a T4, and what does it cost" is still open.
