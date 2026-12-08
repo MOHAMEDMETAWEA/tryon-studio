@@ -27,6 +27,6 @@ cd "$REPO"
 export MPLBACKEND=Agg
 export PYTHONPATH="$REPO/src"
 "$PY" scripts/render_size.py \
-  --pair "${PAIR:-tee}" --width "${WIDTH:-768}" --height "${HEIGHT:-1024}" \
+  --pair "${PAIR:-t-shirt}" --width "${WIDTH:-768}" --height "${HEIGHT:-1024}" \
   --steps "${STEPS:-30}" --guidance "${GUIDANCE:-1.5}" --seed 42 \
   --out "${OUT:-/content/tryon-colab/big}"
