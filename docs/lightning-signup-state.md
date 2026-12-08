@@ -39,3 +39,20 @@ hours** on the sign-in page. Which one the account actually gets is not settled
 here, and no capacity planning should use either figure until it is.
 
 No account, no card, no spending, and nothing was sent to any brand or the owner.
+
+## Rule learned on 8 December 2026: cancelling an attempt does not undo the grant
+
+At 17:21:44 a Google OAuth grant for Lightning AI was recorded on the owner's Google
+account. The sign-in attempt was abandoned fifteen seconds later, when the owner
+called it off. Abandoning the attempt did not remove the grant: an OAuth consent that
+completes is a standing permission on the account until it is revoked at
+`https://myaccount.google.com/permissions`.
+
+So the sequence for any sign-in attempt that reaches a consent screen is:
+
+1. cancel the attempt, and
+2. **revoke the grant it created**, by name, and read the permissions page afterwards
+   to confirm it is gone.
+
+The second step is not optional and it is not covered by the first. Any future attempt
+that gets as far as a consent screen owes both.
