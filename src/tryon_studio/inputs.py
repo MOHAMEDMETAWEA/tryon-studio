@@ -221,6 +221,12 @@ def assess_person(person: Image.Image) -> dict:
         "للبنطلون والفستان محتاجين صورة كاملة من الراس للرجل.")
 
     faces = detect_faces(person)
+    # Measured on a frame with two people: the composite dressed the left person and
+    # left the right one untouched, and its own verification still said "pass". One
+    # face per photo is a real requirement, so more than one is called out here.
+    add("one-person", len(faces) <= 1, "warn" if len(faces) <= 1 else "warn",
+        f"فيه {len(faces)} وش في الصورة. النظام بيلبس شخص واحد بس، فالتاني هيفضل زي ما هو."
+        if len(faces) > 1 else "شخص واحد في الصورة.")
     add("face", bool(faces), "warn" if faces else "warn",
         "مش شايف وش واضح. لو الوش مش في الصورة النتيجة هتبقى غريبة."
         if not faces else "الوش اتعرّف عليه.")
