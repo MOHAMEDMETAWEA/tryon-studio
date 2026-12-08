@@ -297,7 +297,9 @@ def _preview(person: Image.Image, cut: dict, category: str) -> Image.Image:
     w, h = person.size
     if max(w, h) > _LIVE_SIDE:
         scale = _LIVE_SIDE / max(w, h)
-        person = person.resize((max(1, round(w * scale)), max(1, round(h * scale))), Image.Resampling.BILINEAR)
+        person = person.resize(
+            (max(1, round(w * scale)), max(1, round(h * scale))), Image.Resampling.BILINEAR
+        )
     base = to_np(person).astype(np.float32)
     crop = cut["crop"]
     crotch = cut["crotch"] if category == "bottoms" else None
@@ -314,7 +316,9 @@ def live_page() -> str:
 
 
 @app.post("/live/garment")
-async def live_garment(garment: UploadFile = File(...), category: str = Form("tops")) -> JSONResponse:
+async def live_garment(
+    garment: UploadFile = File(...), category: str = Form("tops")
+) -> JSONResponse:
     raw = await garment.read()
     image = _decode(garment, "garment", raw)
     mask, strategy, coverage = segment_garment(image)
@@ -361,7 +365,9 @@ async def live_frame(
 ) -> Response:
     cut = _LIVE_CUTOUTS.get(garment_id)
     if cut is None:
-        raise HTTPException(status_code=400, detail="garment not prepared: POST /live/garment first")
+        raise HTTPException(
+            status_code=400, detail="garment not prepared: POST /live/garment first"
+        )
     person = _decode(frame, "frame", await frame.read())
     out = _preview(person, cut, category)
     buffer = io.BytesIO()

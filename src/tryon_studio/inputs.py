@@ -18,6 +18,8 @@ prints the table they were set from.
 
 from __future__ import annotations
 
+import contextlib
+
 import cv2
 import numpy as np
 from PIL import Image
@@ -164,10 +166,8 @@ def segment_garment(garment: Image.Image) -> tuple[np.ndarray, str, float]:
     candidates.append(("border-colour-tight", _mask_border_colour(rgb, 12.0)))
     candidates.append(("otsu", _mask_otsu(rgb)))
     candidates.append(("edges", _mask_edges(rgb)))
-    try:
+    with contextlib.suppress(cv2.error):
         candidates.append(("grabcut", _mask_grabcut(rgb)))
-    except cv2.error:
-        pass
     best_name, best_mask = max(candidates, key=lambda c: _plausibility(c[1]))
     return best_mask, best_name, _coverage(best_mask)
 
@@ -197,8 +197,13 @@ def assess_person(person: Image.Image) -> dict:
     # checks, so blur is a warning with a fix, never a refusal. Refusing a photo that
     # would have worked is the failure mode the owner named: "everyone's photos are
     # not clean".
-    add("blur", blur >= BLUR_FLOOR, "ok" if blur >= BLUR_FLOOR else "warn",
-        f"الصورة مش واضحة (حدة {blur:.0f} والحد الأدنى {BLUR_FLOOR:.0f}). ثبّت الإيد أو استند على حاجة وصوّر تاني.")
+    add(
+        "blur",
+        blur >= BLUR_FLOOR,
+        "ok" if blur >= BLUR_FLOOR else "warn",
+        f"الصورة مش واضحة (حدة {blur:.0f} والحد الأدنى {BLUR_FLOOR:.0f}). "
+        "ثبّت الإيد أو استند على حاجة وصوّر تاني.",
+    )
 
     from .preprocess import person_silhouette
 
@@ -255,13 +260,20 @@ def assess_garment(garment: Image.Image) -> dict:
             "message": (
                 f"القطعة اتفصلت عن الخلفية ({coverage:.0%} من مساحتها، بطريقة {strategy})."
                 if GARMENT_MIN_COVERAGE <= coverage <= 0.95
-                else f"مش قادر أفصل القطعة عن الخلفية ({coverage:.0%} بس). صوّرها على خلفية غامقة أو لون مختلف."
+                else (
+                    f"مش قادر أفصل القطعة عن الخلفية ({coverage:.0%} بس). "
+                    "صوّرها على خلفية غامقة أو لون مختلف."
+                )
             ),
         },
         {
             "key": "resolution",
             "ok": min(w, h) >= MIN_SIDE,
-            "severity": "fail" if min(w, h) < HARD_MIN_SIDE else ("warn" if min(w, h) < MIN_SIDE else "ok"),
+            "severity": (
+                "fail"
+                if min(w, h) < HARD_MIN_SIDE
+                else ("warn" if min(w, h) < MIN_SIDE else "ok")
+            ),
             "message": f"صورة القطعة صغيرة ({w}×{h}). محتاجين 512 على الأقل.",
         },
         {

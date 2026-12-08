@@ -26,7 +26,10 @@ GARMENT = "/downloads/sweep/src/cloth_00035_00.jpg"
 
 def main() -> int:
     server = subprocess.Popen(
-        [sys.executable, "-m", "uvicorn", "tryon_studio.api:app", "--host", "127.0.0.1", "--port", "8011"],
+        [
+            sys.executable, "-m", "uvicorn", "tryon_studio.api:app",
+            "--host", "127.0.0.1", "--port", "8011",
+        ],
         cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         env={**__import__("os").environ, "PYTHONPATH": str(ROOT / "src")},
     )
@@ -53,7 +56,10 @@ def main() -> int:
             page.goto("http://127.0.0.1:8011/live", wait_until="domcontentloaded")
             page.set_input_files("#garment", GARMENT)
             page.click("#prepare")
-            page.wait_for_function("document.getElementById('garment-note').textContent.includes('اتفصلت')", timeout=60000)
+            page.wait_for_function(
+                "document.getElementById('garment-note').textContent.includes('اتفصلت')",
+                timeout=60000,
+            )
             garment_note = page.inner_text("#garment-note")
 
             # Real photograph as the frame source: the fake camera is a moving pattern,
@@ -85,7 +91,9 @@ def main() -> int:
                 "camera_frames": frames_camera, "camera_fps": fps_camera,
             }
             print(json.dumps(result, ensure_ascii=False, indent=1))
-            Path("/downloads/sweep/live-measure.json").write_text(json.dumps(result, ensure_ascii=False, indent=1))
+            Path("/downloads/sweep/live-measure.json").write_text(
+                json.dumps(result, ensure_ascii=False, indent=1)
+            )
             browser.close()
     finally:
         server.terminate()

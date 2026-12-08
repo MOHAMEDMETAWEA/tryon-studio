@@ -12,7 +12,6 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import csv
 import glob
 import json
 import sys
@@ -65,7 +64,8 @@ def main() -> int:
     lines = ["# Clean-up, and twenty people (8 December 2026)", "",
              "Produced by `scripts/measure_prep_and_people.py`.", "",
              "## Does the clean-up help? Same photo, raw and prepared", "",
-             "| photo | degradation | raw: status / torso coverage / delta / sharpness | prepared | steps |",
+             "| photo | degradation | raw: status / coverage / delta / sharpness "
+             "| prepared | steps |",
              "| --- | --- | --- | --- | --- |"]
     prep_rows = []
     for sid, kind, strength in PICKS:
@@ -74,16 +74,29 @@ def main() -> int:
         s1, m1, _ = render(img, garment)
         prepared, steps = prepare_person(img, lighting=True)
         s2, m2, _ = render(prepared, garment)
-        f = lambda s, m: (f"{s} / {m.get('torso_coverage', 0):.3f} / "
-                          f"{m.get('torso_mean_delta', 0):.0f} / {m.get('sharpness', 0):.0f}")
-        lines.append(f"| {sid} | {kind} {strength} | {f(s1, m1)} | {f(s2, m2)} | {','.join(steps)} |")
+        def fmt(s, m):
+            return (
+                f"{s} / {m.get('torso_coverage', 0):.3f} / "
+                f"{m.get('torso_mean_delta', 0):.0f} / {m.get('sharpness', 0):.0f}"
+            )
+
+        lines.append(
+            f"| {sid} | {kind} {strength} | {fmt(s1, m1)} | {fmt(s2, m2)} "
+            f"| {','.join(steps)} |"
+        )
         prep_rows.append((s1, s2))
 
     # Twenty different people, as photographed.
     people = sorted(glob.glob("/downloads/sweep/src/image_*.jpg"))[:20]
-    lines += ["", "## Twenty different people", "",
-              "One garment (VITON-HD cloth 00035_00, tops, flat-lay), each photograph as it is.", "",
-              "| # | photo | status | torso coverage | seconds |", "| --- | --- | --- | --- | --- |"]
+    lines += [
+        "",
+        "## Twenty different people",
+        "",
+        "One garment (VITON-HD cloth 00035_00, tops, flat-lay), each photograph as it is.",
+        "",
+        "| # | photo | status | torso coverage | seconds |",
+        "| --- | --- | --- | --- | --- |",
+    ]
     statuses = []
     for i, path in enumerate(people, 1):
         person = Image.open(path).convert("RGB")

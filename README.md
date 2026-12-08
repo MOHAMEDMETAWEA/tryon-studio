@@ -156,6 +156,17 @@ the repo URL), set Runtime > Change runtime type > T4 GPU, then Run all. It
 installs, downloads the weights, renders the six benchmark pairs at full steps
 with per-image timing, and copies the results to your Drive.
 
+### Run the quality path anywhere
+
+`docs/quality-path-runbook.md` has the exact commands and the measured seconds for
+every machine this engine has run on (4 vCPU CPU, free Colab T4, a ZeroGPU A10G),
+each with the log file its number came from. If a machine is not in that table, it
+has not been measured there.
+
+`space/` is a ready Gradio package for the same engine on a ZeroGPU Space, with
+`docs/space-deploy.md` as the publishing checklist. It is written and not yet
+published: a ZeroGPU Space needs an account eligible for that hardware.
+
 ### Run the web demo
 
 ```bash

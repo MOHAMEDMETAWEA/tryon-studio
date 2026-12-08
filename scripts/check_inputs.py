@@ -59,7 +59,9 @@ def degrade(img: Image.Image, kind: str, strength: float) -> Image.Image:
         noise = rng.normal(0, strength * 255, arr.shape)
         return Image.fromarray(np.clip(arr + noise, 0, 255).astype(np.uint8))
     if kind == "gamma":
-        lut = np.array([((i / 255.0) ** (1.0 / strength)) * 255 for i in range(256)]).astype(np.uint8)
+        lut = np.array(
+            [((i / 255.0) ** (1.0 / strength)) * 255 for i in range(256)]
+        ).astype(np.uint8)
         return Image.fromarray(cv2.LUT(arr, lut))
     if kind == "jpeg":
         buf = io.BytesIO()
@@ -184,12 +186,14 @@ def main() -> int:
                 person_rows.append(dict(
                     subject=subject["id"], degradation=label, ok=report["ok"],
                     blocking=",".join(report["blocking"]) or "-",
-                    warnings=",".join(c["key"] for c in report["checks"] if c["severity"] == "warn") or "-",
+                    warnings=",".join(
+                        c["key"] for c in report["checks"] if c["severity"] == "warn"
+                    ) or "-",
                     steps=",".join(steps), render=status, seconds=seconds,
                 ))
                 write(out, garment_rows, person_rows)
-                print(f"{subject['id']} {label}: gate={'pass' if report['ok'] else 'REFUSED'} render={status}",
-                      flush=True)
+                verdict = "pass" if report["ok"] else "REFUSED"
+                print(f"{subject['id']} {label}: gate={verdict} render={status}", flush=True)
 
     print(f"wrote {out}", flush=True)
     return 0

@@ -47,7 +47,11 @@ def apply_condition(img: Image.Image, condition: str) -> Image.Image:
         noise = rng.integers(-12, 12, dim.shape, dtype=np.int16)
         return Image.fromarray(np.clip(dim.astype(np.int16) + noise, 0, 255).astype(np.uint8))
     if condition == "phone-quality":
-        small = cv2.resize(arr, (arr.shape[1] // 2, arr.shape[0] // 2), interpolation=cv2.INTER_AREA)
+        small = cv2.resize(
+            arr,
+            (arr.shape[1] // 2, arr.shape[0] // 2),
+            interpolation=cv2.INTER_AREA,
+        )
         blurred = cv2.GaussianBlur(small, (5, 5), 1.4)
         back = cv2.resize(blurred, (arr.shape[1], arr.shape[0]), interpolation=cv2.INTER_LINEAR)
         return Image.fromarray(back)
@@ -108,7 +112,9 @@ def contact_sheet(person: Image.Image, garment: Image.Image, result: Image.Image
     tiles = []
     for img in (person, garment, result):
         scale = height / img.height
-        tiles.append(img.resize((max(1, round(img.width * scale)), height), Image.Resampling.LANCZOS))
+        tiles.append(
+            img.resize((max(1, round(img.width * scale)), height), Image.Resampling.LANCZOS)
+        )
     width = sum(t.width for t in tiles) + 16 * (len(tiles) - 1)
     sheet = Image.new("RGB", (width, height), (245, 245, 245))
     x = 0
