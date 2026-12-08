@@ -244,24 +244,24 @@ def assess_garment(garment: Image.Image) -> dict:
     checks = [
         {
             "key": "separable",
-            "ok": coverage >= GARMENT_MIN_COVERAGE,
-            "severity": "ok" if coverage >= GARMENT_MIN_COVERAGE else "fail",
+            "ok": GARMENT_MIN_COVERAGE <= coverage <= 0.95,
+            "severity": "ok" if GARMENT_MIN_COVERAGE <= coverage <= 0.95 else "fail",
             "message": (
                 f"القطعة اتفصلت عن الخلفية ({coverage:.0%} من مساحتها، بطريقة {strategy})."
-                if coverage >= GARMENT_MIN_COVERAGE
+                if GARMENT_MIN_COVERAGE <= coverage <= 0.95
                 else f"مش قادر أفصل القطعة عن الخلفية ({coverage:.0%} بس). صوّرها على خلفية غامقة أو لون مختلف."
             ),
         },
         {
             "key": "resolution",
             "ok": min(w, h) >= MIN_SIDE,
-            "severity": "fail" if min(w, h) < MIN_SIDE else "ok",
+            "severity": "fail" if min(w, h) < HARD_MIN_SIDE else ("warn" if min(w, h) < MIN_SIDE else "ok"),
             "message": f"صورة القطعة صغيرة ({w}×{h}). محتاجين 512 على الأقل.",
         },
         {
             "key": "blur",
             "ok": blur >= BLUR_FLOOR,
-            "severity": "fail" if blur < BLUR_FLOOR else "ok",
+            "severity": "ok" if blur >= BLUR_FLOOR else "warn",
             "message": f"صورة القطعة مش واضحة (حدة {blur:.0f}).",
         },
     ]

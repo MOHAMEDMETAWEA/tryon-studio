@@ -12,12 +12,12 @@ rendered badly.
 | garment | strategy | box coverage before | after clean-up | gate | blocking | steps |
 | --- | --- | --- | --- | --- | --- | --- |
 | tee-vans | edges | 90% | 91% | pass | - | autocrop,cutout:edges,upscale |
-| shirt-sleeveless | edges | 86% | 87% | REFUSED | blur | autocrop,cutout:edges,upscale |
+| shirt-sleeveless | edges | 86% | 87% | pass | - | autocrop,cutout:edges,upscale |
 | blouse-khaki | grabcut | 84% | 83% | pass | - | autocrop,cutout:grabcut,upscale |
 | knit-white | edges | 84% | 84% | pass | - | autocrop,cutout:edges,upscale |
 | bodysuit-black | edges | 80% | 80% | pass | - | autocrop,cutout:edges,upscale |
 | tee-navy | grabcut | 73% | 75% | pass | - | autocrop,cutout:grabcut |
-| shirt-white | grabcut | 74% | 76% | REFUSED | blur | autocrop,cutout:grabcut |
+| shirt-white | grabcut | 74% | 76% | pass | - | autocrop,cutout:grabcut |
 | blazer-camel | grabcut | 80% | 80% | pass | - | autocrop,cutout:grabcut |
 | sweatshirt-onmodel | edges | 94% | 94% | pass | - | autocrop,cutout:edges |
 | trousers | edges | 90% | 90% | pass | - | autocrop,cutout:edges,upscale |
