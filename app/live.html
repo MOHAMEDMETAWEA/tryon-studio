@@ -168,6 +168,25 @@ $('shoot').addEventListener('click', async () => {
   const c = grabFrame();
   if (!c || !garmentFile) { $('status').textContent = 'محتاج قطعة وإطار.'; return; }
   running = false;
+  $('status').textContent = 'بيفحص المحرّك الحقيقي…';
+  // Never fire the quality engine blind: on this host it is not installed, and a
+  // traceback or a silent failure is worse than a plain sentence.
+  let engines = {};
+  try { engines = await (await fetch('/engines')).json(); } catch (e) { engines = {}; }
+  const real = engines.fashn || null;
+  if (!real || !real.available) {
+    const reason = real && real.reason ? real.reason : 'غير متاح';
+    const png = await new Promise((r) => c.toBlob(r, 'image/png'));
+    const url = URL.createObjectURL(png);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'frame.png'; a.textContent = 'حمّل الإطار اللي اخترته';
+    a.style.display = 'inline-block'; a.style.marginTop = '8px'; a.style.color = '#8fb3ff';
+    $('status').innerHTML = 'المحرّك الحقيقي محتاج GPU ومش متاح على السيرفر ده — الإطار محفوظ.<br>' +
+      '<span class="muted">السبب من السيرفر: ' + reason + '</span><br>';
+    $('status').appendChild(a);
+    $('quality-note').textContent = 'مفيش نتيجة من المحرّك الحقيقي على السيرفر ده. ده سقف الاستضافة، مش عيب في التصميم.';
+    return;
+  }
   $('status').textContent = 'بيشغّل المحرّك الحقيقي على الإطار…';
   const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
   const fd = new FormData();
@@ -175,6 +194,7 @@ $('shoot').addEventListener('click', async () => {
   fd.append('garment', garmentFile);
   fd.append('category', $('category').value);
   fd.append('consent', 'true');
+  fd.append('engine', 'fashn');
   const started = performance.now();
   const res = await fetch('/tryon', { method: 'POST', body: fd });
   const seconds = ((performance.now() - started) / 1000).toFixed(1);

@@ -71,7 +71,15 @@ def main() -> int:
             frames_camera = page.inner_text("#frames")
             page.screenshot(path="/downloads/sweep/live-camera.png", full_page=True)
 
+            # The quality button, pressed on a host where the real engine is absent.
+            page.click("#shoot")
+            page.wait_for_timeout(2500)
+            shoot_status = page.inner_text("#status")
+            shoot_note = page.inner_text("#quality-note")
+            page.screenshot(path="/downloads/sweep/live-shoot.png", full_page=True)
             result = {
+                "shoot_status": shoot_status.replace("\n", " | "),
+                "shoot_note": shoot_note,
                 "garment": garment_note,
                 "photo_frames": frames, "photo_fps": fps_photo,
                 "camera_frames": frames_camera, "camera_fps": fps_camera,
