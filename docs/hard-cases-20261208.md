@@ -10,7 +10,7 @@ composite engine and looked at rather than scored.
 | person already wearing a black top, black top requested | unverified | 0.56 | the pasted top carries a visible pale outline against the person's own black top. |
 | garment photographed on a model | pass | 0.71 | the whole on-model garment is pasted, including the model's hand inside the sleeve. |
 
-The contact sheet is `hard-cases.png` next to this file's owner copy; every one of
+The contact sheet is `docs/hard-cases-20261208.png`; every one of
 these four is a picture a customer would reject, and three of them passed the
 engine's mechanical verification.
 
