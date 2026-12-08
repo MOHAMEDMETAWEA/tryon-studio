@@ -264,3 +264,106 @@ async def tryon(
             "image_png_base64": base64.b64encode(buffer.getvalue()).decode("ascii"),
         }
     )
+
+
+# ---------------------------------------------------------------------------
+# Live preview
+#
+# Diffusion cannot be a camera on free compute: one sampling step is 15.6 s on a
+# free T4 and a camera frame budget is 200 ms (docs/live-mode.md). So the live
+# page is a *preview*: the garment is fitted to the frame with the same geometry
+# the composite engine uses, the cut-out is computed once per garment and cached,
+# and verification is skipped because there is nothing to verify against a moving
+# frame. The button next to it runs the quality engine on the frame the visitor
+# chooses. Measured on one vCPU: 7.7 frames/s at 384x512 (docs/live-measured.md).
+# ---------------------------------------------------------------------------
+
+import hashlib  # noqa: E402 - kept next to the code that uses it
+
+import cv2  # noqa: E402
+import numpy as np  # noqa: E402
+from fastapi import Response  # noqa: E402
+
+from .inputs import segment_garment  # noqa: E402
+from .preprocess import garment_crotch_fraction, garment_placement, to_np, warp_garment  # noqa: E402
+
+_LIVE_SIDE = 512
+_LIVE_CUTOUTS: dict[str, dict] = {}
+_LIVE_PAGE = _APP_DIR / "live.html"
+
+
+def _preview(person: Image.Image, cut: dict, category: str) -> Image.Image:
+    person = person.convert("RGB")
+    w, h = person.size
+    if max(w, h) > _LIVE_SIDE:
+        scale = _LIVE_SIDE / max(w, h)
+        person = person.resize((max(1, round(w * scale)), max(1, round(h * scale))), Image.Resampling.BILINEAR)
+    base = to_np(person).astype(np.float32)
+    crop = cut["crop"]
+    crotch = cut["crotch"] if category == "bottoms" else None
+    placement = garment_placement(person, category, crotch)
+    warped = warp_garment(crop, placement, person.size)
+    alpha = cv2.GaussianBlur(warped[:, :, 3].astype(np.float32) / 255.0, (0, 0), 1.5)
+    out = base * (1 - alpha[..., None]) + warped[:, :, :3].astype(np.float32) * alpha[..., None]
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
+
+
+@app.get("/live", response_class=HTMLResponse)
+def live_page() -> str:
+    return _LIVE_PAGE.read_text()
+
+
+@app.post("/live/garment")
+async def live_garment(garment: UploadFile = File(...), category: str = Form("tops")) -> JSONResponse:
+    raw = await garment.read()
+    image = _decode(garment, "garment", raw)
+    mask, strategy, coverage = segment_garment(image)
+    if coverage < 0.20:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "مش قادر أفصل القطعة عن الخلفية "
+                f"({coverage:.0%} من مساحتها). صوّرها على خلفية غلاقة أو لون مختلف."
+            ),
+        )
+    rgb = to_np(image)
+    from .preprocess import mask_bbox
+
+    box = mask_bbox(mask)
+    crop = np.dstack([
+        rgb[box.y : box.y + box.h, box.x : box.x + box.w],
+        mask[box.y : box.y + box.h, box.x : box.x + box.w],
+    ])
+    key = hashlib.sha256(raw).hexdigest()[:16]
+    _LIVE_CUTOUTS[key] = {
+        "crop": crop,
+        "crotch": garment_crotch_fraction(crop[:, :, 3]) if category == "bottoms" else None,
+        "strategy": strategy,
+        "coverage": round(coverage, 3),
+    }
+    buffer = io.BytesIO()
+    Image.fromarray(crop[:, :, :3]).save(buffer, format="PNG")
+    return JSONResponse(
+        {
+            "garment_id": key,
+            "strategy": strategy,
+            "coverage": round(coverage, 3),
+            "cutout_png_base64": base64.b64encode(buffer.getvalue()).decode("ascii"),
+        }
+    )
+
+
+@app.post("/live/frame")
+async def live_frame(
+    frame: UploadFile = File(...),
+    garment_id: str = Form(...),
+    category: str = Form("tops"),
+) -> Response:
+    cut = _LIVE_CUTOUTS.get(garment_id)
+    if cut is None:
+        raise HTTPException(status_code=400, detail="garment not prepared: POST /live/garment first")
+    person = _decode(frame, "frame", await frame.read())
+    out = _preview(person, cut, category)
+    buffer = io.BytesIO()
+    out.save(buffer, format="JPEG", quality=80)
+    return Response(content=buffer.getvalue(), media_type="image/jpeg")
