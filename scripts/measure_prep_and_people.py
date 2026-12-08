@@ -72,7 +72,7 @@ def main() -> int:
         base = Image.open(subjects[sid]["path"])
         img = degrade(base, kind, strength)
         s1, m1, _ = render(img, garment)
-        prepared, steps = prepare_person(img)
+        prepared, steps = prepare_person(img, lighting=True)
         s2, m2, _ = render(prepared, garment)
         f = lambda s, m: (f"{s} / {m.get('torso_coverage', 0):.3f} / "
                           f"{m.get('torso_mean_delta', 0):.0f} / {m.get('sharpness', 0):.0f}")

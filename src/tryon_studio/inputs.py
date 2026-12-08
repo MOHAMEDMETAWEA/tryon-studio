@@ -312,8 +312,16 @@ def upscale_if_small(img: Image.Image, target: int = 768) -> Image.Image:
     return img.resize((round(w * scale), round(h * scale)), Image.Resampling.LANCZOS)
 
 
-def prepare_person(person: Image.Image) -> tuple[Image.Image, list[str]]:
-    """The automatic fixes, in the order that keeps the most information."""
+def prepare_person(person: Image.Image, lighting: bool = False) -> tuple[Image.Image, list[str]]:
+    """The automatic fixes, in the order that keeps the most information.
+
+    Lighting is off by default because it was measured and did not earn its place:
+    across six degraded photographs it moved the torso delta by 2-12 units and the
+    coverage by under 0.01, while on a noisy photo it took the sharpness metric from
+    4,247 to 21,006 - it amplified the noise it was supposed to help with
+    (`docs/prep-and-people-20261208.md`). The crop and the upscale did earn theirs:
+    the upscale is what moved a 25%-cropped photo from `unverified` to `pass`.
+    """
     steps: list[str] = []
     out = person.convert("RGB")
     cropped = autocrop_person(out)
@@ -324,8 +332,9 @@ def prepare_person(person: Image.Image) -> tuple[Image.Image, list[str]]:
     if upscaled.size != out.size:
         steps.append("upscale")
         out = upscaled
-    out = normalise_lighting(out)
-    steps.append("lighting")
+    if lighting:
+        out = normalise_lighting(out)
+        steps.append("lighting")
     return out, steps
 
 
