@@ -29,3 +29,42 @@ rendered badly.
 
 | photo | degradation | gate | blocking | warnings | steps | render | seconds |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+
+## 20 degraded real photos: raw versus cleaned up
+
+Two renders per photo on the composite engine: the photo as it arrives, and the same
+photo after `prepare_person` (autocrop, upscale, CLAHE lighting).
+
+| photo | degradation | raw render | after clean-up |
+| --- | --- | --- | --- |
+| viton-00008 | none | pass | pass |
+| viton-00008 | blur sigma 2.0 | pass | pass |
+| viton-00008 | ISO noise 0.10 | pass | pass |
+| viton-00008 | JPEG q30 | pass | pass |
+| viton-00254 | none | pass | pass |
+| viton-00254 | crop 25% | unverified | pass |
+| viton-00254 | dark gamma 0.4 | pass | pass |
+| viton-00254 | 240p upscaled | pass | pass |
+| viton-00311 | none | pass | pass |
+| viton-00311 | busy room | pass | pass |
+| viton-00311 | rotate 10 deg | pass | pass |
+| viton-00311 | blur sigma 3.0 | pass | pass |
+| viton-00095 | none | pass | pass |
+| viton-00095 | ISO noise 0.05 | pass | **fail** |
+| viton-00095 | JPEG q50 | pass | pass |
+| viton-00095 | crop 10% | **fail** | pass |
+| viton-00698 | none | pass | pass |
+| viton-00698 | bright gamma 2.2 | pass | pass |
+| viton-00013 | none | pass | pass |
+| viton-00013 | 240p upscaled | pass | pass |
+
+Raw: 18 pass, 1 unverified, 1 fail. After clean-up: 19 pass, 1 fail.
+
+**What this number is, and is not.** It counts the engine's own mechanical check
+(the garment landed on the torso, the frame is preserved, the output is not
+blurred) on the composite engine. It is not a judgement of whether the picture
+looks like a person wearing the garment, and it says nothing about the FASHN
+engine, which is not installed here. The clean-up fixes two cases and breaks one:
+it moves a cropped photo from unverified to pass, and it takes one noisy photo
+from pass to fail. Net +1 of 20, so it stays, with that trade written down rather
+than claimed as an improvement across the board.
