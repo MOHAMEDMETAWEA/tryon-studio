@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tryon-studio</title>
+<style>
+@font-face{font-family:Inter;src:url(/static/fonts/inter.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Instrument Serif';src:url(/static/fonts/instrument-serif.woff2) format('woff2');font-weight:400;font-display:swap}
+:root{
+  --ink:#07080A; --surface:#0B0D10; --surface-2:#101317; --line:rgba(255,255,255,.07);
+  --text:#EDEEF0; --muted:#8B939F; --dim:#666E7A; --bone:#EFEDE6; --signal:#C8F04A;
+}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:var(--ink);color:var(--text);font:15px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1220px;margin:0 auto;padding:64px 48px 96px}
+h1{font:400 58px/1.02 'Instrument Serif',serif;margin:0 0 14px;letter-spacing:-.005em}
+p.lede{font-size:16.5px;line-height:1.65;color:#B9C0CA;max-width:64ch;margin:0 0 56px}
+.h2{font:400 32px/1.2 'Instrument Serif',serif;margin:64px 0 10px;padding-top:26px;border-top:1px solid var(--line)}
+.sub{color:var(--muted);margin:0 0 22px;font-size:13.5px;line-height:1.75;max-width:88ch}
+/* hero */
+.hero{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:3px;padding:22px;display:grid;grid-template-columns:minmax(260px,440px) 1fr;gap:34px;align-items:start}
+.hero img{width:100%;border-radius:2px;display:block;background:#0E1013}
+.hero dl{margin:0;display:grid;grid-template-columns:104px 1fr;gap:12px 20px;align-content:start;font-size:13px}
+.hero dt{font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);padding-top:3px}
+.hero dd{margin:0;color:#C4CAD3;line-height:1.65}
+.hero .cap{grid-column:1 / -1;margin:18px 0 0;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:var(--dim);line-height:1.7}
+/* gallery */
+.gallery{display:grid;gap:14px;grid-template-columns:repeat(3,1fr)}
+.gallery figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:3px;padding:10px;transition:border-color .2s}
+.gallery figure:hover{border-color:rgba(255,255,255,.18)}
+.gallery img{width:100%;border-radius:2px;display:block;background:#0E1013}
+.gallery figcaption{font-size:11.5px;color:var(--dim);margin-top:9px;letter-spacing:.02em}
+/* table */
+table.times{width:100%;border-collapse:collapse;margin:26px 0 8px;font-size:12.5px;font-variant-numeric:tabular-nums}
+table.times caption{text-align:left;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);padding-bottom:12px}
+table.times th,table.times td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);color:#C4CAD3}
+table.times th{font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);font-weight:500}
+/* prose */
+.note{margin-top:26px;font-size:13px;line-height:1.8;color:var(--muted);border-left:1px solid rgba(255,255,255,.16);padding-left:16px;max-width:96ch}
+.note strong{color:var(--text);font-weight:500}
+code{background:var(--surface-2);border:1px solid var(--line);padding:1px 6px;border-radius:2px;font-size:12px;color:#B7BEC8}
+/* form */
+form{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:3px;padding:1px;margin-top:20px}
+.step{display:grid;gap:12px;background:var(--surface);padding:24px}
+.step > .num{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+label{font-size:12px;color:#B7BEC8;display:block;margin-bottom:5px}
+.row{display:grid;gap:14px;grid-template-columns:1fr 1fr}
+input[type=file]{width:100%;font-size:12px;color:var(--muted)}
+input[type=file]::file-selector-button{background:var(--surface-2);color:var(--text);border:1px solid var(--line);border-radius:2px;padding:9px 13px;margin-right:12px;font:inherit;font-size:11px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+select,input[type=number]{background:#090A0C;border:1px solid var(--line);color:var(--text);font:inherit;font-size:13px;padding:11px 12px;border-radius:2px;width:100%}
+input[type=checkbox]{accent-color:var(--signal);width:14px;height:14px;margin-right:8px}
+button{font:inherit;cursor:pointer;border-radius:2px}
+#go{padding:15px 26px;border:1px solid var(--bone);background:var(--bone);color:#07080A;font-weight:600;font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;justify-self:start}
+#go:hover:not(:disabled){background:#fff}
+#go:disabled{opacity:.35;cursor:not-allowed}
+.ghost{background:transparent;color:var(--text);border:1px solid var(--line);padding:10px 14px;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.ghost:hover:not(:disabled){border-color:rgba(255,255,255,.26)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:transparent;color:#C4CAD3;border:1px solid var(--line);border-radius:999px;padding:9px 15px;font-size:12px;cursor:pointer}
+.chip.on{background:var(--bone);color:#07080A;border-color:var(--bone);font-weight:600}
+.chip:hover:not(.on){border-color:rgba(255,255,255,.24)}
+.label{margin:0 0 12px;padding:12px 14px;border-radius:2px;background:#15170F;border:1px solid rgba(200,240,74,.22);color:#DDE8B6;font-size:12px}
+.progress{margin:10px 0 0;padding:12px 14px;border-radius:2px;background:var(--surface-2);border:1px solid var(--line);color:#C4CAD3;font-size:12px}
+.progress b{font-variant-numeric:tabular-nums;color:var(--text)}
+.meta{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--dim);line-height:1.8}
+.result-size{margin:10px 0 0;font-size:12px;color:var(--dim)}
+.actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.out{margin-top:22px;background:var(--surface);border:1px solid var(--line);border-radius:3px;padding:22px;display:none}
+.frame{overflow:hidden;border-radius:2px;background:#0E1013;display:grid;place-items:center;padding:10px}
+.out img{max-width:100%;max-height:66vh;object-fit:contain;border-radius:2px;display:block}
+.tips{margin:0;padding-left:18px;font-size:12px;color:var(--dim);line-height:1.8}
+.tips li{margin:2px 0}
+.person-pick{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.thumb{width:62px;height:82px;object-fit:cover;border-radius:2px;border:1px solid var(--line);display:none}
+.thumb.on{display:block}
+.models{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.models button{padding:6px 10px;font-size:12px}
+.models img{width:32px;height:44px;object-fit:cover;border-radius:2px;vertical-align:middle;margin-right:8px}
+.engine-note{font-size:11.5px;color:var(--dim);margin-top:6px;line-height:1.7}
+.engine-note b{color:var(--text)}
+@media (max-width:900px){
+  main{padding:40px 18px 72px}
+  .hero{grid-template-columns:1fr;padding:14px}
+  .gallery{grid-template-columns:1fr 1fr}
+  .row{grid-template-columns:1fr}
+  h1{font-size:42px}
+  .h2{font-size:26px;margin-top:44px}
+  p.lede{font-size:15px;margin-bottom:34px}
+  .step{padding:18px}
+  table.times{display:block;overflow-x:auto;white-space:nowrap}
+  #go{width:100%;justify-self:stretch;text-align:center}
+  .hero dl{grid-template-columns:1fr;gap:4px}
+  .hero dt{padding-top:10px}
+}
+@media (max-width:560px){
+  h1{font-size:34px}
+  .gallery{grid-template-columns:1fr}
+  .chips{gap:6px}
+  .chip{padding:8px 12px;font-size:11px}
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>tryon-studio</h1>
+  <p class="lede">A person photo and a garment photo in, an image of that person wearing that garment out. Open weights only, no hosted AI API: the weights run on a shared free GPU queue, not a paid endpoint.</p>
+
+  <h2 class="h2">A real result</h2>
+  <p class="sub">FASHN VTON v1.5, open weights (Apache-2.0 on its model page; commercial use not yet confirmed). Rendered on a shared ZeroGPU (RTX Pro 6000 Blackwell, 48 GB), 30 sampling steps, seed 42, 576 &times; 768. Every time below is measured wall clock from call to returned file, queue included, so the warm renders and the queued ones differ. The people and garments are AI-generated test images.</p>
+  <figure class="hero">
+<!--HERO-->
+    <dl>
+      <dt>Engine</dt><dd>FASHN VTON v1.5 (Apache-2.0 model page; commercial use not yet confirmed)</dd>
+      <dt>Machine</dt><dd>Shared ZeroGPU, RTX Pro 6000 Blackwell, 48 GB</dd>
+      <dt>Resolution</dt><dd><!--HERO_RES--></dd>
+      <dt>Sampling</dt><dd>30 steps, guidance 1.5, seed 42</dd>
+      <dt>Time</dt><dd><!--HERO_TIME--> s measured, queue included</dd>
+      <dt>What to look at</dt><dd>The lapels sit on the chest at the right angle, the collar rolls off the neck, the flap pockets stay flat, and the jacket opens over the t-shirt instead of fusing to it. Outerwear is the category a warp-and-blend composite cannot attempt at all.</dd>
+    </dl>
+    <figcaption class="cap">A garment with structure, not a single flat layer. The gallery below is the same engine on the other categories, including a body shape that is not the sample model's.</figcaption>
+  </figure>
+
+  <h2 class="h2">What the quality engine produces</h2>
+  <p class="sub"><!--COUNTS--></p>
+  <div class="gallery">
+<!--GALLERY-->
+  </div>
+  <table class="times">
+    <caption>Measured render times, FASHN v1.5, 30 steps, guidance 1.5, seed 42, <!--RES-->, on a shared ZeroGPU</caption>
+    <thead><tr><th>Garment</th><th>Category</th><th>Input</th><th>Wall clock</th></tr></thead>
+    <tbody>
+<!--TIMES-->
+    </tbody>
+  </table>
+
+  <p class="note">
+    <strong>Limits, published rather than discovered.</strong> <!--FAST--> On complex checks the pattern registration
+    drifts: the squares compress correctly at the elbow crease but pull out of
+    alignment across the placket and grow slightly on the far sleeve. 576&times;768
+    is below product-page resolution. Every person and garment on this page is
+    synthetic; none of them is a customer, a model, or anyone whose photo was used.
+  </p>
+
+  <p class="note">
+    Every pair above, with the criteria each passes and fails, is in the
+    repository: <code>docs/evaluation-fashn.md</code>. The render is honest about
+    its limits: 576&times;768 is below product-page resolution, wool texture is
+    lost at that size, and colour drifts on white, black and camel garments.
+  </p>
+
+  <h2 class="h2">Try the composite preview</h2>
+  <p class="sub">This box is a composite preview, not the engine. It warps the garment onto a torso estimate in about half a minute on this free instance, and every result says on it that it is a composite. The real engine needs GPU queue time for every image, so the interactive demo stays on the composite method and the page stays free to open. The renders above are that engine's finished output.</p>
+
+  <form id="f">
+    <div class="step">
+      <div class="num">Step 1 &middot; the person</div>
+      <div class="person-pick">
+        <input id="person" name="person" type="file" accept="image/*">
+        <img id="person-thumb" class="thumb" alt="">
+        <button type="button" id="person-clear" class="ghost" hidden>Remove photo</button>
+      </div>
+      <div class="models">
+        <span style="font-size:13.5px;color:#55595f;align-self:center">No photo to hand? Use one of our models:</span>
+        <button type="button" class="ghost model" data-src="/gallery/person-m.png" data-name="model-m"><img src="/gallery/person-m.png" alt="">Model A</button>
+        <button type="button" class="ghost model" data-src="/gallery/person-w.png" data-name="model-w"><img src="/gallery/person-w.png" alt="">Model B</button>
+      </div>
+      <ul class="tips">
+        <li>Full body from head to toe, or a selfie - one person, nobody else in frame.</li>
+        <li>Good light, clean background, no clutter.</li>
+        <li>Stand tall, hands visible and out of pockets.</li>
+        <li>Fitted clothing; baggy outfits distort the result.</li>
+        <li>No photos of children. You must be 18 or over to use this.</li>
+      </ul>
+      <div class="engine-note" id="person-note">Your photo stays in this browser tab and is sent once per render. Nothing is stored on the server.</div>
+    </div>
+
+    <div class="step">
+      <div class="num">Step 2 &middot; the garment</div>
+      <div class="row">
+        <div>
+          <label for="garment">Garment photo</label>
+          <input id="garment" name="garment" type="file" accept="image/*" required>
+        </div>
+        <div>
+          <label for="garment_type">How the garment is photographed</label>
+          <select id="garment_type" name="garment_type">
+            <option value="flat-lay" selected>Product shot / flat-lay</option>
+            <option value="model">Worn by a model</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <span class="label" id="category-label">Garment category</span>
+        <div class="chips" role="radiogroup" aria-labelledby="category-label">
+          <button type="button" class="chip on" data-cat="tops" role="radio" aria-checked="true">Top / shirt / jacket</button>
+          <button type="button" class="chip" data-cat="bottoms" role="radio" aria-checked="false">Trousers / skirt</button>
+          <button type="button" class="chip" data-cat="one-pieces" role="radio" aria-checked="false">Dress / one-piece</button>
+        </div>
+        <input type="hidden" id="category" name="category" value="tops">
+        <div class="engine-note" id="category-note"></div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="num">Step 3 &middot; method</div>
+      <div>
+        <label for="engine">Method</label>
+        <select id="engine" name="engine">
+          <option value="composite">CPU baseline - seconds, visibly a composite</option>
+          <option value="fashn" disabled>FASHN VTON v1.5 - the engine behind the renders above; needs the weights and a GPU, so it is not run on this free instance</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="num">Step 4 &middot; consent</div>
+      <div>
+        <label><input type="checkbox" id="age" required> I am 18 or over.</label>
+      </div>
+      <div>
+        <label><input type="checkbox" id="consent" name="consent" required> I have the right to use this photo of the person, and I agree to it being processed.</label>
+      </div>
+      <button id="go" type="submit">Generate</button>
+      <p class="progress" id="progress" hidden></p>
+    </div>
+  </form>
+
+  <div class="out" id="out">
+    <p class="label" id="result-label" hidden></p>
+    <div class="frame"><img id="img" alt="result"></div>
+    <p class="result-size" id="result-size" hidden></p>
+    <div class="actions">
+      <button type="button" id="save" class="ghost">Save image</button>
+      <button type="button" id="share" class="ghost" hidden>Share</button>
+      <button type="button" id="again" class="ghost">Try another garment</button>
+    </div>
+    <div class="meta" id="meta"></div>
+  </div>
+
+  <p class="note">
+    This page runs on a free instance: 0.1 CPU, and it sleeps when nobody is using
+    it, so the first request after a quiet spell can take up to a minute to wake.
+    A try-on then takes 25-45 seconds of engine time here, and the round trip can
+    reach a minute while the instance is waking - measured on this server, not
+    estimated. The same code takes half a second on a normal core.
+  </p>
+
+  <p class="note">
+    <b>Live camera try-on is not built, and the market says why.</b> In 2026 camera
+    try-on is footwear and in-store screens; nobody ships live apparel try-on at
+    image quality. Our own measurement puts one diffusion step at 15.6 s on a free
+    T4 (<code>docs/camera-latency.md</code>), so a live camera needs hardware and a
+    one-pass warping model this project does not have.
+  </p>
+
+</main>
+<script>
+const MEASURED = {
+  'tops': 'Measured on this engine: t-shirt, formal shirt, jacket and sweatshirt sit 0.6-5.9 delta E from the garment over the pixels that took its colour, and read as worn. Soft fabric detail at 576x768.',
+  'bottoms': 'Measured on this engine: over the leg region the trousers sit 2.1 delta E from the garment and the original jeans are gone. The fit is loose and the waistband merges into the top.',
+  'one-pieces': 'Measured on this engine: the dress reads 1.1 delta E over the garment pixels, but the silhouette is partial (torso coverage 0.60) and the hem renders short.'
+};
+
+// Ask the server which engines this machine can actually run, and grey out the
+// rest with the reason. A disabled option beats a click that fails.
+fetch('/health').then((r) => r.json()).then((h) => {
+  const sel = document.getElementById('engine');
+  for (const opt of sel.options) {
+    const info = h.engines && h.engines[opt.value];
+    if (info && !info.available) {
+      opt.disabled = true;
+      opt.textContent += ' - not on this server (' + info.reason + ')';
+    }
+  }
+  if (sel.options[sel.selectedIndex] && sel.options[sel.selectedIndex].disabled) {
+    sel.selectedIndex = 0;
+  }
+}).catch(() => {});
+
+// The category selector carries the engine's own record for that category: the
+// six measured pairs are not equally good, and the page should not imply they are.
+const catInput = document.getElementById('category');
+const catNote = document.getElementById('category-note');
+const chips = [...document.querySelectorAll('.chip')];
+function pickCategory(value) {
+  catInput.value = value;
+  for (const chip of chips) {
+    const on = chip.dataset.cat === value;
+    chip.classList.toggle('on', on);
+    chip.setAttribute('aria-checked', on ? 'true' : 'false');
+  }
+  catNote.textContent = MEASURED[value] || '';
+}
+for (const chip of chips) {
+  chip.addEventListener('click', () => pickCategory(chip.dataset.cat));
+}
+pickCategory('tops');
+
+// One photo, reused. Picking a model fills the same slot so the rest of the flow
+// does not care where the person came from.
+const personInput = document.getElementById('person');
+const personThumb = document.getElementById('person-thumb');
+const personClear = document.getElementById('person-clear');
+const personNote = document.getElementById('person-note');
+let personFile = null;
+
+function setPerson(file, label) {
+  personFile = file;
+  if (file) {
+    personThumb.src = URL.createObjectURL(file);
+    personThumb.classList.add('on');
+    personClear.hidden = false;
+    personNote.textContent = 'Using ' + label + '. The photo stays in this browser tab and is sent once per render.';
+  } else {
+    personThumb.removeAttribute('src');
+    personThumb.classList.remove('on');
+    personClear.hidden = true;
+    personNote.textContent = 'Your photo stays in this browser tab and is sent once per render. Nothing is stored on the server.';
+  }
+}
+
+personInput.addEventListener('change', () => {
+  const file = personInput.files && personInput.files[0];
+  setPerson(file || null, file ? 'your photo' : '');
+});
+
+personClear.addEventListener('click', () => {
+  personInput.value = '';
+  setPerson(null, '');
+});
+
+for (const btn of document.querySelectorAll('.model')) {
+  btn.addEventListener('click', async () => {
+    const r = await fetch(btn.dataset.src);
+    const blob = await r.blob();
+    const name = btn.dataset.name + '.png';
+    setPerson(new File([blob], name, { type: blob.type || 'image/png' }), btn.textContent.trim());
+  });
+}
+
+const f = document.getElementById('f');
+const out = document.getElementById('out');
+const meta = document.getElementById('meta');
+const imgEl = document.getElementById('img');
+let lastPng = null;
+let lastEngine = null;
+
+document.getElementById('again').addEventListener('click', () => {
+  document.getElementById('garment').value = '';
+  out.style.display = 'none';
+  window.scrollTo({ top: document.getElementById('f').offsetTop - 20, behavior: 'smooth' });
+});
+
+document.getElementById('save').addEventListener('click', () => {
+  if (!lastPng) return;
+  const a = document.createElement('a');
+  a.href = lastPng;
+  a.download = lastEngine === 'composite' ? 'composite-baseline.png' : 'tryon.png';
+  a.click();
+});
+
+const shareBtn = document.getElementById('share');
+if (navigator.canShare) {
+  shareBtn.hidden = false;
+  shareBtn.addEventListener('click', async () => {
+    if (!lastPng) return;
+    const blob = await (await fetch(lastPng)).blob();
+    const file = new File([blob], 'tryon.png', { type: 'image/png' });
+    if (navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'try-on' }); } catch (e) { /* user cancelled */ }
+    }
+  });
+}
+
+f.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const go = document.getElementById('go');
+  go.disabled = true; go.textContent = 'Working...';
+  out.style.display = 'none';
+  const started = performance.now();
+  const progress = document.getElementById('progress');
+  progress.hidden = false;
+  const say = (what) => {
+    const secs = Math.round((performance.now() - started) / 1000);
+    progress.innerHTML = what + ' <b>' + secs + 's</b>';
+  };
+  say('Sending the photos.');
+  const tick = setInterval(() => {
+    const secs = (performance.now() - started) / 1000;
+    if (secs < 6) say('Sending the photos.');
+    else if (secs < 26) say('Waking the free instance. It sleeps when nobody is using it, so the first request can take up to a minute.');
+    else say('Rendering on one shared CPU core. This takes 25-45 seconds once the server is awake.');
+  }, 1000);
+  try {
+    const person = personFile || (document.getElementById('person').files || [])[0];
+    if (person && !/^image\//.test(person.type || '')) {
+      throw new Error('The person photo is not an image file (' + (person.type || 'unknown type') + '). A JPEG or PNG works; an iPhone HEIC photo needs exporting or screenshotting first.');
+    }
+    if (person && person.size > 12 * 1024 * 1024) {
+      throw new Error('The person photo is ' + Math.round(person.size / 1048576) + ' MB. The free instance accepts up to about 12 MB; a smaller export will do.');
+    }
+    const fd = new FormData(f);
+    if (personFile) fd.set('person', personFile, personFile.name);
+    fd.set('consent', document.getElementById('consent').checked ? 'true' : 'false');
+    const r = await fetch('/tryon', { method: 'POST', body: fd });
+    const data = await r.json();
+    if (!r.ok) { throw new Error(typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail)); }
+    if (data.report && data.report.fallback === 'sample') {
+      // The engine was busy, not broken. Show a real render and say exactly what
+      // this is: a visitor should never meet the queue as an error page.
+      lastPng = 'data:image/png;base64,' + data.image_png_base64;
+      imgEl.src = lastPng;
+      const label = document.getElementById('result-label');
+      label.hidden = false;
+      label.textContent = 'The model is busy right now, so this is a real sample render made earlier with different photos. Your photos were not processed. Try again in a few minutes for a render of your own.';
+      meta.textContent = 'sample shown, engine did not run: ' + (data.report.fallback_reason || '');
+      out.style.display = 'block';
+      return;
+    }
+    lastPng = 'data:image/png;base64,' + data.image_png_base64;
+    lastEngine = data.report.engine;
+    imgEl.src = lastPng;
+    const rep = data.report;
+    const secs = ((performance.now() - started) / 1000).toFixed(1);
+    const attempt = (rep.steps || []).find((s) => s.name.startsWith('attempt'));
+    const label = document.getElementById('result-label');
+    if (rep.engine === 'composite') {
+      label.hidden = false;
+      label.textContent = 'Composite baseline, not a generated photograph: the garment is warped onto a torso estimate and pasted as a panel. Edges, folds, lighting and fit are not modelled. The photographs in the gallery above come from the diffusion engine, which needs a GPU.';
+    } else {
+      label.hidden = true;
+      label.textContent = '';
+    }
+    const sizeEl = document.getElementById('result-size');
+    sizeEl.hidden = false;
+    sizeEl.textContent = 'Shown inside the frame, never upscaled.';
+    const showSize = () => {
+      if (!imgEl.naturalWidth) return;
+      sizeEl.textContent = 'Native ' + imgEl.naturalWidth + '\u00d7' + imgEl.naturalHeight + ', shown inside the frame, never upscaled.';
+    };
+    if (imgEl.complete && imgEl.naturalWidth) showSize();
+    else imgEl.addEventListener('load', showSize, { once: true });
+    meta.innerHTML = `engine <code>${rep.engine}</code> - ${secs}s round trip - ` +
+      `attempts ${rep.attempts} - engine time ${rep.elapsed_s}s` +
+      (attempt ? `<br>checks: ${attempt.detail}` : '');
+    out.style.display = 'block';
+  } catch (err) {
+    const raw = String(err.message || err);
+    let human = raw;
+    if (/consent/i.test(raw)) {
+      human = 'Tick the consent box at the bottom. The service will not process a photo of a person without it.';
+    } else if (/not a readable image/i.test(raw)) {
+      human = 'One of the files is not an image the server can read. HEIC photos straight from an iPhone camera are the usual cause: export as JPEG, or take a screenshot and use that.';
+    } else if (/engine/i.test(raw) && /not available|unavailable/i.test(raw)) {
+      human = 'That engine is not installed on this server. The CPU baseline is the one that runs here; the diffusion engine needs a GPU.';
+    } else if (/Failed to fetch|NetworkError|load failed/i.test(raw)) {
+      human = 'The request never reached the server. The free instance may still be waking: wait a few seconds and press Generate again.';
+    }
+    meta.textContent = 'Failed: ' + human;
+    out.style.display = 'block';
+    imgEl.removeAttribute('src');
+  } finally {
+    clearInterval(tick);
+    progress.hidden = true;
+    go.disabled = false; go.textContent = 'Generate';
+  }
+});
+</script>
+</body>
+</html>
