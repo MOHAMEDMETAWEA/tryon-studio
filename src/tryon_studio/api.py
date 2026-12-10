@@ -222,6 +222,36 @@ def _decode(upload: UploadFile, field: str, raw: bytes) -> Image.Image:
     return image
 
 
+# A generative engine queues on someone else's GPU. These are the words it uses
+# when it is busy rather than broken, and the sample shown in place of a failure.
+# Only tops: the idm-vton engine cannot dress anything else, and swapping a
+# sample for a real refusal would hide that limit.
+_BUSY_MARKERS = ("no gpu was available", "quota", "retry later", "busy", "queue")
+_SAMPLE_BY_CATEGORY = {Category.TOPS: "tee.png"}
+
+
+def _is_busy(detail: str) -> bool:
+    low = detail.lower()
+    return any(marker in low for marker in _BUSY_MARKERS)
+
+
+def _busy_sample(slot: Category) -> Image.Image | None:
+    """A real IDM-VTON render, shown while the engine is busy.
+
+    Only app/samples: those came from the same engine the page names. The
+    gallery holds renders from a different model, which would make a "sample
+    from this engine" line untrue.
+    """
+    if slot is not Category.TOPS:
+        return None
+    path = _APP_DIR / "samples" / _SAMPLE_BY_CATEGORY[slot]
+    if not path.exists():
+        return None
+    try:
+        return Image.open(path).convert("RGB").copy()
+    except Exception:  # noqa: BLE001 - a missing sample must not break the request
+        return None
+
 @app.post("/tryon")
 async def tryon(
     person: UploadFile = File(...),
@@ -253,6 +283,30 @@ async def tryon(
     try:
         report = TryOnAgent(engine_name=engine).run(request)
     except (SafetyError, EngineUnavailable, EngineFailed) as exc:
+        # A visitor should never meet a third-party queue as the product. When the
+        # engine is merely busy, show a real sample render and say plainly that
+        # their photos were not processed. The engine's own words still travel in
+        # fallback_reason, for the log.
+        sample = _busy_sample(slot) if _is_busy(str(exc)) else None
+        if sample is not None:
+            buffer = io.BytesIO()
+            sample.save(buffer, format="PNG")
+            return JSONResponse(
+                {
+                    "report": {
+                        "engine": engine or "idm-vton",
+                        "attempts": 0,
+                        "elapsed_s": 0.0,
+                        "steps": [],
+                        "images": 1,
+                        "candidates": [],
+                        "best_candidate_attempt": None,
+                        "fallback": "sample",
+                        "fallback_reason": str(exc),
+                    },
+                    "image_png_base64": base64.b64encode(buffer.getvalue()).decode("ascii"),
+                }
+            )
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if not report.images:
         raise HTTPException(status_code=422, detail={"report": report.to_dict()})
@@ -373,3 +427,4 @@ async def live_frame(
     buffer = io.BytesIO()
     out.save(buffer, format="JPEG", quality=80)
     return Response(content=buffer.getvalue(), media_type="image/jpeg")
+
