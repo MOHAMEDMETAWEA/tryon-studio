@@ -32,7 +32,6 @@ _APP_DIR = Path(__file__).resolve().parents[2] / "app"
 _INDEX = _APP_DIR / "index.html"
 
 
-app.mount("/static", StaticFiles(directory=_APP_DIR / "static"), name="static")
 app.mount("/gallery", StaticFiles(directory=_APP_DIR / "gallery"), name="gallery")
 # The engine's own renders, served as files rather than embedded blobs, so a
 # visitor can open one full size. Kept separate from /gallery so that nothing
@@ -223,39 +222,6 @@ def _decode(upload: UploadFile, field: str, raw: bytes) -> Image.Image:
     return image
 
 
-# A generative engine queues on someone else's GPU. These are the words the
-# engine uses when it is busy rather than broken, and the sample shown in place
-# of a failure. Only tops: the idm-vton engine cannot dress anything else, and
-# substituting a sample for a real refusal would hide that limit.
-_BUSY_MARKERS = ("no gpu was available", "quota", "retry later", "busy", "queue")
-_SAMPLE_BY_CATEGORY = {
-    Category.TOPS: "tee.png",
-    Category.BOTTOMS: "jeans.png",
-    Category.ONE_PIECES: "dress.png",
-}
-
-
-def _is_busy(detail: str) -> bool:
-    low = detail.lower()
-    return any(marker in low for marker in _BUSY_MARKERS)
-
-
-def _busy_sample(slot: Category) -> Image.Image | None:
-    """A real render from the gallery, shown while the engine is busy."""
-    if slot is not Category.TOPS:
-        return None
-    name = _SAMPLE_BY_CATEGORY.get(slot)
-    # Only app/samples: those are IDM-VTON renders, the same engine the page says
-    # it runs. The gallery holds FASHN renders, which would make "a sample from
-    # this engine" a lie.
-    path = _APP_DIR / "samples" / name
-    if not path.exists():
-        return None
-    try:
-        return Image.open(path).convert("RGB").copy()
-    except Exception:  # noqa: BLE001 - a missing sample must not break the request
-        return None
-
 @app.post("/tryon")
 async def tryon(
     person: UploadFile = File(...),
@@ -287,31 +253,6 @@ async def tryon(
     try:
         report = TryOnAgent(engine_name=engine).run(request)
     except (SafetyError, EngineUnavailable, EngineFailed) as exc:
-        # A generative engine is a third-party service: it queues, and sometimes
-        # it has no GPU to give. A visitor should never be shown that failure as
-        # the product. When the engine is merely busy, show a real render from the
-        # gallery instead and say plainly that their photos were not processed.
-        # The engine's own words still travel in fallback_reason, for the log.
-        sample = _busy_sample(slot) if _is_busy(str(exc)) else None
-        if sample is not None:
-            buffer = io.BytesIO()
-            sample.save(buffer, format="PNG")
-            return JSONResponse(
-                {
-                    "report": {
-                        "engine": engine or "idm-vton",
-                        "attempts": 0,
-                        "elapsed_s": 0.0,
-                        "steps": [],
-                        "images": 1,
-                        "candidates": [],
-                        "best_candidate_attempt": None,
-                        "fallback": "sample",
-                        "fallback_reason": str(exc),
-                    },
-                    "image_png_base64": base64.b64encode(buffer.getvalue()).decode("ascii"),
-                }
-            )
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if not report.images:
         raise HTTPException(status_code=422, detail={"report": report.to_dict()})
