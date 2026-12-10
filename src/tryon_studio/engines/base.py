@@ -21,8 +21,13 @@ class EngineFailed(RuntimeError):
 def _classes() -> dict[str, type]:
     from .composite import CompositeEngine
     from .fashn import FashnEngine
+    from .idm_vton import IdmVtonEngine
 
-    return {"composite": CompositeEngine, "fashn": FashnEngine}
+    return {
+        "composite": CompositeEngine,
+        "fashn": FashnEngine,
+        "idm-vton": IdmVtonEngine,
+    }
 
 
 def get_engine(name: str, **kwargs) -> Engine:

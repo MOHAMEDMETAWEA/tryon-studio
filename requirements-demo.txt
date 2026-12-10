@@ -9,3 +9,6 @@ python-multipart>=0.0.9
 # The pipeline's colour correction and verification import scikit-image at module
 # load, so the demo needs it even though the quality engine does not run here.
 scikit-image>=0.22
+# The idm-vton engine is a network client: it calls a public Hugging Face Space
+# instead of running weights here, so the demo needs only the Gradio client.
+gradio_client>=2.7,<3
