@@ -371,6 +371,18 @@ f.addEventListener('submit', async (e) => {
     const r = await fetch('/tryon', { method: 'POST', body: fd });
     const data = await r.json();
     if (!r.ok) { throw new Error(typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail)); }
+    if (data.report && data.report.fallback === 'sample') {
+      // The engine was busy, not broken. Show a real sample and say exactly what
+      // it is: a visitor should never meet the queue as an error page.
+      lastPng = 'data:image/png;base64,' + data.image_png_base64;
+      imgEl.src = lastPng;
+      const label = document.getElementById('result-label');
+      label.hidden = false;
+      label.textContent = 'The model is busy right now, so this is a real sample render made earlier with different photos. Your photos were not processed. Try again in a few minutes for a render of your own.';
+      meta.textContent = 'The model was busy. This sample was made earlier by the same model, with different photos.';
+      out.style.display = 'block';
+      return;
+    }
     lastPng = 'data:image/png;base64,' + data.image_png_base64;
     lastEngine = data.report.engine;
     imgEl.src = lastPng;
@@ -418,3 +430,4 @@ f.addEventListener('submit', async (e) => {
 </script>
 </body>
 </html>
+
