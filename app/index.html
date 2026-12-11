@@ -114,8 +114,8 @@
     lost at that size, and colour drifts on white, black and camel garments.
   </p>
 
-  <h2 class="h2">Try the composite preview</h2>
-  <p class="sub">This box is a composite preview, not the engine. It warps the garment onto a torso estimate in about half a minute on this free instance, and every result says on it that it is a composite. The real engine needs GPU queue time for every image, so the interactive demo stays on the composite method and the page stays free to open. The renders above are that engine's finished output.</p>
+  <h2 class="h2">Try it</h2>
+  <p class="sub">Two methods, and every result says which one made it. IDM-VTON is the engine behind the renders above: open weights on a shared GPU, 30 to 60 seconds per image, and it is busy sometimes, in which case it says so instead of pretending. The CPU baseline is the older composite: seconds instead of a minute, no GPU needed, and visibly a paste rather than a render.</p>
 
   <form id="f">
     <div class="step">
@@ -172,8 +172,9 @@
       <div>
         <label for="engine">Method</label>
         <select id="engine" name="engine">
+          <option value="idm-vton" selected>IDM-VTON - the engine behind the renders above; open weights on a shared GPU, 30-60 s, and it can be busy</option>
           <option value="composite">CPU baseline - seconds, visibly a composite</option>
-          <option value="fashn" disabled>FASHN VTON v1.5 - the engine behind the renders above; needs the weights and a GPU, so it is not run on this free instance</option>
+          <option value="fashn" disabled>FASHN VTON v1.5 - needs the weights and a GPU, so it is not run on this free instance</option>
         </select>
       </div>
     </div>
@@ -197,6 +198,7 @@
     <p class="result-size" id="result-size" hidden></p>
     <div class="actions">
       <button type="button" id="save" class="ghost">Save image</button>
+      <button type="button" id="try-composite" class="ghost" hidden>Run the CPU composite instead</button>
       <button type="button" id="share" class="ghost" hidden>Share</button>
       <button type="button" id="again" class="ghost">Try another garment</button>
     </div>
@@ -317,6 +319,11 @@ document.getElementById('again').addEventListener('click', () => {
   window.scrollTo({ top: document.getElementById('f').offsetTop - 20, behavior: 'smooth' });
 });
 
+document.getElementById('try-composite').addEventListener('click', () => {
+  document.getElementById('engine').value = 'composite';
+  document.getElementById('f').requestSubmit();
+});
+
 document.getElementById('save').addEventListener('click', () => {
   if (!lastPng) return;
   const a = document.createElement('a');
@@ -343,6 +350,7 @@ f.addEventListener('submit', async (e) => {
   const go = document.getElementById('go');
   go.disabled = true; go.textContent = 'Working...';
   out.style.display = 'none';
+  document.getElementById('try-composite').hidden = true;
   const started = performance.now();
   const progress = document.getElementById('progress');
   progress.hidden = false;
@@ -350,12 +358,16 @@ f.addEventListener('submit', async (e) => {
     const secs = Math.round((performance.now() - started) / 1000);
     progress.innerHTML = what + ' <b>' + secs + 's</b>';
   };
+  const engineChoice = (document.getElementById('engine') || {}).value;
+  const renderNote = engineChoice === 'idm-vton'
+    ? 'Rendering on the shared GPU. This takes 30-60 seconds, and the queue can make it longer.'
+    : 'Rendering on one shared CPU core. This takes 25-45 seconds once the server is awake.';
   say('Sending the photos.');
   const tick = setInterval(() => {
     const secs = (performance.now() - started) / 1000;
     if (secs < 6) say('Sending the photos.');
     else if (secs < 26) say('Waking the free instance. It sleeps when nobody is using it, so the first request can take up to a minute.');
-    else say('Rendering on one shared CPU core. This takes 25-45 seconds once the server is awake.');
+    else say(renderNote);
   }, 1000);
   try {
     const person = personFile || (document.getElementById('person').files || [])[0];
@@ -409,12 +421,16 @@ f.addEventListener('submit', async (e) => {
   } catch (err) {
     const raw = String(err.message || err);
     let human = raw;
-    if (/consent/i.test(raw)) {
+    // The shared GPU is somebody else's queue. When it does not answer, say so
+    // plainly and offer the composite that runs here, rather than a dead end.
+    const gpuBusy = /no gpu was available|quota|retry later|busy|queue|not available|unavailable/i.test(raw);
+    if (gpuBusy) {
+      human = 'The shared GPU did not answer, so the real render did not run. That is its queue, not a fault in your photos, and nothing was stored. You can press Generate again in a few minutes, or run the CPU composite now: it takes seconds and it says on the result that it is a paste, not a render.';
+      document.getElementById('try-composite').hidden = false;
+    } else if (/consent/i.test(raw)) {
       human = 'Tick the consent box at the bottom. The service will not process a photo of a person without it.';
     } else if (/not a readable image/i.test(raw)) {
       human = 'One of the files is not an image the server can read. HEIC photos straight from an iPhone camera are the usual cause: export as JPEG, or take a screenshot and use that.';
-    } else if (/engine/i.test(raw) && /not available|unavailable/i.test(raw)) {
-      human = 'That engine is not installed on this server. The CPU baseline is the one that runs here; the diffusion engine needs a GPU.';
     } else if (/Failed to fetch|NetworkError|load failed/i.test(raw)) {
       human = 'The request never reached the server. The free instance may still be waking: wait a few seconds and press Generate again.';
     }
