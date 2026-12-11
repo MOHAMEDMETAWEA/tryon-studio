@@ -30,6 +30,8 @@ from .safety import SafetyError
 app = FastAPI(title="tryon-studio", version="0.1.0")
 _APP_DIR = Path(__file__).resolve().parents[2] / "app"
 _INDEX = _APP_DIR / "index.html"
+_KIOSK = _APP_DIR / "kiosk.html"
+_KIOSK_CATALOG = _APP_DIR / "kiosk" / "catalog.json"
 
 
 app.mount("/gallery", StaticFiles(directory=_APP_DIR / "gallery"), name="gallery")
@@ -143,6 +145,21 @@ def index() -> str:
     if not _INDEX.exists():
         return "<h1>tryon-studio</h1><p>app/index.html is missing from this deployment.</p>"
     return render_index()
+
+
+@app.get("/kiosk", response_class=HTMLResponse)
+def kiosk() -> str:
+    """The shop-floor kiosk: a pre-rendered rail plus a photo path.
+
+    The rail is stored renders, so tapping a garment costs no compute. The photo
+    path is the same /tryon endpoint, gated to the categories we have measured.
+    """
+    if not _KIOSK.exists():
+        return "<h1>tryon-studio</h1><p>app/kiosk.html is missing from this deployment.</p>"
+    html = _KIOSK.read_text()
+    catalog = json.loads(_KIOSK_CATALOG.read_text())
+    block = "<script>window.__CATALOG__ = " + json.dumps(catalog, ensure_ascii=False) + ";</script>"
+    return html.replace("<!--CATALOG-->", block)
 
 
 @app.get("/health")
