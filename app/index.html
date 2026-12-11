@@ -64,12 +64,15 @@
   .models img { width: 34px; height: 46px; object-fit: cover; border-radius: 4px; vertical-align: middle; margin-right: 6px; }
   .engine-note { font-size: 13px; color: #55595f; margin-top: 6px; }
   .engine-note b { color: #14161a; }
+  .kiosk-link { margin: 14px 0 0; font-size: 14px; color: #55595f; }
 </style>
 </head>
 <body>
 <main>
   <h1>tryon-studio</h1>
   <p class="lede">A person photo and a garment photo in, an image of that person wearing that garment out. Open weights only, no hosted AI API: the weights run on a shared free GPU queue, not a paid endpoint.</p>
+
+  <p class="kiosk-link">Shop floor: <a href="/kiosk">the kiosk page</a> &mdash; a stored rail that answers with no compute, plus a photo path with the waist crop.</p>
 
   <h2 class="h2">A real result</h2>
   <p class="sub">FASHN VTON v1.5, open weights (Apache-2.0 on its model page; commercial use not yet confirmed). Rendered on a shared ZeroGPU (RTX Pro 6000 Blackwell, 48 GB), 30 sampling steps, seed 42, 576 &times; 768. Every time below is measured wall clock from call to returned file, queue included, so the warm renders and the queued ones differ. The people and garments are AI-generated test images.</p>
