@@ -1,0 +1,32 @@
+name: keep-alive
+
+# The free Render instance sleeps after a quiet spell, and a sleeping instance is
+# the first thing a stranger meets: the page can take most of a minute to arrive,
+# with nothing on screen until it does. A ping every ten minutes keeps it awake on
+# the free plan, with no paid tier and no account beyond this repository.
+#
+# GitHub delays scheduled runs when it is busy, so a ping can land late; ten
+# minutes leaves room inside Render's fifteen-minute idle window.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Wake the demo and record what it answered
+        run: |
+          set -u
+          url="https://tryon-studio-q9g3.onrender.com/health"
+          code=$(curl -s -o /tmp/health.json -w '%{http_code}' --max-time 90 "$url" || echo 000)
+          echo "status: $code"
+          cat /tmp/health.json 2>/dev/null || true
+          # A cold instance can take most of a minute; anything but 200 means the
+          # ping did not do its job, and the log should say so.
+          test "$code" = "200"
