@@ -411,9 +411,17 @@ f.addEventListener('submit', async (e) => {
     }
     const sizeEl = document.getElementById('result-size');
     const frameEl = imgEl.parentElement;
-    sizeEl.hidden = false;
-    sizeEl.textContent = 'Native ' + imgEl.naturalWidth + '\u00d7' + imgEl.naturalHeight + ', shown at its real size, never upscaled' +
-      (frameEl.clientWidth < imgEl.naturalWidth ? '. Your window is narrower than the image, so scroll sideways to see all of it.' : '.');
+    // The pixels are only known once the image has decoded. Reading naturalWidth
+    // straight away prints "Native 0x0", which is worse than printing nothing.
+    const showSize = () => {
+      const w = imgEl.naturalWidth, h = imgEl.naturalHeight;
+      if (!w || !h) { sizeEl.hidden = true; return; }
+      sizeEl.hidden = false;
+      sizeEl.textContent = 'Native ' + w + '\u00d7' + h + ', shown at its real size, never upscaled' +
+        (frameEl.clientWidth < w ? '. Your window is narrower than the image, so scroll sideways to see all of it.' : '.');
+    };
+    if (imgEl.complete && imgEl.naturalWidth) showSize(); else imgEl.onload = showSize;
+    imgEl.style.display = 'block';
     meta.innerHTML = `engine <code>${rep.engine}</code> - ${secs}s round trip - ` +
       `attempts ${rep.attempts} - engine time ${rep.elapsed_s}s` +
       (attempt ? `<br>checks: ${attempt.detail}` : '');
@@ -436,7 +444,10 @@ f.addEventListener('submit', async (e) => {
     }
     meta.textContent = 'Failed: ' + human;
     out.style.display = 'block';
+    // No image this time: hide the frame rather than leaving a broken-image icon.
     imgEl.removeAttribute('src');
+    imgEl.style.display = 'none';
+    document.getElementById('result-size').hidden = true;
   } finally {
     clearInterval(tick);
     progress.hidden = true;
