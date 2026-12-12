@@ -17,6 +17,7 @@ import uuid
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
@@ -145,6 +146,25 @@ def index() -> str:
     return render_index()
 
 
+@app.exception_handler(RequestValidationError)
+async def _validation_error(_request, exc: RequestValidationError) -> JSONResponse:
+    """A missing file or field is a person's mistake, so answer in words."""
+    missing = []
+    for err in exc.errors():
+        loc = [str(part) for part in err.get("loc", []) if part != "body"]
+        if loc:
+            missing.append(loc[-1])
+    if missing:
+        detail = (
+            "This request is missing "
+            + ", ".join(sorted(set(missing)))
+            + ". Both a person photo and a garment photo are required."
+        )
+    else:
+        detail = "This request is missing a required field."
+    return JSONResponse(status_code=422, content={"detail": detail})
+
+
 @app.get("/health")
 def health() -> dict:
     return {"ok": True, "engines": available_engines()}
@@ -207,6 +227,17 @@ def render_result(job_id: str):
     return FileResponse(job.result, media_type="image/webp")
 
 
+def _bad_field(exc: str) -> str:
+    """Turn a parser's enum message into something a caller can act on."""
+    if "garment category" in exc:
+        return (
+            "That garment category is not one this service knows: use tops, bottoms or one-pieces."
+        )
+    if "photo type" in exc:
+        return "That garment photo type is not one this service knows: use flat-lay or model."
+    return exc
+
+
 MAX_SIDE = 1600  # keeps a phone photo inside the memory of a free instance
 
 
@@ -215,7 +246,13 @@ def _decode(upload: UploadFile, field: str, raw: bytes) -> Image.Image:
     try:
         image = Image.open(io.BytesIO(raw)).convert("RGB")
     except Exception as exc:  # noqa: BLE001 - any decode failure is the caller's input
-        detail = f"{field} is not a readable image: {exc}"
+        # A stranger reads this, so it names the fix and not the decoder's repr.
+        # The phrase "not a readable image" is matched by the page's own error text.
+        detail = (
+            f"The {field} file is not a readable image. Photos straight from an iPhone "
+            "camera are HEIC, which this service cannot read: export as JPEG, or take a "
+            "screenshot and upload that."
+        )
         raise HTTPException(status_code=400, detail=detail) from exc
     if max(image.size) > MAX_SIDE:
         image.thumbnail((MAX_SIDE, MAX_SIDE), Image.Resampling.LANCZOS)
@@ -252,6 +289,7 @@ def _busy_sample(slot: Category) -> Image.Image | None:
     except Exception:  # noqa: BLE001 - a missing sample must not break the request
         return None
 
+
 @app.post("/tryon")
 async def tryon(
     person: UploadFile = File(...),
@@ -269,7 +307,7 @@ async def tryon(
         slot = Category.parse(category)
         photo_type = GarmentPhotoType.parse(garment_type)
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise HTTPException(status_code=400, detail=_bad_field(str(exc))) from exc
     request = TryOnRequest(
         person=person_img,
         garment=garment_img,
@@ -388,10 +426,12 @@ async def live_garment(
     from .preprocess import mask_bbox
 
     box = mask_bbox(mask)
-    crop = np.dstack([
-        rgb[box.y : box.y + box.h, box.x : box.x + box.w],
-        mask[box.y : box.y + box.h, box.x : box.x + box.w],
-    ])
+    crop = np.dstack(
+        [
+            rgb[box.y : box.y + box.h, box.x : box.x + box.w],
+            mask[box.y : box.y + box.h, box.x : box.x + box.w],
+        ]
+    )
     key = hashlib.sha256(raw).hexdigest()[:16]
     _LIVE_CUTOUTS[key] = {
         "crop": crop,
@@ -427,4 +467,3 @@ async def live_frame(
     buffer = io.BytesIO()
     out.save(buffer, format="JPEG", quality=80)
     return Response(content=buffer.getvalue(), media_type="image/jpeg")
-

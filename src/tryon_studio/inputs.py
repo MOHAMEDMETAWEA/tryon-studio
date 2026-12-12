@@ -30,13 +30,13 @@ from .preprocess import detect_faces, largest_component, mask_bbox, to_np
 # Thresholds, and where each came from
 # ---------------------------------------------------------------------------
 
-MIN_SIDE = 512          # below this the photo is a warning; below HARD_MIN_SIDE it is refused
-HARD_MIN_SIDE = 240     # measured: every 240p-upgraded photo still rendered and passed
-BLUR_FLOOR = 60.0       # Laplacian variance on the real VITON-HD set: 120-600; blurred copies: 8-40
+MIN_SIDE = 512  # below this the photo is a warning; below HARD_MIN_SIDE it is refused
+HARD_MIN_SIDE = 240  # measured: every 240p-upgraded photo still rendered and passed
+BLUR_FLOOR = 60.0  # Laplacian variance on the real VITON-HD set: 120-600; blurred copies: 8-40
 PERSON_MIN_FRAC = 0.05  # a person smaller than this in frame is a photo of a room
 PERSON_MAX_FRAC = 0.98  # the silhouette filling the frame means the background is not separable
-FULL_BODY_FRAC = 0.55   # silhouette height / frame height; below this the legs are cropped
-BUSY_BORDER = 18.0      # std of the border in LAB; studio backdrops sit at 2-8
+FULL_BODY_FRAC = 0.55  # silhouette height / frame height; below this the legs are cropped
+BUSY_BORDER = 18.0  # std of the border in LAB; studio backdrops sit at 2-8
 GARMENT_MIN_COVERAGE = 0.20  # of the garment's own box, the floor the engine already enforces
 
 
@@ -76,7 +76,7 @@ def _mask_otsu(rgb: np.ndarray) -> np.ndarray:
     lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB).astype(np.float32)
     border = np.concatenate([lab[0, :], lab[-1, :], lab[:, 0], lab[:, -1]], axis=0)
     distance = np.linalg.norm(lab - np.median(border, axis=0), axis=2)
-    scaled = cv2.normalize(distance, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+    scaled = cv2.normalize(distance, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)  # type: ignore[call-overload]
     _, mask = cv2.threshold(scaled, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
     mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
     return largest_component(mask)
@@ -94,7 +94,7 @@ def _mask_edges(rgb: np.ndarray) -> np.ndarray:
     sobel = cv2.magnitude(
         cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3)
     )
-    scaled = cv2.normalize(sobel, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+    scaled = cv2.normalize(sobel, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)  # type: ignore[call-overload]
     _, edges = cv2.threshold(scaled, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
     edges = cv2.dilate(edges, np.ones((5, 5), np.uint8), iterations=2)
     closed = cv2.morphologyEx(edges, cv2.MORPH_CLOSE, np.ones((15, 15), np.uint8), iterations=3)
@@ -124,7 +124,9 @@ def _mask_grabcut(rgb: np.ndarray) -> np.ndarray:
     bgd, fgd = np.zeros((1, 65), np.float64), np.zeros((1, 65), np.float64)
     mask = np.zeros((h, w), np.uint8)
     cv2.grabCut(work, mask, rect, bgd, fgd, 3, cv2.GC_INIT_WITH_RECT)
-    out = np.where((mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD), 255, 0).astype(np.uint8)
+    out: np.ndarray = np.where((mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD), 255, 0).astype(
+        np.uint8
+    )
     out = cv2.morphologyEx(out, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
     out = largest_component(out)
     if scale != 1.0:
@@ -189,8 +191,12 @@ def assess_person(person: Image.Image) -> dict:
 
     hard_small = min(w, h) < HARD_MIN_SIDE
     small = min(w, h) < MIN_SIDE
-    add("resolution", not small, "fail" if hard_small else ("warn" if small else "ok"),
-        f"الصورة صغيرة ({w}×{h}). هنكبّرها، بس التفاصيل مش هتزيد. صوّرها تاني أو ابعت الأصل.")
+    add(
+        "resolution",
+        not small,
+        "fail" if hard_small else ("warn" if small else "ok"),
+        f"الصورة صغيرة ({w}×{h}). هنكبّرها، بس التفاصيل مش هتزيد. صوّرها تاني أو ابعت الأصل.",
+    )
 
     blur = _laplacian_variance(gray)
     # Measured: photos blurred at sigma 0.5-3.0 still rendered and passed their own
@@ -214,32 +220,55 @@ def assess_person(person: Image.Image) -> dict:
     # were refused on this check alone and every one of them rendered and passed).
     # It is therefore a warning, except when it finds nothing at all.
     person_ok = PERSON_MIN_FRAC <= frac <= PERSON_MAX_FRAC
-    add("person", person_ok, "fail" if frac < 0.01 else ("warn" if not person_ok else "ok"),
+    add(
+        "person",
+        person_ok,
+        "fail" if frac < 0.01 else ("warn" if not person_ok else "ok"),
         "مش لاقي شخص واضح في الصورة. صوّر الشخص لوحده في نص الكادر."
         if frac < PERSON_MIN_FRAC
-        else "الشخص مالي الكادر كله، فمش قادر أفصل الخلفية. ابعد خطوتين للخلف.")
+        else "الشخص مالي الكادر كله، فمش قادر أفصل الخلفية. ابعد خطوتين للخلف.",
+    )
 
     box = mask_bbox(sil)
     body_frac = box.h / h
-    add("full-body", body_frac >= FULL_BODY_FRAC, "warn" if body_frac >= FULL_BODY_FRAC else "warn",
+    add(
+        "full-body",
+        body_frac >= FULL_BODY_FRAC,
+        "warn" if body_frac >= FULL_BODY_FRAC else "warn",
         f"الجسم مقصوص ({body_frac:.0%} من ارتفاع الصورة). الصورة تنفع للأجزاء العلوية بس؛ "
-        "للبنطلون والفستان محتاجين صورة كاملة من الراس للرجل.")
+        "للبنطلون والفستان محتاجين صورة كاملة من الراس للرجل.",
+    )
 
     faces = detect_faces(person)
     # Measured on a frame with two people: the composite dressed the left person and
     # left the right one untouched, and its own verification still said "pass". One
     # face per photo is a real requirement, so more than one is called out here.
-    add("one-person", len(faces) <= 1, "warn" if len(faces) <= 1 else "warn",
+    add(
+        "one-person",
+        len(faces) <= 1,
+        "warn" if len(faces) <= 1 else "warn",
         f"فيه {len(faces)} وش في الصورة. النظام بيلبس شخص واحد بس، فالتاني هيفضل زي ما هو."
-        if len(faces) > 1 else "شخص واحد في الصورة.")
-    add("face", bool(faces), "warn" if faces else "warn",
+        if len(faces) > 1
+        else "شخص واحد في الصورة.",
+    )
+    add(
+        "face",
+        bool(faces),
+        "warn" if faces else "warn",
         "مش شايف وش واضح. لو الوش مش في الصورة النتيجة هتبقى غريبة."
-        if not faces else "الوش اتعرّف عليه.")
+        if not faces
+        else "الوش اتعرّف عليه.",
+    )
 
     busy = _border_std(rgb)
-    add("background", busy <= BUSY_BORDER, "warn" if busy <= BUSY_BORDER else "warn",
+    add(
+        "background",
+        busy <= BUSY_BORDER,
+        "warn" if busy <= BUSY_BORDER else "warn",
         f"الخلفية مش نضيفة (تشتت {busy:.0f}). صوّر قصاد حيطة سادة لو تقدر، أو كمّل وهنحاول نظّفها."
-        if busy > BUSY_BORDER else "الخلفية نضيفة.")
+        if busy > BUSY_BORDER
+        else "الخلفية نضيفة.",
+    )
 
     blocking = [c for c in checks if c["severity"] == "fail"]
     return {"ok": not blocking, "checks": checks, "blocking": [c["key"] for c in blocking]}
@@ -270,9 +299,7 @@ def assess_garment(garment: Image.Image) -> dict:
             "key": "resolution",
             "ok": min(w, h) >= MIN_SIDE,
             "severity": (
-                "fail"
-                if min(w, h) < HARD_MIN_SIDE
-                else ("warn" if min(w, h) < MIN_SIDE else "ok")
+                "fail" if min(w, h) < HARD_MIN_SIDE else ("warn" if min(w, h) < MIN_SIDE else "ok")
             ),
             "message": f"صورة القطعة صغيرة ({w}×{h}). محتاجين 512 على الأقل.",
         },

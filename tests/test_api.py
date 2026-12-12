@@ -22,12 +22,12 @@ def _png_bytes(image: Image.Image) -> bytes:
     return buffer.getvalue()
 
 
-def test_health_lists_both_engines():
+def test_health_lists_every_registered_engine():
     response = client.get("/health")
     assert response.status_code == 200
     body = response.json()
     assert body["ok"] is True
-    assert set(body["engines"]) == {"composite", "fashn"}
+    assert set(body["engines"]) == {"composite", "fashn", "idm-vton"}
 
 
 def test_tryon_returns_an_image_and_a_report(person, garment):

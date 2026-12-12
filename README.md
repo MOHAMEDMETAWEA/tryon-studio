@@ -7,9 +7,16 @@ No hosted AI API, no paid endpoint: every pixel comes from code in this repo or
 from an open-weight checkpoint you download yourself.
 
 **Live demo: <https://tryon-studio-q9g3.onrender.com>** - a free instance, so it
-sleeps when idle and a try-on there takes about fifteen to twenty seconds. The
-interactive box on that page is the composite preview; the renders above it are
-the quality engine, made on a shared free GPU queue, with their measured times.
+sleeps when idle: the first request of the day can take most of a minute to wake
+it. Once awake, the interactive box defaults to IDM-VTON, the quality engine, and
+a try-on there takes 30 to 60 seconds of engine time, queue included; the measured
+renders on the page came back in 28.9 to 40.3 s. The CPU composite is the fallback
+button under it, and the result says which engine made it.
+
+The renders in the gallery below were made by FASHN VTON v1.5 on a GPU runner. Its
+weights are not installed on the deployed free instance - `/engines` reports
+`fashn-vton is not importable` - so those images are a stored record of that
+engine, not something the live instance can reproduce today.
 
 ![composite baseline result](examples/composite_result_tops.png)
 
@@ -35,6 +42,18 @@ The same pair through the CPU baseline, for contrast - this is what a paste look
 like, and why the baseline is labelled a baseline:
 
 ![the same pair through the CPU baseline](docs/benchmark-images/composite-t-shirt.png)
+
+## What works today, in one line
+
+Tops, shirts, sweatshirts and jackets. Trousers, skirts and dresses are refused by
+the engine, not by the interface: IDM-VTON is an upper-body model, and a trousers
+request comes back as a jacket on the chest (measured 2026-12-09). The page no
+longer offers those categories as live choices.
+
+The free instance sleeps after fifteen minutes idle, and a sleeping instance is a
+blank screen for the first visitor. `.github/workflows/keepalive.yml` pings
+`/health` every ten minutes to keep it awake; GitHub delays scheduled runs under
+load, so the interval sits inside Render's idle window rather than at its edge.
 
 ## What is ours and what is not
 

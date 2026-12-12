@@ -1,7 +1,11 @@
 name: ci
 
 on:
+  # One push, one run. `push:` with no branch filter fired on every branch, so a
+  # branch with an open pull request produced two identical runs (push and
+  # pull_request) for the same commit, and two identical failure mails.
   push:
+    branches: [main]
   pull_request:
 
 jobs:
@@ -18,7 +22,14 @@ jobs:
       - name: Lint
         run: ruff check src tests
       - name: Format check
-        run: ruff format --check src tests
+        # Print the diff, not only the exit code: a red X that says "exit code 1"
+        # costs a whole round trip to diagnose, and the annotation carries no file.
+        run: |
+          if ! ruff format --check src tests; then
+            echo "::error::ruff format wants changes; run 'ruff format src tests' and commit the result"
+            ruff format --diff src tests || true
+            exit 1
+          fi
       - name: Types
         run: mypy src/tryon_studio
       - name: Tests

@@ -105,9 +105,7 @@ class IdmVtonEngine:
                 detail = getattr(exc, "message", None) or str(exc) or repr(exc)
                 lowered = detail.lower()
                 if "quota" in lowered or "no gpu was available" in lowered:
-                    detail = (
-                        f"{detail} (the Space's free GPU quota or queue, not this app)"
-                    )
+                    detail = f"{detail} (the Space's free GPU quota or queue, not this app)"
                 raise EngineFailed(f"IDM-VTON space call failed: {detail}") from exc
         image_path = out[0] if isinstance(out, (list, tuple)) else out
         if isinstance(image_path, dict):

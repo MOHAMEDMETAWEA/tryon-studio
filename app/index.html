@@ -28,6 +28,7 @@
   .chip { background: #fff; color: #14161a; border: 1px solid #d6d8dd; border-radius: 999px; padding: 9px 14px; font-size: 14px; font-weight: 500; cursor: pointer; }
   .chip.on { background: #14161a; color: #fff; border-color: #14161a; font-weight: 600; }
   .chip:hover:not(.on) { border-color: #8a8f98; }
+  .chip:disabled { color: #8a8f98; background: #f2f3f5; border-style: dashed; cursor: not-allowed; }
   .result-size { margin: 10px 0 0; font-size: 13px; color: #55595f; }
   .progress { margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; background: #eef2ff; border: 1px solid #c9d4f5; color: #22336b; font-size: 14px; }
   .progress b { font-variant-numeric: tabular-nums; }
@@ -64,12 +65,15 @@
   .models img { width: 34px; height: 46px; object-fit: cover; border-radius: 4px; vertical-align: middle; margin-right: 6px; }
   .engine-note { font-size: 13px; color: #55595f; margin-top: 6px; }
   .engine-note b { color: #14161a; }
+  .kiosk-link { margin: 14px 0 0; font-size: 14px; color: #55595f; }
 </style>
 </head>
 <body>
 <main>
   <h1>tryon-studio</h1>
   <p class="lede">A person photo and a garment photo in, an image of that person wearing that garment out. Open weights only, no hosted AI API: the weights run on a shared free GPU queue, not a paid endpoint.</p>
+
+  <p class="kiosk-link">Shop floor: <a href="/kiosk">the kiosk page</a> &mdash; a stored rail that answers with no compute, plus a photo path with the waist crop.</p>
 
   <h2 class="h2">A real result</h2>
   <p class="sub">FASHN VTON v1.5, open weights (Apache-2.0 on its model page; commercial use not yet confirmed). Rendered on a shared ZeroGPU (RTX Pro 6000 Blackwell, 48 GB), 30 sampling steps, seed 42, 576 &times; 768. Every time below is measured wall clock from call to returned file, queue included, so the warm renders and the queued ones differ. The people and garments are AI-generated test images.</p>
@@ -117,7 +121,7 @@
   <h2 class="h2">Try it</h2>
   <p class="sub">Two methods, and every result says which one made it. IDM-VTON is the engine behind the renders above: open weights on a shared GPU, 30 to 60 seconds per image, and it is busy sometimes, in which case it says so instead of pretending. The CPU baseline is the older composite: seconds instead of a minute, no GPU needed, and visibly a paste rather than a render.</p>
 
-  <form id="f">
+  <form id="f" novalidate>
     <div class="step">
       <div class="num">Step 1 &middot; the person</div>
       <div class="person-pick">
@@ -145,7 +149,7 @@
       <div class="row">
         <div>
           <label for="garment">Garment photo</label>
-          <input id="garment" name="garment" type="file" accept="image/*" required>
+          <input id="garment" name="garment" type="file" accept="image/*">
         </div>
         <div>
           <label for="garment_type">How the garment is photographed</label>
@@ -159,8 +163,8 @@
         <span class="label" id="category-label">Garment category</span>
         <div class="chips" role="radiogroup" aria-labelledby="category-label">
           <button type="button" class="chip on" data-cat="tops" role="radio" aria-checked="true">Top / shirt / jacket</button>
-          <button type="button" class="chip" data-cat="bottoms" role="radio" aria-checked="false">Trousers / skirt</button>
-          <button type="button" class="chip" data-cat="one-pieces" role="radio" aria-checked="false">Dress / one-piece</button>
+          <button type="button" class="chip" data-cat="bottoms" role="radio" aria-checked="false" disabled title="IDM-VTON is an upper-body model: a trousers request comes back as a jacket on the chest">Trousers / skirt - not supported yet</button>
+          <button type="button" class="chip" data-cat="one-pieces" role="radio" aria-checked="false" disabled title="IDM-VTON is an upper-body model: a dress request comes back as its top half">Dress / one-piece - not supported yet</button>
         </div>
         <input type="hidden" id="category" name="category" value="tops">
         <div class="engine-note" id="category-note"></div>
@@ -208,7 +212,7 @@
   <p class="note">
     This page runs on a free instance: 0.1 CPU, and it sleeps when nobody is using
     it, so the first request after a quiet spell can take up to a minute to wake.
-    A try-on then takes 25-45 seconds of engine time here, and the round trip can
+    A try-on then takes 30-60 seconds of engine time here, and the round trip can
     reach a minute while the instance is waking - measured on this server, not
     estimated. The same code takes half a second on a normal core.
   </p>
@@ -237,7 +241,10 @@ fetch('/health').then((r) => r.json()).then((h) => {
     const info = h.engines && h.engines[opt.value];
     if (info && !info.available) {
       opt.disabled = true;
-      opt.textContent += ' - not on this server (' + info.reason + ')';
+      const why = /not importable|ModuleNotFound/i.test(info.reason || '')
+        ? 'the weights are not installed here'
+        : 'not available on this server';
+      opt.textContent += ' - ' + why;
     }
   }
   if (sel.options[sel.selectedIndex] && sel.options[sel.selectedIndex].disabled) {
@@ -348,11 +355,22 @@ if (navigator.canShare) {
 f.addEventListener('submit', async (e) => {
   e.preventDefault();
   const go = document.getElementById('go');
+  const progress = document.getElementById('progress');
+  // The browser's own "please select a file" bubble disappears and says nothing
+  // about which of the two photos is missing. Answer on the page instead.
+  const missing = [];
+  if (!document.getElementById('person').files.length) missing.push('a photo of the person');
+  if (!document.getElementById('garment').files.length) missing.push('a photo of the garment');
+  if (missing.length) {
+    progress.hidden = false;
+    progress.className = 'progress';
+    progress.textContent = 'Still needed: ' + missing.join(' and ') + '. Pick the files above, or press one of the model buttons in step 1.';
+    return;
+  }
   go.disabled = true; go.textContent = 'Working...';
   out.style.display = 'none';
   document.getElementById('try-composite').hidden = true;
   const started = performance.now();
-  const progress = document.getElementById('progress');
   progress.hidden = false;
   const say = (what) => {
     const secs = Math.round((performance.now() - started) / 1000);
