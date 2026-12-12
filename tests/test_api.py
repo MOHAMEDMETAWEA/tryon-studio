@@ -211,4 +211,5 @@ def test_the_served_page_carries_the_composite_label():
     page = client.get("/").text
     assert 'id="result-label"' in page
     assert "not a generated photograph" in page
-    assert "composite-baseline.png" in page
+    assert "rough-composite-preview.png" in page
+    assert "Save rough composite" in page
