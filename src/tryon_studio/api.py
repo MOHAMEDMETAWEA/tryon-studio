@@ -17,6 +17,8 @@ import tempfile
 import threading
 import time
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -31,11 +33,27 @@ from .engines.base import EngineFailed, EngineUnavailable, available_engines
 from .queue_render import RenderQueue, SpaceBackend
 from .safety import SafetyError
 
+logger = logging.getLogger("tryon_studio.api")
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    # Dependency diagnostics belong in operator logs, not public responses.
+    try:
+        for name, info in available_engines().items():
+            if not info["available"]:
+                logger.warning("engine %s unavailable: %s", name, info["reason"])
+    except Exception:  # noqa: BLE001 - keep liveness independent of optional engines
+        logger.exception("could not inspect engine availability at startup")
+    yield
+
+
 # The API docs are closed on the deployed service: nothing on the public page
 # links to them, and an endpoint map is free reconnaissance. Set TRYON_DOCS=1 to
 # get /docs and /openapi.json back for local work.
 _DOCS = os.environ.get("TRYON_DOCS") == "1"
 app = FastAPI(
+    lifespan=_lifespan,
     title="tryon-studio",
     version="0.1.0",
     docs_url="/docs" if _DOCS else None,
@@ -56,7 +74,6 @@ _KIOSK_CATALOG = _APP_DIR / "kiosk" / "catalog.json"
 # point counts against a per-IP window and fails closed with a message a visitor
 # can act on, instead of queueing until the instance dies.
 # ---------------------------------------------------------------------------
-logger = logging.getLogger("tryon_studio.api")
 
 _WINDOW_HITS: dict[str, list[float]] = {}
 _WINDOW_LOCK = threading.Lock()
@@ -260,13 +277,18 @@ def kiosk() -> str:
 
 
 @app.get("/health")
-def health() -> dict:
-    return {"ok": True, "engines": available_engines()}
+def health() -> dict[str, bool]:
+    return {"ok": True}
 
 
 @app.get("/engines")
-def engines() -> dict:
-    return available_engines()
+def engines() -> dict[str, list[str]]:
+    try:
+        offered = [name for name, info in available_engines().items() if info["available"]]
+    except Exception as exc:  # noqa: BLE001 - no internal details on the public route
+        logger.exception("could not inspect engine availability")
+        raise HTTPException(status_code=503, detail="Try-on methods are unavailable.") from exc
+    return {"engines": sorted(offered)}
 
 
 _ENABLE = os.environ.get("REAL_RENDER", "") == "1"
