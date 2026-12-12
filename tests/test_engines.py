@@ -41,9 +41,9 @@ def test_unknown_engine_is_refused():
         get_engine("midjourney")
 
 
-def test_engine_registry_lists_both():
+def test_engine_registry_lists_every_registered_engine():
     engines = available_engines()
-    assert set(engines) == {"composite", "fashn"}
+    assert set(engines) == {"composite", "fashn", "idm-vton"}
     assert engines["composite"]["available"] is True
 
 
