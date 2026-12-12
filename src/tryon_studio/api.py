@@ -9,6 +9,7 @@ returns one PNG plus the agent report.
 from __future__ import annotations
 
 import base64
+import contextlib
 import io
 import json
 import logging
@@ -96,6 +97,23 @@ def _retry_after(key: str, limit: int, window_s: float) -> float | None:
     return None
 
 
+# One render at a time on one core: a composite render measured 42.9 s of engine
+# time on the free instance (docs/demo-latency-20261209.md), so a second
+# simultaneous render does not run alongside the first, it halves both. The
+# in-flight counter refuses immediately instead of queueing.
+_RENDER_SLOTS = threading.BoundedSemaphore(int(os.environ.get("TRYON_CONCURRENCY", "1")))
+
+
+def _take_render_slot() -> None:
+    if not _RENDER_SLOTS.acquire(blocking=False):
+        raise HTTPException(status_code=429, detail=CAPACITY_MESSAGE, headers={"Retry-After": "30"})
+
+
+def _release_render_slot() -> None:
+    with contextlib.suppress(ValueError):  # released twice
+        _RENDER_SLOTS.release()
+
+
 def _limit(request: Request, bucket: str, limit: int, window_s: float) -> None:
     if limit <= 0:  # 0 disables the limit: local work and the test suite set it
         return
@@ -175,11 +193,7 @@ def counts_sentence(rows: list[dict], others: list[dict]) -> str:
     inputs = {r["input"] for r in rows}
     present = {r["category"] for r in rows}
     cats = [c for c in ("tops", "bottoms", "outerwear", "one-pieces") if c in present]
-    input_phrase = (
-        "both input styles"
-        if len(inputs) == 2
-        else f"{_word(len(inputs))} input styles"
-    )
+    input_phrase = "both input styles" if len(inputs) == 2 else f"{_word(len(inputs))} input styles"
     return (
         f"{_word(len(rows)).capitalize()} renders in all: the hero above and the "
         f"{_word(len(others))} below. {_word(len(garments)).capitalize()} garment types "
@@ -259,11 +273,7 @@ def kiosk() -> str:
         return "<h1>tryon-studio</h1><p>app/kiosk.html is missing from this deployment.</p>"
     html = _KIOSK.read_text()
     catalog = json.loads(_KIOSK_CATALOG.read_text())
-    block = (
-        "<script>window.__CATALOG__ = "
-        + json.dumps(catalog, ensure_ascii=False)
-        + ";</script>"
-    )
+    block = "<script>window.__CATALOG__ = " + json.dumps(catalog, ensure_ascii=False) + ";</script>"
     return html.replace("<!--CATALOG-->", block)
 
 
@@ -336,7 +346,9 @@ def render_result(job_id: str):
 def _bad_field(exc: str) -> str:
     """Turn a parser's enum message into something a caller can act on."""
     if "garment category" in exc:
-        return "That garment category is not one this service knows: use tops, bottoms or one-pieces."
+        return (
+            "That garment category is not one this service knows: use tops, bottoms or one-pieces."
+        )
     if "photo type" in exc:
         return "That garment photo type is not one this service knows: use flat-lay or model."
     return exc
@@ -407,6 +419,26 @@ async def tryon(
     steps: int = Form(30),
 ) -> JSONResponse:
     _limit(http_request, "tryon", TRYON_LIMIT, TRYON_WINDOW_S)
+    _take_render_slot()
+    try:
+        return await _tryon_body(
+            http_request, person, garment, category, garment_type, engine, consent, seed, steps
+        )
+    finally:
+        _release_render_slot()
+
+
+async def _tryon_body(
+    http_request: Request,
+    person: UploadFile,
+    garment: UploadFile,
+    category: str,
+    garment_type: str,
+    engine: str | None,
+    consent: bool,
+    seed: int,
+    steps: int,
+) -> JSONResponse:
     person_img = _decode(person, "person", await person.read())
     garment_img = _decode(garment, "garment", await garment.read())
     try:
@@ -448,9 +480,7 @@ async def tryon(
                         "fallback": "sample",
                         "fallback_reason": "engine_busy",
                     },
-                    "image_png_base64": base64.b64encode(buffer.getvalue()).decode(
-                        "ascii"
-                    ),
+                    "image_png_base64": base64.b64encode(buffer.getvalue()).decode("ascii"),
                 }
             )
         if isinstance(exc, EngineFailed):
@@ -515,10 +545,7 @@ def _preview(person: Image.Image, cut: dict, category: str) -> Image.Image:
     placement = garment_placement(person, category, crotch)
     warped = warp_garment(crop, placement, person.size)
     alpha = cv2.GaussianBlur(warped[:, :, 3].astype(np.float32) / 255.0, (0, 0), 1.5)
-    out = (
-        base * (1 - alpha[..., None])
-        + warped[:, :, :3].astype(np.float32) * alpha[..., None]
-    )
+    out = base * (1 - alpha[..., None]) + warped[:, :, :3].astype(np.float32) * alpha[..., None]
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
 
 
@@ -558,9 +585,7 @@ async def live_garment(
     key = hashlib.sha256(raw).hexdigest()[:16]
     _LIVE_CUTOUTS[key] = {
         "crop": crop,
-        "crotch": garment_crotch_fraction(crop[:, :, 3])
-        if category == "bottoms"
-        else None,
+        "crotch": garment_crotch_fraction(crop[:, :, 3]) if category == "bottoms" else None,
         "strategy": strategy,
         "coverage": round(coverage, 3),
     }
