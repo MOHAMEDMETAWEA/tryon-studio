@@ -136,8 +136,20 @@ def garment_cutout(garment: Image.Image, tolerance: float = 20.0) -> tuple[np.nd
         if _box_coverage(mask) < CUTOUT_FALLBACK_COVERAGE:
             from .inputs import segment_garment  # local: inputs imports this module
 
-            best, _strategy, coverage = segment_garment(garment)
+            # The fuller set includes GrabCut, which is the slow one: run it on a
+            # bounded copy (512 px long side) and lift the mask back, so a large
+            # product shot cannot turn a request into a minute of work.
+            w0, h0 = garment.size
+            scale = min(1.0, 512.0 / max(w0, h0))
+            small = (
+                garment
+                if scale >= 1.0
+                else garment.resize((max(1, round(w0 * scale)), max(1, round(h0 * scale))))
+            )
+            best, _strategy, coverage = segment_garment(small)
             if coverage > _box_coverage(mask):
+                if small.size != garment.size:
+                    best = cv2.resize(best, (w0, h0), interpolation=cv2.INTER_NEAREST)
                 mask = (best > 0).astype(np.uint8) * 255
     return mask, mask_bbox(mask)
 
