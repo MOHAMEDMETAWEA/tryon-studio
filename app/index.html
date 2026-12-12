@@ -24,6 +24,7 @@
   .out { margin-top: 24px; background: #fff; border: 1px solid #e3e4e8; border-radius: 12px; padding: 20px; display: none; }
   .frame { overflow-x: auto; }
   .out img { max-width: none; border-radius: 8px; display: block; }
+  .out img.example-image { max-width: 100%; height: auto; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { background: #fff; color: #14161a; border: 1px solid #d6d8dd; border-radius: 999px; padding: 9px 14px; font-size: 14px; font-weight: 500; cursor: pointer; }
   .chip.on { background: #14161a; color: #fff; border-color: #14161a; font-weight: 600; }
@@ -217,6 +218,7 @@
     <p class="result-expect" id="result-expect" hidden></p>
     <div class="actions">
       <button type="button" id="save" class="ghost">Save image</button>
+      <button type="button" id="retry-render" class="ghost" hidden>Retry with my photos</button>
       <button type="button" id="try-composite" class="ghost" hidden>Run the CPU composite instead</button>
       <button type="button" id="share" class="ghost" hidden>Share</button>
       <button type="button" id="again" class="ghost">Try another garment</button>
@@ -352,6 +354,12 @@ const meta = document.getElementById('meta');
 const imgEl = document.getElementById('img');
 let lastPng = null;
 let lastEngine = null;
+const saveBtn = document.getElementById('save');
+const retryBtn = document.getElementById('retry-render');
+const label = document.getElementById('result-label');
+const sizeEl = document.getElementById('result-size');
+const expectEl = document.getElementById('result-expect');
+retryBtn.addEventListener('click', () => f.requestSubmit());
 
 document.getElementById('again').addEventListener('click', () => {
   document.getElementById('garment').value = '';
@@ -368,7 +376,7 @@ document.getElementById('save').addEventListener('click', () => {
   if (!lastPng) return;
   const a = document.createElement('a');
   a.href = lastPng;
-  a.download = lastEngine === 'composite' ? 'composite-baseline.png' : 'tryon.png';
+  a.download = lastEngine === 'composite' ? 'rough-composite-preview.png' : 'tryon.png';
   a.click();
 });
 
@@ -378,9 +386,9 @@ if (navigator.canShare) {
   shareBtn.addEventListener('click', async () => {
     if (!lastPng) return;
     const blob = await (await fetch(lastPng)).blob();
-    const file = new File([blob], 'tryon.png', { type: 'image/png' });
+    const file = new File([blob], lastEngine === 'composite' ? 'rough-composite-preview.png' : 'tryon.png', { type: 'image/png' });
     if (navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: 'try-on' }); } catch (e) { /* user cancelled */ }
+      try { await navigator.share({ files: [file], title: lastEngine === 'composite' ? 'Rough composite preview' : 'Try-on' }); } catch (e) { /* user cancelled */ }
     }
   });
 }
@@ -402,6 +410,15 @@ f.addEventListener('submit', async (e) => {
   }
   go.disabled = true; go.textContent = 'Working...';
   out.style.display = 'none';
+  lastPng = null;
+  lastEngine = null;
+  imgEl.onload = null;
+  imgEl.classList.remove('example-image');
+  imgEl.removeAttribute('src');
+  imgEl.style.display = 'none';
+  label.hidden = sizeEl.hidden = expectEl.hidden = true;
+  label.textContent = '';
+  saveBtn.hidden = shareBtn.hidden = retryBtn.hidden = true;
   document.getElementById('try-composite').hidden = true;
   const started = performance.now();
   progress.hidden = false;
@@ -433,26 +450,41 @@ f.addEventListener('submit', async (e) => {
     fd.set('consent', document.getElementById('consent').checked ? 'true' : 'false');
     const r = await fetch('/tryon', { method: 'POST', body: fd });
     const data = await r.json();
-    if (!r.ok) { throw new Error(typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail)); }
+    if (!r.ok) {
+      if (data.detail?.code === 'engine_busy') {
+        label.hidden = false;
+        label.textContent = 'No image was generated. The shared model is busy and no sample is available.';
+        meta.textContent = 'Your uploaded photos are still selected. You can retry now or choose the CPU composite for a rough preview.';
+        retryBtn.hidden = false;
+        document.getElementById('try-composite').hidden = false;
+        out.style.display = 'block';
+        return;
+      }
+      throw new Error(typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail));
+    }
     if (data.report && data.report.fallback === 'sample') {
-      // The engine was busy, not broken. Show a real sample and say exactly what
-      // it is: a visitor should never meet the queue as an error page.
-      lastPng = 'data:image/png;base64,' + data.image_png_base64;
-      imgEl.src = lastPng;
-      const label = document.getElementById('result-label');
+      imgEl.src = 'data:image/png;base64,' + data.image_png_base64;
+      imgEl.alt = 'Example image, not made from your photos';
+      imgEl.classList.add('example-image');
+      imgEl.style.display = 'block';
       label.hidden = false;
-      label.textContent = 'The model is busy right now, so this is a real sample render made earlier with different photos. Your photos were not processed. Try again in a few minutes for a render of your own.';
-      meta.textContent = 'The model was busy. This sample was made earlier by the same model, with different photos.';
+      label.textContent = 'Example only. No result was generated from your photos.';
+      meta.textContent = 'The shared model is busy. This example was made earlier with different photos. You can retry using the same files.';
+      retryBtn.hidden = false;
+      document.getElementById('try-composite').hidden = false;
       out.style.display = 'block';
       return;
     }
     lastPng = 'data:image/png;base64,' + data.image_png_base64;
     lastEngine = data.report.engine;
+    imgEl.alt = 'Try-on result';
     imgEl.src = lastPng;
+    saveBtn.textContent = lastEngine === 'composite' ? 'Save rough composite' : 'Save image';
+    saveBtn.hidden = false;
+    shareBtn.hidden = !navigator.canShare;
     const rep = data.report;
     const secs = ((performance.now() - started) / 1000).toFixed(1);
     const attempt = (rep.steps || []).find((s) => s.name.startsWith('attempt'));
-    const label = document.getElementById('result-label');
     if (rep.engine === 'composite') {
       label.hidden = false;
       label.textContent = 'Composite baseline, not a generated photograph: the garment is warped onto a torso estimate and pasted as a panel. Edges, folds, lighting and fit are not modelled. The photographs in the gallery above come from the diffusion engine, which needs a GPU.';
@@ -460,7 +492,6 @@ f.addEventListener('submit', async (e) => {
       label.hidden = true;
       label.textContent = '';
     }
-    const sizeEl = document.getElementById('result-size');
     const frameEl = imgEl.parentElement;
     // The pixels are only known once the image has decoded. Reading naturalWidth
     // straight away prints "Native 0x0", which is worse than printing nothing.
@@ -474,9 +505,8 @@ f.addEventListener('submit', async (e) => {
     if (imgEl.complete && imgEl.naturalWidth) showSize(); else imgEl.onload = showSize;
     // What this category can and cannot promise, said under the image itself so
     // the limit travels with the result instead of living in a help page.
-    const expectEl = document.getElementById('result-expect');
     const expect = {
-      tops: 'Tops: the category this engine does best. Fabric detail is limited at the native size above - buttons, stitching and weave are approximations, not the garment.',
+      tops: 'This preview does not verify fit or reproduce details like buttons, stitching or weave.',
       bottoms: 'Trousers: not supported by this engine yet. A trousers request comes back as a jacket on the chest, so the page refuses it rather than faking it.',
       'one-pieces': 'Dresses and one-pieces: not supported by this engine yet. A dress request comes back as its top half, so the page refuses it rather than faking it.'
     }[document.getElementById('category').value] || '';
@@ -494,7 +524,7 @@ f.addEventListener('submit', async (e) => {
     // plainly and offer the composite that runs here, rather than a dead end.
     const gpuBusy = /no gpu was available|quota|retry later|busy|queue|not available|unavailable/i.test(raw);
     if (gpuBusy) {
-      human = 'The shared GPU did not answer, so the real render did not run. That is its queue, not a fault in your photos, and nothing was stored. You can press Generate again in a few minutes, or run the CPU composite now: it takes seconds and it says on the result that it is a paste, not a render.';
+      human = 'The shared model did not return a result. You can retry with the same files or choose the CPU composite for a rough preview.';
       document.getElementById('try-composite').hidden = false;
     } else if (/consent/i.test(raw)) {
       human = 'Tick the consent box at the bottom. The service will not process a photo of a person without it.';
