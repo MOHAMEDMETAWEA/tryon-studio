@@ -95,6 +95,16 @@ def detect_faces(img: Image.Image, min_size: int = 40) -> list[Box]:
     return sorted(boxes, key=lambda b: b.w * b.h, reverse=True)
 
 
+CUTOUT_FALLBACK_COVERAGE = 0.20  # below this, retry with the fuller strategy set
+
+
+def _box_coverage(mask: np.ndarray) -> float:
+    """Fraction of the mask's own bounding box that the mask fills."""
+    box = mask_bbox(mask)
+    inside = mask[box.y : box.y + box.h, box.x : box.x + box.w] > 0
+    return float(inside.mean()) if inside.size else 0.0
+
+
 def garment_cutout(garment: Image.Image, tolerance: float = 20.0) -> tuple[np.ndarray, Box]:
     """Return (alpha mask, bounding box) for a garment photo.
 
@@ -116,6 +126,19 @@ def garment_cutout(garment: Image.Image, tolerance: float = 20.0) -> tuple[np.nd
         mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
         mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
         mask = largest_component(mask)
+        # A white garment on a white background has almost no colour edge, so the
+        # border-colour mask above finds specks of texture instead of a garment:
+        # measured 4.4% of the garment box on
+        # examples/garment_formal_shirt_generated.png. The input gate's fuller
+        # strategy set (alpha, a tighter border colour, otsu, edges, grabcut) finds
+        # the same garment at 74%, so fall back to it rather than refusing a photo a
+        # customer will actually send.
+        if _box_coverage(mask) < CUTOUT_FALLBACK_COVERAGE:
+            from .inputs import segment_garment  # local: inputs imports this module
+
+            best, _strategy, coverage = segment_garment(garment)
+            if coverage > _box_coverage(mask):
+                mask = (best > 0).astype(np.uint8) * 255
     return mask, mask_bbox(mask)
 
 
@@ -213,6 +236,22 @@ def body_anchors(person: Image.Image) -> BodyAnchors:
     w, h = person.size
     faces = detect_faces(person)
     f = faces[0] if faces else None
+    if f is not None:
+        # A false positive here is not cosmetic: on VITON-HD image 00599_00 the
+        # detector returns a 555x555 "face" over the crossed arms, which puts the
+        # shoulder at row 1288 and the waist at row 2703 on a 1024-row photo. Every
+        # anchor clamps to the last row, the torso quad collapses to a line, and the
+        # garment is warped into a 3% patch on every garment tried (measured
+        # 2026-12-12, 13 of 15 failures in the 252-cell sweep). A face that leaves
+        # the body inside the frame is a face worth using; anything else falls
+        # through to the silhouette.
+        plausible = (
+            f.h <= 0.45 * h
+            and f.bottom < h
+            and f.bottom + WAIST_BELOW_CHIN * f.h < 0.98 * h
+        )
+        if not plausible:
+            f = None
     if f:
         chin, fh, cx = float(f.bottom), float(f.h), float(f.cx)
         return BodyAnchors(
