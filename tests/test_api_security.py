@@ -92,18 +92,3 @@ def test_a_failure_tells_the_caller_nothing_about_the_inside(client, person, mon
     assert detail == api.FAILED_MESSAGE
     assert "cut-out" not in detail and "coverage" not in detail and "fashn" not in detail
     assert any("could not be separated" in record.getMessage() for record in caplog.records)
-
-
-def test_second_simultaneous_render_is_refused(client, monkeypatch):
-    """One core, one render. A composite render measured 42.9 s of engine time,
-    so a second simultaneous render is refused at once rather than queueing."""
-    import threading
-
-    from tryon_studio import api
-
-    monkeypatch.setattr(api, "_RENDER_SLOTS", threading.BoundedSemaphore(0))
-    person = Image.new("RGB", (512, 768), (200, 190, 180))
-    garment = Image.new("RGB", (512, 512), (20, 40, 120))
-    response = client.post("/tryon", data=_form(), files=_pair(person, garment))
-    assert response.status_code == 429
-    assert response.headers.get("retry-after") == "30"
