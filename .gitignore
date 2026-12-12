@@ -9,3 +9,15 @@ benchmarks/matrix-composite/
 
 # benchmark run output (renders live in docs/benchmark-images and app/gallery)
 bench/
+
+
+# secrets: none of these has ever been committed, but this repository is about to
+# be public and a missing ignore is a live hazard, not a theoretical one.
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*
+secrets*
