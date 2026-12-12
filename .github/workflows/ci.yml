@@ -54,3 +54,30 @@ jobs:
         with:
           name: composite-output
           path: outputs/
+
+  health:
+    # A clean environment, the demo's own requirements, and the question nobody
+    # asked before 12 Dec 2026: is every engine the page offers actually
+    # runnable? That day a rebuild dropped gradio_client, and IDM-VTON - the
+    # page's default engine - went unavailable on a deploy Render called Live.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install the demo requirements into a clean environment
+        run: |
+          python -m venv /tmp/demo-env
+          /tmp/demo-env/bin/pip install -q --upgrade pip
+          /tmp/demo-env/bin/pip install -q -r requirements-demo.txt
+          /tmp/demo-env/bin/pip install -q --no-deps -e .
+      - name: Every engine the page offers must be runnable
+        run: |
+          PYTHONPATH=src /tmp/demo-env/bin/uvicorn tryon_studio.api:app --port 8123 &
+          for i in $(seq 1 40); do
+            curl -sf http://127.0.0.1:8123/health >/dev/null && break
+            sleep 1
+          done
+          PYTHONPATH=src /tmp/demo-env/bin/python scripts/health_gate.py --url http://127.0.0.1:8123
