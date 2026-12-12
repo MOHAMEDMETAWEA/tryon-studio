@@ -42,6 +42,6 @@ been run, whatever the code looks like.
   faces. When no face is found the torso estimate falls back to a centred
   portrait assumption, and the face-preservation check is skipped rather than
   guessed.
-* The quality engine outputs 576x864 px.
+* The quality engine outputs 576x768 px (the size the pipeline returns; the model card says 576x864).
 * The bundled FASHN human parser inherits the NVIDIA SegFormer source licence,
   which is not a clean commercial licence. See `docs/licences.md`.
