@@ -9,7 +9,6 @@ returns one PNG plus the agent report.
 from __future__ import annotations
 
 import base64
-import contextlib
 import io
 import json
 import logging
@@ -95,23 +94,6 @@ def _retry_after(key: str, limit: int, window_s: float) -> float | None:
         hits.append(now)
         _WINDOW_HITS[key] = hits
     return None
-
-
-# One render at a time on one core: a composite render measured 42.9 s of engine
-# time on the free instance (docs/demo-latency-20261209.md), so a second
-# simultaneous render does not run alongside the first, it halves both. The
-# in-flight counter refuses immediately instead of queueing.
-_RENDER_SLOTS = threading.BoundedSemaphore(int(os.environ.get("TRYON_CONCURRENCY", "1")))
-
-
-def _take_render_slot() -> None:
-    if not _RENDER_SLOTS.acquire(blocking=False):
-        raise HTTPException(status_code=429, detail=CAPACITY_MESSAGE, headers={"Retry-After": "30"})
-
-
-def _release_render_slot() -> None:
-    with contextlib.suppress(ValueError):  # released twice
-        _RENDER_SLOTS.release()
 
 
 def _limit(request: Request, bucket: str, limit: int, window_s: float) -> None:
@@ -419,26 +401,6 @@ async def tryon(
     steps: int = Form(30),
 ) -> JSONResponse:
     _limit(http_request, "tryon", TRYON_LIMIT, TRYON_WINDOW_S)
-    _take_render_slot()
-    try:
-        return await _tryon_body(
-            http_request, person, garment, category, garment_type, engine, consent, seed, steps
-        )
-    finally:
-        _release_render_slot()
-
-
-async def _tryon_body(
-    http_request: Request,
-    person: UploadFile,
-    garment: UploadFile,
-    category: str,
-    garment_type: str,
-    engine: str | None,
-    consent: bool,
-    seed: int,
-    steps: int,
-) -> JSONResponse:
     person_img = _decode(person, "person", await person.read())
     garment_img = _decode(garment, "garment", await garment.read())
     try:
