@@ -255,24 +255,35 @@ const MEASURED = {
   'one-pieces': 'Measured on this engine: the dress reads 1.1 delta E over the garment pixels, but the silhouette is partial (torso coverage 0.60) and the hem renders short.'
 };
 
-// Ask the server which engines this machine can actually run, and grey out the
-// rest with the reason. A disabled option beats a click that fails.
-fetch('/health').then((r) => r.json()).then((h) => {
-  const sel = document.getElementById('engine');
-  for (const opt of sel.options) {
-    const info = h.engines && h.engines[opt.value];
-    if (info && !info.available) {
+// The public list contains only methods visitors can select, not diagnostics.
+const methodSelect = document.getElementById('engine');
+const generateButton = document.getElementById('go');
+const methodStatus = document.createElement('p');
+methodStatus.className = 'engine-note';
+methodStatus.setAttribute('role', 'status');
+methodSelect.after(methodStatus);
+generateButton.disabled = true;
+methodStatus.textContent = 'Checking available methods…';
+fetch('/engines', {signal: AbortSignal.timeout(15000)}).then((r) => {
+  if (!r.ok) throw new Error('Methods unavailable');
+  return r.json();
+}).then(({engines}) => {
+  if (!Array.isArray(engines)) throw new Error('Invalid method list');
+  const offered = new Set(engines);
+  for (const opt of methodSelect.options) {
+    if (!opt.disabled && !offered.has(opt.value)) {
       opt.disabled = true;
-      const why = /not importable|ModuleNotFound/i.test(info.reason || '')
-        ? 'the weights are not installed here'
-        : 'not available on this server';
-      opt.textContent += ' - ' + why;
+      opt.textContent += ' - not available right now';
     }
   }
-  if (sel.options[sel.selectedIndex] && sel.options[sel.selectedIndex].disabled) {
-    sel.selectedIndex = 0;
+  if (methodSelect.selectedOptions[0]?.disabled) {
+    methodSelect.selectedIndex = [...methodSelect.options].findIndex((opt) => !opt.disabled);
   }
-}).catch(() => {});
+  generateButton.disabled = methodSelect.selectedIndex < 0;
+  methodStatus.textContent = generateButton.disabled ? 'No methods are available right now.' : '';
+}).catch(() => {
+  methodStatus.textContent = 'Could not check available methods. Reload the page to try again.';
+});
 
 // The category selector carries the engine's own record for that category: the
 // six measured pairs are not equally good, and the page should not imply they are.
@@ -508,4 +519,3 @@ f.addEventListener('submit', async (e) => {
 </script>
 </body>
 </html>
-
