@@ -22,12 +22,37 @@ def _png_bytes(image: Image.Image) -> bytes:
     return buffer.getvalue()
 
 
-def test_health_lists_every_registered_engine():
-    response = client.get("/health")
-    assert response.status_code == 200
-    body = response.json()
-    assert body["ok"] is True
-    assert set(body["engines"]) == {"composite", "fashn", "idm-vton"}
+def test_public_status_keeps_dependency_details_private(monkeypatch):
+    from tryon_studio import api
+
+    monkeypatch.setattr(
+        api,
+        "available_engines",
+        lambda: {
+            "composite": {"available": True, "reason": "internal details"},
+            "idm-vton": {"available": True, "reason": ""},
+            "fashn": {"available": False, "reason": "private diagnostic"},
+        },
+    )
+    health = client.get("/health")
+    assert health.status_code == 200
+    assert health.json() == {"ok": True}
+    engines = client.get("/engines")
+    assert engines.status_code == 200
+    assert engines.json() == {"engines": ["composite", "idm-vton"]}
+
+
+def test_engine_probe_failure_returns_a_generic_status(monkeypatch):
+    from tryon_studio import api
+
+    def unavailable():
+        raise RuntimeError("private diagnostic")
+
+    monkeypatch.setattr(api, "available_engines", unavailable)
+    assert client.get("/health").json() == {"ok": True}
+    response = client.get("/engines")
+    assert response.status_code == 503
+    assert response.json() == {"detail": "Try-on methods are unavailable."}
 
 
 def test_tryon_returns_an_image_and_a_report(person, garment):
