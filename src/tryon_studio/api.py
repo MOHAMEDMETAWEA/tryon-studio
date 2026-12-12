@@ -31,6 +31,8 @@ from .safety import SafetyError
 app = FastAPI(title="tryon-studio", version="0.1.0")
 _APP_DIR = Path(__file__).resolve().parents[2] / "app"
 _INDEX = _APP_DIR / "index.html"
+_KIOSK = _APP_DIR / "kiosk.html"
+_KIOSK_CATALOG = _APP_DIR / "kiosk" / "catalog.json"
 
 
 app.mount("/gallery", StaticFiles(directory=_APP_DIR / "gallery"), name="gallery")
@@ -163,6 +165,21 @@ async def _validation_error(_request, exc: RequestValidationError) -> JSONRespon
     else:
         detail = "This request is missing a required field."
     return JSONResponse(status_code=422, content={"detail": detail})
+
+
+@app.get("/kiosk", response_class=HTMLResponse)
+def kiosk() -> str:
+    """The shop-floor page: a rail of stored renders plus a photo path.
+
+    The rail costs no compute, and the live path is the same /tryon endpoint,
+    gated to the categories this engine can actually dress.
+    """
+    if not _KIOSK.exists():
+        return "<h1>tryon-studio</h1><p>app/kiosk.html is missing from this deployment.</p>"
+    html = _KIOSK.read_text()
+    catalog = json.loads(_KIOSK_CATALOG.read_text())
+    block = "<script>window.__CATALOG__ = " + json.dumps(catalog, ensure_ascii=False) + ";</script>"
+    return html.replace("<!--CATALOG-->", block)
 
 
 @app.get("/health")
