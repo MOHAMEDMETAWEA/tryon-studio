@@ -1,6 +1,7 @@
 # Running the quality path
 
-"Quality path" means the real engine: `--engine fashn`, 30 steps, output 576x864.
+"Quality path" means the real engine: `--engine fashn`, 30 steps, output 576x768 (the size the
+pipeline returns; the model card says 576x864).
 This page is the answer to "how do I run it, and where is the proof it runs".
 Every number below has a file next to it. If a number is not here, it has not been
 measured on that machine yet.
