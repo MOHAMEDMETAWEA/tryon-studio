@@ -1,7 +1,7 @@
 # What the hosted demo needs. The quality engine is not installed here: it needs
 # torch and about 7 GB of memory, so the page offers it but greys it out.
 numpy>=1.24
-pillow>=9.5
+pillow>=13.0.0
 opencv-python-headless>=4.8,<5
 fastapi>=0.110
 uvicorn>=0.27
@@ -9,6 +9,3 @@ python-multipart>=0.0.9
 # The pipeline's colour correction and verification import scikit-image at module
 # load, so the demo needs it even though the quality engine does not run here.
 scikit-image>=0.22
-# The idm-vton engine is a network client: it calls a public Hugging Face Space
-# instead of running weights here, so the demo needs only the Gradio client.
-gradio_client>=2.7,<3
