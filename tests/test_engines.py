@@ -361,3 +361,58 @@ def test_composite_never_returns_the_input_unchanged(person, garment):
     import numpy as np
 
     assert not np.array_equal(to_np(result.images[0]), to_np(person))
+
+
+def test_composite_refuses_source_background_rectangle(person, monkeypatch):
+    import numpy as np
+    from PIL import Image, ImageDraw
+
+    from tryon_studio.contracts import GarmentPhotoType
+    from tryon_studio.engines import composite
+    from tryon_studio.engines.base import EngineFailed
+    from tryon_studio.preprocess import Box
+
+    # An opaque mask framing a catalogue photo includes both backdrop edges.
+    photo = Image.new("RGB", (128, 128), (245, 245, 245))
+    ImageDraw.Draw(photo).ellipse((30, 30, 98, 98), fill=(208, 208, 208))
+    mask = np.full((128, 128), 255, dtype=np.uint8)
+    monkeypatch.setattr(composite, "garment_cutout", lambda _: (mask, Box(0, 0, 128, 128)))
+    request = _request(person, photo, garment_photo_type=GarmentPhotoType.FLAT_LAY)
+    with pytest.raises(EngineFailed, match="rectangle of source background"):
+        composite.CompositeEngine().run(request)
+
+
+def test_composite_checks_visible_destination_not_pose(monkeypatch, person, garment):
+    import numpy as np
+
+    from tryon_studio.engines import composite
+    from tryon_studio.engines.base import EngineFailed
+    from tryon_studio.preprocess import Box
+
+    # Keep the source pose fixed. Move only the warp to a valid torso or over
+    # the face and chin. Bypass face restoration to isolate the guard.
+    monkeypatch.setattr(composite, "detect_faces", lambda _: [Box(210, 70, 92, 100)])
+    monkeypatch.setattr(composite, "paste_face", lambda output, *_: output)
+    monkeypatch.setattr(composite, "_upper_face", lambda *_: Box(210, 70, 92, 100))
+    for top, bottom in ((240, 400), (100, 400)):
+        warped = np.zeros((person.height, person.width, 4), dtype=np.uint8)
+        warped[top:bottom, 210:302] = (235, 25, 40, 255)
+        monkeypatch.setattr(composite, "warp_garment", lambda *_, result=warped: result)
+        if top == 240:
+            assert composite.CompositeEngine().run(_request(person, garment)).images
+        else:
+            with pytest.raises(EngineFailed, match="face or neck"):
+                composite.CompositeEngine().run(_request(person, garment))
+
+
+def test_composite_refuses_degenerate_output(person, garment, monkeypatch):
+    import numpy as np
+
+    from tryon_studio.engines import composite
+    from tryon_studio.engines.base import EngineFailed
+
+    warped = np.zeros((person.height, person.width, 4), dtype=np.uint8)
+    warped[350:355, 240:250] = (235, 25, 40, 255)
+    monkeypatch.setattr(composite, "warp_garment", lambda *_, result=warped: result)
+    with pytest.raises(EngineFailed, match="plausible body region"):
+        composite.CompositeEngine().run(_request(person, garment))
