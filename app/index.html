@@ -211,10 +211,10 @@
 
   <p class="note">
     This page runs on a free instance: 0.1 CPU, and it sleeps when nobody is using
-    it, so the first request after a quiet spell can take up to a minute to wake.
-    A try-on then takes 30-60 seconds of engine time here, and the round trip can
-    reach a minute while the instance is waking - measured on this server, not
-    estimated. The same code takes half a second on a normal core.
+    it, so the first request after a quiet spell has to wake it first. Measured on
+    this server: a cold request took about 85 seconds end to end, of which 42.9
+    seconds was the engine. Once it is awake a try-on takes 30-60 seconds of engine
+    time. The same code takes half a second on a normal core.
   </p>
 
   <p class="note">
@@ -379,7 +379,7 @@ f.addEventListener('submit', async (e) => {
   const engineChoice = (document.getElementById('engine') || {}).value;
   const renderNote = engineChoice === 'idm-vton'
     ? 'Rendering on the shared GPU. This takes 30-60 seconds, and the queue can make it longer.'
-    : 'Rendering on one shared CPU core. This takes 25-45 seconds once the server is awake.';
+    : 'Rendering on one shared CPU core. This takes 30-60 seconds once the server is awake.';
   say('Sending the photos.');
   const tick = setInterval(() => {
     const secs = (performance.now() - started) / 1000;
