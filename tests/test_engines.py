@@ -300,15 +300,38 @@ def test_face_check_is_unverified_when_the_detector_itself_is_missing(monkeypatc
     assert any("no face cascade" in note for note in check.unverified)
 
 
-def test_composite_refuses_a_garment_it_cannot_separate(person):
-    """A white garment on a pale background used to return the person unchanged.
+def test_composite_refuses_a_frame_with_no_garment_in_it(person):
+    """A flat frame is not a garment photograph, and the engine must say so.
 
-    That is the one failure a try-on product must never ship: the input recorded
-    as a result. The engine now refuses with a reason instead.
+    The frame here is a single colour with **zero** contrast: every pixel is
+    (250, 250, 250), so there is no edge, no shape and nothing for any mask
+    strategy to find. That is the case this test owns. It is deliberately not a
+    near-invisible garment: a white shirt on a pale background is a photograph a
+    customer really sends, and it must be dressed, not refused
+    (`test_composite_dresses_a_white_shirt_on_a_pale_background`).
+    """
+    from PIL import Image
+
+    from tryon_studio.engines.base import EngineFailed
+
+    flat = Image.new("RGB", (600, 600), (250, 250, 250))
+    with pytest.raises(EngineFailed) as caught:
+        run_tryon(_request(person, flat), engine_name="composite")
+    assert "could not be separated" in str(caught.value)
+
+
+def test_composite_dresses_a_white_shirt_on_a_pale_background(person):
+    """A white garment on a white background MUST be dressed, not refused.
+
+    This is the input a shop actually sends: a white shirt photographed on a
+    white card. The single border-colour strategy found 4.4% of the garment box
+    and refused it; the fuller strategy set finds 74%. If someone narrows the
+    cut-out back to one strategy, this test fails rather than quietly turning a
+    real photograph into a refusal.
     """
     from PIL import Image, ImageDraw
 
-    from tryon_studio.engines.base import EngineFailed
+    from tryon_studio.imageops import to_np
 
     white_on_pale = Image.new("RGB", (600, 600), (247, 247, 248))
     draw = ImageDraw.Draw(white_on_pale)
@@ -316,9 +339,14 @@ def test_composite_refuses_a_garment_it_cannot_separate(person):
         [(200, 120), (400, 120), (430, 180), (400, 460), (200, 460), (170, 180)],
         fill=(252, 252, 253),
     )
-    with pytest.raises(EngineFailed) as caught:
-        run_tryon(_request(person, white_on_pale), engine_name="composite")
-    assert "could not be separated" in str(caught.value)
+    request = _request(person, white_on_pale)
+    result = run_tryon(request, engine_name="composite")
+    check = verify_result(request, result)
+    assert result.images, "the engine returned no image for a white garment on white"
+    assert check.status != "fail", check.failures
+    before = to_np(request.person.convert("RGB")).astype(float)
+    after = to_np(result.images[0].convert("RGB")).astype(float)
+    assert abs(after - before).mean() > 1.0, "the output is the input: nothing was dressed"
 
 
 def test_composite_never_returns_the_input_unchanged(person, garment):
