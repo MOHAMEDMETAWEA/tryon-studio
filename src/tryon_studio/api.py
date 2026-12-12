@@ -11,12 +11,15 @@ from __future__ import annotations
 import base64
 import io
 import json
+import logging
 import os
 import tempfile
+import threading
+import time
 import uuid
 from pathlib import Path
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -28,18 +31,92 @@ from .engines.base import EngineFailed, EngineUnavailable, available_engines
 from .queue_render import RenderQueue, SpaceBackend
 from .safety import SafetyError
 
-app = FastAPI(title="tryon-studio", version="0.1.0")
+# The API docs are closed on the deployed service: nothing on the public page
+# links to them, and an endpoint map is free reconnaissance. Set TRYON_DOCS=1 to
+# get /docs and /openapi.json back for local work.
+_DOCS = os.environ.get("TRYON_DOCS") == "1"
+app = FastAPI(
+    title="tryon-studio",
+    version="0.1.0",
+    docs_url="/docs" if _DOCS else None,
+    redoc_url="/redoc" if _DOCS else None,
+    openapi_url="/openapi.json" if _DOCS else None,
+)
 _APP_DIR = Path(__file__).resolve().parents[2] / "app"
 _INDEX = _APP_DIR / "index.html"
 _KIOSK = _APP_DIR / "kiosk.html"
 _KIOSK_CATALOG = _APP_DIR / "kiosk" / "catalog.json"
 
 
+# ---------------------------------------------------------------------------
+# Rate limits
+#
+# A real render is about 30 seconds of one free CPU core, so a handful of
+# simultaneous uploads is enough to take the site down. Every expensive entry
+# point counts against a per-IP window and fails closed with a message a visitor
+# can act on, instead of queueing until the instance dies.
+# ---------------------------------------------------------------------------
+logger = logging.getLogger("tryon_studio.api")
+
+_WINDOW_HITS: dict[str, list[float]] = {}
+_WINDOW_LOCK = threading.Lock()
+
+TRYON_LIMIT = int(os.environ.get("TRYON_LIMIT", "6"))
+TRYON_WINDOW_S = float(os.environ.get("TRYON_WINDOW_S", "600"))
+PREVIEW_LIMIT = int(os.environ.get("PREVIEW_LIMIT", "600"))
+PREVIEW_WINDOW_S = float(os.environ.get("PREVIEW_WINDOW_S", "60"))
+
+CAPACITY_MESSAGE = (
+    "This demo is at capacity right now. It runs on one free instance, so only a few "
+    "renders can run at a time. Try again in a few minutes."
+)
+FAILED_MESSAGE = (
+    "We could not make this try-on from those two images. Use a clear photo of one "
+    "person and a photo of one garment on a plain background, then try again."
+)
+
+
+def _client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+def _retry_after(key: str, limit: int, window_s: float) -> float | None:
+    """None when the caller may go ahead, otherwise seconds until it may."""
+    now = time.monotonic()
+    with _WINDOW_LOCK:
+        hits = [t for t in _WINDOW_HITS.get(key, []) if now - t < window_s]
+        if len(hits) >= limit:
+            _WINDOW_HITS[key] = hits
+            return max(1.0, window_s - (now - hits[0]))
+        hits.append(now)
+        _WINDOW_HITS[key] = hits
+    return None
+
+
+def _limit(request: Request, bucket: str, limit: int, window_s: float) -> None:
+    if limit <= 0:  # 0 disables the limit: local work and the test suite set it
+        return
+    wait = _retry_after(f"{bucket}:{_client_ip(request)}", limit, window_s)
+    if wait is not None:
+        raise HTTPException(
+            status_code=429,
+            detail=CAPACITY_MESSAGE,
+            headers={"Retry-After": str(int(wait))},
+        )
+
+
 app.mount("/gallery", StaticFiles(directory=_APP_DIR / "gallery"), name="gallery")
 # The engine's own renders, served as files rather than embedded blobs, so a
 # visitor can open one full size. Kept separate from /gallery so that nothing
 # on the page can confuse a generated photograph with the CPU composite.
-app.mount("/gallery-real", StaticFiles(directory=_APP_DIR / "gallery-real"), name="gallery-real")
+app.mount(
+    "/gallery-real",
+    StaticFiles(directory=_APP_DIR / "gallery-real"),
+    name="gallery-real",
+)
 
 
 _GALLERY_INDEX = _APP_DIR / "gallery-real" / "index.json"
@@ -198,6 +275,7 @@ _QUEUE = RenderQueue(SpaceBackend() if _ENABLE else None, Path(tempfile.gettempd
 
 @app.post("/render-request")
 async def render_request(
+    http_request: Request,
     person: UploadFile = File(...),
     garment: UploadFile = File(...),
     category: str = Form("tops"),
@@ -205,9 +283,11 @@ async def render_request(
     consent: bool = Form(False),
     adult: bool = Form(False),
 ) -> JSONResponse:
+    _limit(http_request, "render-request", TRYON_LIMIT, TRYON_WINDOW_S)
     if not (consent and adult):
         raise HTTPException(
-            status_code=400, detail="Both the consent box and the 18-or-over box must be ticked."
+            status_code=400,
+            detail="Both the consent box and the 18-or-over box must be ticked.",
         )
     try:
         slot = Category.parse(category)
@@ -229,7 +309,8 @@ def render_status(job_id: str) -> JSONResponse:
     job = _QUEUE.jobs.get(job_id)
     if job is None:
         raise HTTPException(
-            status_code=404, detail="Unknown job. It may have been cleared when the site restarted."
+            status_code=404,
+            detail="Unknown job. It may have been cleared when the site restarted.",
         )
     return JSONResponse(job.view())
 
@@ -309,6 +390,7 @@ def _busy_sample(slot: Category) -> Image.Image | None:
 
 @app.post("/tryon")
 async def tryon(
+    http_request: Request,
     person: UploadFile = File(...),
     garment: UploadFile = File(...),
     category: str = Form("tops"),
@@ -318,6 +400,7 @@ async def tryon(
     seed: int = Form(42),
     steps: int = Form(30),
 ) -> JSONResponse:
+    _limit(http_request, "tryon", TRYON_LIMIT, TRYON_WINDOW_S)
     person_img = _decode(person, "person", await person.read())
     garment_img = _decode(garment, "garment", await garment.read())
     try:
@@ -357,11 +440,19 @@ async def tryon(
                         "candidates": [],
                         "best_candidate_attempt": None,
                         "fallback": "sample",
-                        "fallback_reason": str(exc),
+                        "fallback_reason": "engine_busy",
                     },
                     "image_png_base64": base64.b64encode(buffer.getvalue()).decode("ascii"),
                 }
             )
+        if isinstance(exc, EngineFailed):
+            # A pipeline failure is the caller's photo pair, but the reason names
+            # internals a prober can use. Same sentence to everyone; the engine's
+            # own words go to the log.
+            logger.warning("tryon failed for %s: %s", _client_ip(http_request), exc)
+            raise HTTPException(status_code=400, detail=FAILED_MESSAGE) from exc
+        # Consent and an unknown engine name are the caller's own mistakes, and the
+        # message that names them is the fix, not a leak.
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if not report.images:
         raise HTTPException(status_code=422, detail={"report": report.to_dict()})
@@ -407,7 +498,8 @@ def _preview(person: Image.Image, cut: dict, category: str) -> Image.Image:
     if max(w, h) > _LIVE_SIDE:
         scale = _LIVE_SIDE / max(w, h)
         person = person.resize(
-            (max(1, round(w * scale)), max(1, round(h * scale))), Image.Resampling.BILINEAR
+            (max(1, round(w * scale)), max(1, round(h * scale))),
+            Image.Resampling.BILINEAR,
         )
     base = to_np(person).astype(np.float32)
     crop = cut["crop"]
@@ -426,8 +518,11 @@ def live_page() -> str:
 
 @app.post("/live/garment")
 async def live_garment(
-    garment: UploadFile = File(...), category: str = Form("tops")
+    http_request: Request,
+    garment: UploadFile = File(...),
+    category: str = Form("tops"),
 ) -> JSONResponse:
+    _limit(http_request, "live-garment", PREVIEW_LIMIT, PREVIEW_WINDOW_S)
     raw = await garment.read()
     image = _decode(garment, "garment", raw)
     mask, strategy, coverage = segment_garment(image)
@@ -470,10 +565,12 @@ async def live_garment(
 
 @app.post("/live/frame")
 async def live_frame(
+    http_request: Request,
     frame: UploadFile = File(...),
     garment_id: str = Form(...),
     category: str = Form("tops"),
 ) -> Response:
+    _limit(http_request, "live-frame", PREVIEW_LIMIT, PREVIEW_WINDOW_S)
     cut = _LIVE_CUTOUTS.get(garment_id)
     if cut is None:
         raise HTTPException(

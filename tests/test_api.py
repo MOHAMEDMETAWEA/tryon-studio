@@ -176,7 +176,7 @@ def test_the_served_page_tells_the_visitor_what_the_wait_is():
     page = client.get("/").text
     assert 'id="progress"' in page
     assert "Waking the free instance" in page
-    assert "25-45 seconds" in page
+    assert "30-60 seconds" in page
     assert "Tick the consent box" in page
 
 
