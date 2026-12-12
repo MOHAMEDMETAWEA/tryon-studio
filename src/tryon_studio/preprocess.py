@@ -246,9 +246,7 @@ def body_anchors(person: Image.Image) -> BodyAnchors:
         # the body inside the frame is a face worth using; anything else falls
         # through to the silhouette.
         plausible = (
-            f.h <= 0.45 * h
-            and f.bottom < h
-            and f.bottom + WAIST_BELOW_CHIN * f.h < 0.98 * h
+            f.h <= 0.45 * h and f.bottom < h and f.bottom + WAIST_BELOW_CHIN * f.h < 0.98 * h
         )
         if not plausible:
             f = None
