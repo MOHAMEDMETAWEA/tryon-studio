@@ -96,6 +96,7 @@ def detect_faces(img: Image.Image, min_size: int = 40) -> list[Box]:
 
 
 CUTOUT_FALLBACK_COVERAGE = 0.20  # below this, retry with the fuller strategy set
+FLAT_FRAME_STD = 2.0  # below this colour spread the frame has nothing to segment
 
 
 def _box_coverage(mask: np.ndarray) -> float:
@@ -133,7 +134,11 @@ def garment_cutout(garment: Image.Image, tolerance: float = 20.0) -> tuple[np.nd
         # strategy set (alpha, a tighter border colour, otsu, edges, grabcut) finds
         # the same garment at 74%, so fall back to it rather than refusing a photo a
         # customer will actually send.
-        if _box_coverage(mask) < CUTOUT_FALLBACK_COVERAGE:
+        # A frame with no structure has nothing to segment: every strategy would
+        # report specks, and GrabCut on a featureless image does not converge
+        # quickly (measured: over 100 s on a flat 600x600 frame). Refuse it the way
+        # the engine always has instead of hunting for a garment that is not there.
+        if _box_coverage(mask) < CUTOUT_FALLBACK_COVERAGE and float(np.std(rgb)) >= FLAT_FRAME_STD:
             from .inputs import segment_garment  # local: inputs imports this module
 
             # The fuller set includes GrabCut, which is the slow one: run it on a
