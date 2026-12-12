@@ -30,6 +30,9 @@
   .chip:hover:not(.on) { border-color: #8a8f98; }
   .chip:disabled { color: #8a8f98; background: #f2f3f5; border-style: dashed; cursor: not-allowed; }
   .result-size { margin: 10px 0 0; font-size: 13px; color: #55595f; }
+  .result-expect { margin: 10px 0 0; font-size: 13.5px; color: #14161a; background: #f4f7f5; border: 1px solid #cfe0d6; border-radius: 8px; padding: 10px 12px; }
+  .sweep { margin: 14px 0 6px; font-size: 13.5px; color: #55595f; }
+  .tips-bad li { color: #6b4a00; }
   .progress { margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; background: #eef2ff; border: 1px solid #c9d4f5; color: #22336b; font-size: 14px; }
   .progress b { font-variant-numeric: tabular-nums; }
   .label { margin: 0 0 12px; padding: 10px 12px; border-radius: 8px; background: #fff6e5; border: 1px solid #f0d49b; color: #6b4a00; font-size: 14px; }
@@ -136,10 +139,21 @@
       </div>
       <ul class="tips">
         <li>Full body from head to toe, or a selfie - one person, nobody else in frame.</li>
-        <li>Good light, clean background, no clutter.</li>
-        <li>Stand tall, hands visible and out of pockets.</li>
+        <li>Stand tall, facing the camera, hands visible and out of pockets.</li>
         <li>Fitted clothing; baggy outfits distort the result.</li>
         <li>No photos of children. You must be 18 or over to use this.</li>
+      </ul>
+      <p class="sweep">These four are not guesses: they are the conditions that failed in our
+      own 252-cell test sweep, so they are listed before you upload rather than after the
+      render disappoints.</p>
+      <ul class="tips tips-bad">
+        <li>A head covering, or long hair falling over the shoulders: the face stops being
+        detectable in the output (all 12 covered-head cells did not pass, 8 of 12 long-hair
+        cells).</li>
+        <li>A turned, three-quarter pose: 4 of 12 cells did not pass. Face the camera.</li>
+        <li>A white garment on a white background: the cut-out found 4% of the garment before
+        the fix, so the render had almost nothing to place.</li>
+        <li>Two people in frame: refused, because the service dresses one person.</li>
       </ul>
       <div class="engine-note" id="person-note">Your photo stays in this browser tab and is sent once per render. Nothing is stored on the server.</div>
     </div>
@@ -200,6 +214,7 @@
     <p class="label" id="result-label" hidden></p>
     <div class="frame"><img id="img" alt="result"></div>
     <p class="result-size" id="result-size" hidden></p>
+    <p class="result-expect" id="result-expect" hidden></p>
     <div class="actions">
       <button type="button" id="save" class="ghost">Save image</button>
       <button type="button" id="try-composite" class="ghost" hidden>Run the CPU composite instead</button>
@@ -208,6 +223,13 @@
     </div>
     <div class="meta" id="meta"></div>
   </div>
+
+  <p class="note">
+    This is a picture, not a fitting room. It does not measure you, recommend a size,
+    or say whether a garment will fit; the products sold to retailers as fitting rooms
+    do that with body measurement, and this one does not. What it does is put the
+    garment on the person, and every result says which engine made it and how long it took.
+  </p>
 
   <p class="note">
     This page runs on a free instance: 0.1 CPU, and it sleeps when nobody is using
@@ -439,6 +461,16 @@ f.addEventListener('submit', async (e) => {
         (frameEl.clientWidth < w ? '. Your window is narrower than the image, so scroll sideways to see all of it.' : '.');
     };
     if (imgEl.complete && imgEl.naturalWidth) showSize(); else imgEl.onload = showSize;
+    // What this category can and cannot promise, said under the image itself so
+    // the limit travels with the result instead of living in a help page.
+    const expectEl = document.getElementById('result-expect');
+    const expect = {
+      tops: 'Tops: the category this engine does best. Fabric detail is limited at the native size above - buttons, stitching and weave are approximations, not the garment.',
+      bottoms: 'Trousers: not supported by this engine yet. A trousers request comes back as a jacket on the chest, so the page refuses it rather than faking it.',
+      'one-pieces': 'Dresses and one-pieces: not supported by this engine yet. A dress request comes back as its top half, so the page refuses it rather than faking it.'
+    }[document.getElementById('category').value] || '';
+    expectEl.hidden = !expect;
+    expectEl.textContent = expect;
     imgEl.style.display = 'block';
     meta.innerHTML = `engine <code>${rep.engine}</code> - ${secs}s round trip - ` +
       `attempts ${rep.attempts} - engine time ${rep.elapsed_s}s` +
@@ -466,6 +498,7 @@ f.addEventListener('submit', async (e) => {
     imgEl.removeAttribute('src');
     imgEl.style.display = 'none';
     document.getElementById('result-size').hidden = true;
+    document.getElementById('result-expect').hidden = true;
   } finally {
     clearInterval(tick);
     progress.hidden = true;
