@@ -383,7 +383,14 @@ def _decode(upload: UploadFile, field: str, raw: bytes) -> Image.Image:
 # when it is busy rather than broken, and the sample shown in place of a failure.
 # Only tops: the idm-vton engine cannot dress anything else, and swapping a
 # sample for a real refusal would hide that limit.
-_BUSY_MARKERS = ("no gpu was available", "quota", "retry later", "busy", "queue")
+_BUSY_MARKERS = (
+    "no gpu was available",
+    "quota",
+    "zerogpu runs limit",
+    "retry later",
+    "busy",
+    "queue",
+)
 _SAMPLE_BY_CATEGORY = {Category.TOPS: "tee.png"}
 
 
@@ -397,9 +404,10 @@ def _busy_sample(slot: Category) -> Image.Image | None:
 
     Only app/samples: those came from the same engine the page names. The
     gallery holds renders from a different model, which would make a "sample
-    from this engine" line untrue.
+    from this engine" line untrue. Leave disabled unless this exact asset has
+    been cleared for the deployment audience.
     """
-    if slot is not Category.TOPS:
+    if slot is not Category.TOPS or os.environ.get("TRYON_CLEARED_BUSY_SAMPLE") != "1":
         return None
     path = _APP_DIR / "samples" / _SAMPLE_BY_CATEGORY[slot]
     if not path.exists():
@@ -443,18 +451,22 @@ async def tryon(
     try:
         report = TryOnAgent(engine_name=engine).run(request)
     except (SafetyError, EngineUnavailable, EngineFailed) as exc:
-        # A visitor should never meet a third-party queue as the product. When the
-        # engine is merely busy, show a real sample render and say plainly that
-        # their photos were not processed. The engine's own words still travel in
-        # fallback_reason, for the log.
-        sample = _busy_sample(slot) if _is_busy(str(exc)) else None
+        # Only the explicit IDM-VTON path can show its labelled sample. Other
+        # engines and non-render errors must not be turned into sample results.
+        busy = (
+            isinstance(exc, EngineFailed)
+            and (engine or "").strip().lower() == "idm-vton"
+            and slot is Category.TOPS
+            and _is_busy(str(exc))
+        )
+        sample = _busy_sample(slot) if busy else None
         if sample is not None:
             buffer = io.BytesIO()
             sample.save(buffer, format="PNG")
             return JSONResponse(
                 {
                     "report": {
-                        "engine": engine or "idm-vton",
+                        "engine": "idm-vton",
                         "attempts": 0,
                         "elapsed_s": 0.0,
                         "steps": [],
@@ -467,6 +479,11 @@ async def tryon(
                     "image_png_base64": base64.b64encode(buffer.getvalue()).decode("ascii"),
                 }
             )
+        if busy:
+            raise HTTPException(
+                status_code=503,
+                detail={"code": "engine_busy", "message": "The shared try-on model is busy."},
+            ) from exc
         if isinstance(exc, EngineFailed):
             # A pipeline failure is the caller's photo pair, but the reason names
             # internals a prober can use. Same sentence to everyone; the engine's
