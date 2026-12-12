@@ -65,3 +65,14 @@ def garment_path(tmp_path, garment) -> Path:
     path = tmp_path / "garment.png"
     garment.save(path)
     return path
+
+
+@pytest.fixture(autouse=True)
+def _no_rate_limit(monkeypatch):
+    """The per-IP limiter is process state, and the API tests post more than the
+    window allows. `tests/test_api_security.py` sets its own limit and clears it."""
+    from tryon_studio import api
+
+    monkeypatch.setattr(api, "TRYON_LIMIT", 0, raising=False)
+    monkeypatch.setattr(api, "PREVIEW_LIMIT", 0, raising=False)
+    api._WINDOW_HITS.clear()
