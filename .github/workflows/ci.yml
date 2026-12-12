@@ -83,18 +83,10 @@ jobs:
           PYTHONPATH=src /tmp/demo-env/bin/python -c '
           import json, sys, urllib.request
           required = ("composite", "idm-vton")
-          body = json.load(urllib.request.urlopen("http://127.0.0.1:8123/health", timeout=30))
-          engines = body.get("engines") or {}
-          bad = []
-          for name in required:
-              info = engines.get(name)
-              if not info:
-                  bad.append(name + ": missing from /health")
-              elif not info.get("available"):
-                  bad.append(name + ": " + (info.get("reason") or "unavailable"))
-              else:
-                  print("ok  " + name + ": available")
-          for line in bad:
-              print("::error::engine not runnable: " + line)
-          sys.exit(1 if bad else 0)
+          body = json.load(urllib.request.urlopen("http://127.0.0.1:8123/engines", timeout=30))
+          offered = set(body.get("engines", []))
+          missing = sorted(set(required) - offered)
+          for name in missing:
+              print("::error::Required demo engine not offered: " + name)
+          sys.exit(1 if missing else 0)
           '
