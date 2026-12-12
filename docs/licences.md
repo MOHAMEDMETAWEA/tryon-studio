@@ -15,7 +15,9 @@ Apache-2.0.
   replaces it locally, but the page renders came from the hosted Space. Unconfirmed.
   https://huggingface.co/fashn-ai/fashn-vton-1.5
   https://github.com/fashn-AI/fashn-vton-1.5
-* Model: 972M-parameter MMDiT, pixel space, 576x864 output, mask-free by default.
+* Model: 972M-parameter MMDiT, pixel space, mask-free by default. The model card says 576x864
+  output; the pipeline in this repository returns **576x768**, which is the size every render in
+  `app/gallery-real/` and `docs/benchmarks.md` actually is.
 * Documented requirements: ~8 GB VRAM, ~5 s per image on an H100.
 * **The bundled human parser is gone from our path.** Its model card
   (https://huggingface.co/fashn-ai/fashn-human-parser) declares
