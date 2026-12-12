@@ -80,4 +80,21 @@ jobs:
             curl -sf http://127.0.0.1:8123/health >/dev/null && break
             sleep 1
           done
-          PYTHONPATH=src /tmp/demo-env/bin/python scripts/health_gate.py --url http://127.0.0.1:8123
+          PYTHONPATH=src /tmp/demo-env/bin/python -c '
+          import json, sys, urllib.request
+          required = ("composite", "idm-vton")
+          body = json.load(urllib.request.urlopen("http://127.0.0.1:8123/health", timeout=30))
+          engines = body.get("engines") or {}
+          bad = []
+          for name in required:
+              info = engines.get(name)
+              if not info:
+                  bad.append(name + ": missing from /health")
+              elif not info.get("available"):
+                  bad.append(name + ": " + (info.get("reason") or "unavailable"))
+              else:
+                  print("ok  " + name + ": available")
+          for line in bad:
+              print("::error::engine not runnable: " + line)
+          sys.exit(1 if bad else 0)
+          '
