@@ -7,11 +7,11 @@ that erases the number it replaced is how a baseline stops being a baseline.
 | run | commit | tree dirty | measured at |
 | --- | --- | --- | --- |
 | 5ad3968 2026-12-06 | 5ad3968 | no | 2026-12-06T07:17:00+00:00 |
-| 6b5d39a+dirty 2026-12-13 | 6b5d39a | yes | 2026-12-13T11:56:20+00:00 |
+| 6b5d39a 2026-12-13 | 6b5d39a | no | 2026-12-13T12:06:00+00:00 |
 
 ## Verdicts by run
 
-| pair | criterion | 5ad3968 2026-12-06 | 6b5d39a+dirty 2026-12-13 |
+| pair | criterion | 5ad3968 2026-12-06 | 6b5d39a 2026-12-13 |
 | --- | --- | --- | --- |
 | t-shirt | colour accuracy | yes | **NO** |
 | t-shirt | texture retention | yes | yes |
@@ -202,7 +202,7 @@ that erases the number it replaced is how a baseline stops being a baseline.
 | resolution | native 576x768 vs input 576x768 | pass | the engine keeps the input's resolution |
 | print floor | native short side 576 (brand product pages need 1500+) | **FAIL** | below the brand print floor; a property of the engine and the input, not of one run |
 
-## Measurements, 6b5d39a+dirty 2026-12-13
+## Measurements, 6b5d39a 2026-12-13
 
 ### t-shirt (tops)
 
@@ -218,7 +218,7 @@ that erases the number it replaced is how a baseline stops being a baseline.
 | resolution mismatch | garment/face detail ratio 0.61 (min 0.35) | pass | garment and person are equally sharp |
 | face integrity | face SSIM 0.984 (min 0.85) | pass | the face is structurally intact |
 | hand/skin integrity | skin SSIM 0.999 (min 0.90), skin area ratio 0.98 (0.7-1.4) | pass | hands and arms survive, with skin where it was |
-| background integrity | background SSIM 0.992 (min 0.98) | pass | the background is unchanged |
+| background integrity | background SSIM 0.991 (min 0.98) | pass | the background is unchanged |
 | resolution | native 576x768 vs input 576x768 | pass | the engine keeps the input's resolution |
 | print floor | native short side 576 (brand product pages need 1500+) | **FAIL** | below the brand print floor; a property of the engine and the input, not of one run |
 
@@ -290,7 +290,7 @@ that erases the number it replaced is how a baseline stops being a baseline.
 | resolution mismatch | garment/face detail ratio 0.18 (min 0.35) | **FAIL** | the garment is softer than the person: a resolution mismatch |
 | face integrity | face SSIM 0.985 (min 0.85) | pass | the face is structurally intact |
 | hand/skin integrity | skin SSIM 0.998 (min 0.90), skin area ratio 0.99 (0.7-1.4) | pass | hands and arms survive, with skin where it was |
-| background integrity | background SSIM 0.990 (min 0.98) | pass | the background is unchanged |
+| background integrity | background SSIM 0.989 (min 0.98) | pass | the background is unchanged |
 | resolution | native 576x768 vs input 576x768 | pass | the engine keeps the input's resolution |
 | print floor | native short side 576 (brand product pages need 1500+) | **FAIL** | below the brand print floor; a property of the engine and the input, not of one run |
 
