@@ -9,11 +9,11 @@ choice. Established 2026-12-13 on the pinned commit
 | category | `segmentation_free` | status |
 | --- | --- | --- |
 | `tops` | `True` (maskless) | established: the six-cell run, every top worn correctly |
-| `one-pieces` | `False` (masked) | established: the A/B below, jeans removed |
+| `one-pieces` | `False` (masked) on our cell | the A/B below removes the jeans; see the counterexample before treating this as the model's behaviour |
 | `bottoms` | untested | trousers masked is the next cell; do not publish a bottoms setting before it runs |
 
-A single global setting is wrong. The two categories need opposite modes, so the
-choice has to be made per category, at the call site and in the buyer surface.
+The two categories we have run need opposite modes on the same person image, so a
+single global setting is wrong at the call site.
 
 ## Evidence: one variable, one cell
 
@@ -29,7 +29,27 @@ Images: `evaluation-images/dress-black-8steps-maskless.jpg` and
 `evaluation-images/dress-black-8steps-masked.jpg`.
 
 The maskless arm reproduces the defect recorded in the twelve-step dress cell of
-the six-cell run, so it is not a one-off.
+the six-cell run, so it is not a one-off on this input.
+
+## What this does not say: a clean one-piece render exists
+
+The live demo serves a black slip dress rendered by the same FASHN v1.5 at 30
+steps on a different person image, and it has no jeans under the hem - the
+garment ends where the garment ends. So maskless one-pieces do not always keep
+the lower body: on our cell they do, at 8 and at 12 steps, and at 30 steps on
+another input they do not.
+
+That leaves two variables untested - step count and the person image - and it
+means the honest statement is narrower than "one-pieces need masked mode":
+
+- On our person image, maskless keeps the jeans and masked removes them.
+- Masked removes them at a visible cost to the drape.
+- Something else (steps, the input, or both) can also remove them, and until
+  that is isolated, masked is a fix for this input, not a rule for the model.
+
+The experiment that would settle it: the same cell at 30 steps, maskless, on the
+same person image. If the jeans go, the mode was never the cause and the rule
+above should be withdrawn rather than patched.
 
 ## Why the mode decides this
 
