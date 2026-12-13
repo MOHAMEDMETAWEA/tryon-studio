@@ -19,6 +19,8 @@ import time
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as _dist_version
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -282,10 +284,8 @@ def health() -> dict[str, object]:
     # whether the upload decoder is the patched one, and it cannot be read
     # from anywhere else on a public surface.
     try:
-        from importlib.metadata import version as _dist_version
-
         pillow = _dist_version("Pillow")
-    except Exception:  # pragma: no cover - metadata missing in odd builds
+    except PackageNotFoundError:  # pragma: no cover - metadata missing in odd builds
         pillow = "unknown"
     return {"ok": True, "pillow": pillow}
 
