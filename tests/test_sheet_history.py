@@ -88,3 +88,28 @@ def test_provenance_reports_a_commit_and_a_clean_flag():
 
 def test_empty_history_renders_without_crashing():
     assert "No runs recorded yet" in render_history([], "bench")
+
+
+def test_a_failed_rename_leaves_the_earlier_history_intact(tmp_path, monkeypatch):
+    # append_run used to write the history in place, so a crash or a full disk between the
+    # write and the close truncated the file the append-only rule exists to protect. The
+    # write now goes to a sibling temp file and is renamed over the original; this kills the
+    # rename and checks the earlier column is still there.
+    import pytest
+
+    from tryon_studio import sheet
+
+    path = tmp_path / "history.json"
+    append_run(path, {"engine": "composite", "commit": "aaa", "pairs": []})
+    before = path.read_text()
+
+    def boom(src, dst):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(sheet.os, "replace", boom)
+    with pytest.raises(OSError):
+        append_run(path, {"engine": "fashn", "commit": "bbb", "pairs": []})
+
+    assert path.read_text() == before
+    assert [run["commit"] for run in json.loads(path.read_text())] == ["aaa"]
+    assert not (tmp_path / "history.json.tmp").exists()

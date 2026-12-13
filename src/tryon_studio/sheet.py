@@ -13,6 +13,7 @@ commit that produced it.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 from datetime import datetime, timezone
@@ -73,7 +74,17 @@ def append_run(path: str | Path, run: dict) -> list[dict]:
     runs.append(run)
     file = Path(path)
     file.parent.mkdir(parents=True, exist_ok=True)
-    file.write_text(json.dumps(runs, indent=1))
+    # Write beside the history and rename over it. Writing in place would let a crash or a
+    # full disk truncate the one file whose whole purpose is that nothing is lost, and the
+    # append-only promise would be intent rather than behaviour. os.replace is atomic on
+    # POSIX, so a reader sees either the old history or the new one, never a half file.
+    tmp = file.with_name(file.name + ".tmp")
+    tmp.write_text(json.dumps(runs, indent=1))
+    try:
+        os.replace(tmp, file)
+    except OSError:
+        tmp.unlink(missing_ok=True)
+        raise
     return runs
 
 
