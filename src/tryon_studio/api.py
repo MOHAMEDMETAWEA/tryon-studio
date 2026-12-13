@@ -277,8 +277,17 @@ def kiosk() -> str:
 
 
 @app.get("/health")
-def health() -> dict[str, bool]:
-    return {"ok": True}
+def health() -> dict[str, object]:
+    # One extra key, on purpose: the deployed Pillow version is what decides
+    # whether the upload decoder is the patched one, and it cannot be read
+    # from anywhere else on a public surface.
+    try:
+        from importlib.metadata import version as _dist_version
+
+        pillow = _dist_version("Pillow")
+    except Exception:  # pragma: no cover - metadata missing in odd builds
+        pillow = "unknown"
+    return {"ok": True, "pillow": pillow}
 
 
 @app.get("/engines")

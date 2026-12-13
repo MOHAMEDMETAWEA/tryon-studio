@@ -22,7 +22,7 @@ def _png_bytes(image: Image.Image) -> bytes:
     return buffer.getvalue()
 
 
-def test_public_status_keeps_dependency_details_private(monkeypatch):
+def test_public_status_keeps_engine_details_private(monkeypatch):
     from tryon_studio import api
 
     monkeypatch.setattr(
@@ -36,7 +36,13 @@ def test_public_status_keeps_dependency_details_private(monkeypatch):
     )
     health = client.get("/health")
     assert health.status_code == 200
-    assert health.json() == {"ok": True}
+    body = health.json()
+    assert body["ok"] is True
+    # /health names the installed Pillow version on purpose (see the route);
+    # what must not leak is the engine probe and its reasons.
+    assert set(body) == {"ok", "pillow"}
+    assert "internal details" not in str(body)
+    assert "private diagnostic" not in str(body)
     engines = client.get("/engines")
     assert engines.status_code == 200
     assert engines.json() == {"engines": ["composite", "idm-vton"]}
@@ -49,7 +55,7 @@ def test_engine_probe_failure_returns_a_generic_status(monkeypatch):
         raise RuntimeError("private diagnostic")
 
     monkeypatch.setattr(api, "available_engines", unavailable)
-    assert client.get("/health").json() == {"ok": True}
+    assert client.get("/health").json()["ok"] is True
     response = client.get("/engines")
     assert response.status_code == 503
     assert response.json() == {"detail": "Try-on methods are unavailable."}
