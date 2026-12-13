@@ -278,16 +278,33 @@ def kiosk() -> str:
     return html.replace("<!--CATALOG-->", block)
 
 
+# The first Pillow release with the upload-decoder fix this service needs.
+_PILLOW_PATCHED_FLOOR = (13, 0, 0)
+
+
+def _pillow_patched() -> bool:
+    """Whether the installed Pillow is at or above the patched floor.
+
+    Deliberately a boolean: the version itself never leaves the process, because
+    naming the exact build on a public surface tells anyone which one to attack.
+    A pre-release or an unparsable version counts as not patched.
+    """
+    try:
+        raw = _dist_version("Pillow")
+    except PackageNotFoundError:  # pragma: no cover - metadata missing in odd builds
+        return False
+    parts = raw.split(".")
+    if len(parts) < 3 or not all(part.isdigit() for part in parts[:3]):
+        return False
+    return tuple(int(part) for part in parts[:3]) >= _PILLOW_PATCHED_FLOOR
+
+
 @app.get("/health")
 def health() -> dict[str, object]:
-    # One extra key, on purpose: the deployed Pillow version is what decides
-    # whether the upload decoder is the patched one, and it cannot be read
-    # from anywhere else on a public surface.
-    try:
-        pillow = _dist_version("Pillow")
-    except PackageNotFoundError:  # pragma: no cover - metadata missing in odd builds
-        pillow = "unknown"
-    return {"ok": True, "pillow": pillow}
+    # One extra key, on purpose: whether the deployed Pillow is patched decides
+    # if the upload decoder is the fixed one, and it cannot be read from
+    # anywhere else on a public surface.
+    return {"ok": True, "pillow_patched": _pillow_patched()}
 
 
 @app.get("/engines")

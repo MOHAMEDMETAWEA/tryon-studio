@@ -38,14 +38,37 @@ def test_public_status_keeps_engine_details_private(monkeypatch):
     assert health.status_code == 200
     body = health.json()
     assert body["ok"] is True
-    # /health names the installed Pillow version on purpose (see the route);
-    # what must not leak is the engine probe and its reasons.
-    assert set(body) == {"ok", "pillow"}
+    # /health says whether Pillow is patched, and never which build it is; what
+    # must not leak is the engine probe and its reasons.
+    assert set(body) == {"ok", "pillow_patched"}
+    assert isinstance(body["pillow_patched"], bool)
     assert "internal details" not in str(body)
     assert "private diagnostic" not in str(body)
     engines = client.get("/engines")
     assert engines.status_code == 200
     assert engines.json() == {"engines": ["composite", "idm-vton"]}
+
+
+def test_health_reports_whether_pillow_is_patched(monkeypatch):
+    from importlib.metadata import PackageNotFoundError
+
+    from tryon_studio import api
+
+    def at(version: str) -> bool:
+        monkeypatch.setattr(api, "_dist_version", lambda name: version)
+        return client.get("/health").json()["pillow_patched"]
+
+    assert at("13.0.0") is True
+    assert at("14.2.1") is True
+    assert at("12.3.0") is False
+    assert at("13.0.0rc1") is False
+    assert at("13.0") is False
+
+    def missing(name):
+        raise PackageNotFoundError(name)
+
+    monkeypatch.setattr(api, "_dist_version", missing)
+    assert client.get("/health").json()["pillow_patched"] is False
 
 
 def test_engine_probe_failure_returns_a_generic_status(monkeypatch):
