@@ -58,7 +58,7 @@ class CompositeEngine:
         crop = np.dstack([crop_rgb, crop_a])
         gh, gw = crop.shape[:2]
 
-        quad = torso_quad(person, request.category.value)
+        quad = torso_quad(person, request.category.value, aspect=gh / gw)
         src = np.array([[0, 0], [gw - 1, 0], [gw - 1, gh - 1], [0, gh - 1]], dtype=np.float32)
         matrix = cv2.getPerspectiveTransform(src, quad.astype(np.float32))
         warped = cv2.warpPerspective(

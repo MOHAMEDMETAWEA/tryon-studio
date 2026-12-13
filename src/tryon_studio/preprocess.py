@@ -208,7 +208,11 @@ def torso_quad(person: Image.Image, category: str, aspect: float | None = None) 
             top_y, bottom_y = 0.20 * h, 0.88 * h
         half_shoulder = 0.24 * w
         half_bottom = 0.21 * w
-    if aspect and category != "tops":
+    if aspect:
+        # The garment's own height/width decides how far down it falls. Tops used
+        # to be excluded and given a fixed drop instead, so a near-square flat-lay
+        # shirt (aspect 0.96) was stretched into a 1.31 quad: its sleeves collapsed
+        # inside the body outline and the wearer's own top showed at the shoulders.
         width = 2 * half_shoulder
         bottom_y = top_y + width * float(aspect) * 0.92
     top_y = float(np.clip(top_y, 0, h - 2))
