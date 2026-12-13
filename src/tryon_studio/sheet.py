@@ -13,15 +13,24 @@ commit that produced it.
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
 
 def _git(args: list[str], cwd: Path) -> str | None:
+    """Run git with a fixed argument list and no shell.
+
+    The caller passes literals defined in this module, never anything from a file or a
+    user, and the executable is resolved to an absolute path first.
+    """
+    git = shutil.which("git")
+    if git is None:
+        return None
     try:
-        done = subprocess.run(
-            ["git", *args], cwd=cwd, capture_output=True, text=True, timeout=10, check=False
+        done = subprocess.run(  # noqa: S603
+            [git, *args], cwd=cwd, capture_output=True, text=True, timeout=10, check=False
         )
     except (OSError, subprocess.SubprocessError):
         return None
