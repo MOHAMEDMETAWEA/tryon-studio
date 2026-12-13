@@ -16,6 +16,7 @@ from pathlib import Path
 from PIL import Image
 
 from tryon_studio.evaluation import render_markdown, score_pair
+from tryon_studio.sheet import append_run, build_run, provenance, render_history
 
 
 def main() -> int:
@@ -33,6 +34,11 @@ def main() -> int:
         "--image-dir",
         default=None,
         help="write downscaled copies of each output here and link them in the sheet",
+    )
+    parser.add_argument(
+        "--history",
+        default=None,
+        help="JSON history to append this run to; the sheet is then rendered append-only",
     )
     args = parser.parse_args()
 
@@ -63,9 +69,21 @@ def main() -> int:
                 )
             image.save(image_dir / f"{score.pair}.png", optimize=True)
     notes = json.loads(Path(args.notes).read_text()) if args.notes else None
-    out.write_text(
-        render_markdown(scores, pairs, engine, image_dir.name if image_dir else "images", notes)
-    )
+    prov = provenance(Path(__file__).resolve().parents[1])
+    if args.history:
+        runs = append_run(args.history, build_run(scores, engine, prov))
+        out.write_text(render_history(runs, engine))
+    else:
+        out.write_text(
+            render_markdown(
+                scores,
+                pairs,
+                engine,
+                image_dir.name if image_dir else "images",
+                notes,
+                prov,
+            )
+        )
     payload = [
         {
             "pair": s.pair,
@@ -75,8 +93,15 @@ def main() -> int:
         }
         for s in scores
     ]
-    (out.with_suffix(".json")).write_text(json.dumps(payload, indent=2))
-    print(f"wrote {out} ({len(scores)} pairs, {sum(1 for s in scores if s.ok)} passing)")
+    payload_path = out.with_suffix(".json")
+    if args.history and payload_path.resolve() == Path(args.history).resolve():
+        # Never let the per-pair payload overwrite the run history: the history is append-only.
+        payload_path = out.with_suffix(".payload.json")
+    payload_path.write_text(json.dumps(payload, indent=2))
+    print(
+        f"wrote {out} ({len(scores)} pairs, {sum(1 for s in scores if s.ok)} passing) "
+        f"at {prov['commit']}{' dirty' if prov['dirty'] else ''}"
+    )
     return 0
 
 
