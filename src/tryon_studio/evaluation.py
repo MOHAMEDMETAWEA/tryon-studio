@@ -516,6 +516,7 @@ def render_markdown(
     engine: str,
     image_dir: str = "images",
     notes: dict[str, str] | None = None,
+    provenance: dict | None = None,
 ) -> str:
     lines = [
         f"# Evaluation sheet: `{engine}`",
@@ -524,9 +525,17 @@ def render_markdown(
         "Each row is measured; the visual verdict under each pair is written by hand",
         "after looking at the image, and overrides the proxy where they disagree.",
         "",
-        "## Summary",
-        "",
     ]
+    if provenance:
+        dirty = " (uncommitted changes)" if provenance.get("dirty") else ""
+        lines += [
+            f"Measured at commit `{provenance.get('commit', 'unknown')}`{dirty} on "
+            f"{provenance.get('measured_at', '')}. A number without the code that produced it",
+            "drifts silently when that code changes: keep this line with the sheet, and append a",
+            "column on a re-run rather than rewriting one.",
+            "",
+        ]
+    lines += ["## Summary", ""]
     if scores:
         names = [c.name for c in scores[0].criteria]
         header = "| pair | category | garment shot | " + " | ".join(names) + " | overall |"
