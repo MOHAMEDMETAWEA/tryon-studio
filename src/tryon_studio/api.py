@@ -299,12 +299,65 @@ def _pillow_patched() -> bool:
     return tuple(int(part) for part in parts[:3]) >= _PILLOW_PATCHED_FLOOR
 
 
+_STARTED_AT = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+def _git_head_short() -> str:
+    """HEAD's short hash read straight from the repository, without spawning git.
+
+    A subprocess here would need a resolved executable path and trips the linter's
+    partial-path rule, and the fallback is only for local runs anyway: the host
+    sets an environment variable on a deployed build.
+    """
+    try:
+        repo = Path(__file__).resolve().parents[2]
+        head = (repo / ".git" / "HEAD").read_text().strip()
+        if not head.startswith("ref: "):
+            return head[:7]
+        ref = head[5:].strip()
+        ref_file = repo / ".git" / ref
+        if ref_file.exists():
+            return ref_file.read_text().strip()[:7]
+        packed = repo / ".git" / "packed-refs"
+        if packed.exists():
+            for line in packed.read_text().splitlines():
+                if line.endswith(" " + ref):
+                    return line.split()[0][:7]
+    except Exception:  # noqa: BLE001 - a version marker must never break liveness
+        return ""
+    return ""
+
+
+def _deployed_commit() -> str:
+    """The commit this process was built from, as the host records it.
+
+    Render sets RENDER_GIT_COMMIT on every build; a local run falls back to the
+    repository's HEAD, and an unknown is reported as unknown rather than guessed.
+    A deploy claim should rest on this line instead of on an inference from what
+    the page happens to do.
+    """
+    for name in ("RENDER_GIT_COMMIT", "GIT_COMMIT", "SOURCE_VERSION"):
+        value = os.environ.get(name, "").strip()
+        if value:
+            return value[:7]
+    return _git_head_short() or "unknown"
+
+
 @app.get("/health")
 def health() -> dict[str, object]:
-    # One extra key, on purpose: whether the deployed Pillow is patched decides
-    # if the upload decoder is the fixed one, and it cannot be read from
-    # anywhere else on a public surface.
-    return {"ok": True, "pillow_patched": _pillow_patched()}
+    # Extra keys, on purpose. Whether the deployed Pillow is patched decides if
+    # the upload decoder is the fixed one, and it cannot be read from anywhere
+    # else on a public surface; the commit, the build's start time and whether
+    # the real-render path is on decide whether a claim about "the live build"
+    # is a fact or an inference.
+    return {
+        "ok": True,
+        "pillow_patched": _pillow_patched(),
+        "commit": _deployed_commit(),
+        "branch": os.environ.get("RENDER_GIT_BRANCH", "").strip() or "unknown",
+        "started_at": _STARTED_AT,
+        "real_render": os.environ.get("REAL_RENDER", "") == "1",
+    }
 
 
 @app.get("/engines")
