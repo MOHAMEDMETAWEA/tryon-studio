@@ -38,9 +38,18 @@ def test_public_status_keeps_engine_details_private(monkeypatch):
     assert health.status_code == 200
     body = health.json()
     assert body["ok"] is True
-    # /health says whether Pillow is patched, and never which build it is; what
-    # must not leak is the engine probe and its reasons.
-    assert set(body) == {"ok", "pillow_patched"}
+    # /health names the build it is running - commit, branch, start time and
+    # whether the real-render path is on - because a claim about "the live
+    # build" should rest on a fact rather than on behaviour. What must not leak
+    # is the engine probe and its reasons, and never the Pillow version.
+    assert set(body) == {
+        "ok",
+        "pillow_patched",
+        "commit",
+        "branch",
+        "started_at",
+        "real_render",
+    }
     assert isinstance(body["pillow_patched"], bool)
     assert "internal details" not in str(body)
     assert "private diagnostic" not in str(body)
