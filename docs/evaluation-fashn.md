@@ -136,7 +136,7 @@ All measured criteria pass. Visual judgement is recorded separately.
 | resolution | native 576x768 vs input 576x768 | pass | the engine keeps the input's resolution |
 | print floor | native short side 576 (brand product pages need 1500+) | **FAIL** | below the brand print floor; a property of the engine and the input, not of one run |
 
-**Visual verdict (hand-scored).** The slip dress is on her body with straps on the shoulders and satin sheen where the light falls, but the length is wrong: the flat-lay dress is long, and the render produces a shorter, flared, apron-like garment with the jeans still visible below it. The colour measurement fails because the black satin is rendered lighter and cooler than the garment photo.
+**Visual verdict (hand-scored).** The slip dress is on her body with straps on the shoulders and satin sheen where the light falls, but the length is wrong: the flat-lay dress is long, and the render produces a shorter, flared, apron-like garment with the jeans still visible below it. The colour measurement fails because the black satin is rendered lighter and cooler than the garment photo. The jeans visible under the hem are the maskless default for this category, not a property of the garment; see [per-category settings](fashn-category-settings.md) for the A/B that removes them and the shape cost of doing so.
 
 Fails: colour accuracy.
 
