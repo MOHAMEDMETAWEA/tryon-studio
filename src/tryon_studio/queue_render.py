@@ -60,8 +60,22 @@ class BackendUnavailable(Exception):
     pass
 
 
+# Masking is a property of the category, not a choice for a caller to remember.
+# Maskless inference hands the model the person photo untouched, so a one-piece is
+# painted over whatever the person is already wearing: on our person image the jeans
+# survive under the dress at 8 steps and at 30. Masked inference re-renders the lower
+# body and they go. docs/fashn-category-settings.md carries the cells.
+# `bottoms` stays maskless until the masked trousers cell has been run.
+MASKED_CATEGORIES = frozenset({"one-pieces"})
+
+
+def segmentation_free_for(category: str) -> bool:
+    """Whether the engine may skip the clothing-agnostic mask for this category."""
+    return category.strip().lower() not in MASKED_CATEGORIES
+
+
 class SpaceBackend:
-    """FASHN's official Space, through gradio_client. Settings match the gallery."""
+    """FASHN's official Space, through gradio_client. Settings follow the category."""
 
     SPACE = "fashn-ai/fashn-vton-1.5"
 
@@ -83,7 +97,7 @@ class SpaceBackend:
                 num_timesteps=30,
                 guidance_scale=1.5,
                 seed=42,
-                segmentation_free=True,
+                segmentation_free=segmentation_free_for(category),
                 api_name="/try_on",
             )
         except Exception as exc:  # noqa: BLE001 - classify by the Space's own message
