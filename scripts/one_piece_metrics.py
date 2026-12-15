@@ -13,10 +13,11 @@ person image and the render and returns one number in [0, 1].
                    height, measured from the top of the head to the feet. 0 is
                    the crown, 1 the floor. A mid-calf dress on a standing person
                    lands near 0.85; a top lands near 0.6.
-3. leakage         the share of the person's own clothing below the torso quad
-                   that is still visible in the render: pixels in the legs
-                   region that did not change. This is the leggings showing
-                   through under the slip dress.
+There is no third number. "Leakage" - the person's own clothing showing through -
+was tried three ways and none of them separated two renders the eye tells apart;
+docs/one-piece-baseline.md records the three attempts and why each failed. It
+needs a garment segmentation model, and inventing a tolerance is not a
+measurement.
 
 Usage:
   python scripts/one_piece_metrics.py person.png result.png garment.png [--json]
@@ -109,37 +110,6 @@ def hem_position(result: Image.Image, colour: np.ndarray) -> float:
     return float(hem / max(1, result.height - 1))
 
 
-def leakage(
-    person: Image.Image, result: Image.Image, colour: np.ndarray, category: str = "one-pieces"
-) -> float:
-    """Share of the garment's own span the render did not cover with the garment.
-
-    The span is the lower half of the torso quad, which for a one-piece is where
-    the garment must reach. Pixels there that are not the garment's colour are the
-    person's own clothing showing through, which is the leggings under the slip
-    dress. Legs below the garment's span are not counted.
-    """
-    quad = torso_quad(person, category)
-    y_top = int(quad[:, 1].min())
-    y_bottom = int(quad[:, 1].max())
-    mid = y_top + (y_bottom - y_top) // 2
-    if y_bottom <= mid:
-        return 0.0
-    garment = _garment_mask(result, colour)
-    hem = _hem_row(garment)
-    # Stop at the garment's own hem: below it the person's legs are supposed to
-    # be visible, and counting them as leakage made this number 0.8 on a dress
-    # that was actually covered.
-    bottom = min(y_bottom, hem) if hem is not None else y_bottom
-    if bottom <= mid:
-        return 0.0
-    band_rows = garment[mid : bottom + 1, :]
-    total = int(band_rows.size)
-    if total == 0:
-        return 0.0
-    return float(1.0 - (band_rows.sum() / total))
-
-
 def measure(
     person_path: str, result_path: str, garment_path: str, category: str = "one-pieces"
 ) -> dict:
@@ -155,7 +125,6 @@ def measure(
         "category": category,
         "torso_coverage": round(torso_coverage(person, result, category), 3),
         "hem_position": round(hem_position(result, colour), 3),
-        "leakage": round(leakage(person, result, colour, category), 3),
     }
 
 
@@ -171,7 +140,7 @@ def main() -> int:
     if args.json:
         print(json.dumps(numbers))
     else:
-        for key in ("torso_coverage", "hem_position", "leakage"):
+        for key in ("torso_coverage", "hem_position"):
             print(f"{key}: {numbers[key]}")
     return 0
 
