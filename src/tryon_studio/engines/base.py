@@ -18,6 +18,16 @@ class EngineFailed(RuntimeError):
     """
 
 
+class EngineBusy(EngineFailed):
+    """The engine could not run because its shared hardware was not available.
+
+    A spent quota, a queue, a paused or unreachable Space: none of these says
+    anything about the caller's images. They are raised as their own type so the
+    API can show a sample render and tell the visitor their photos were not
+    processed, instead of telling them the try-on failed on their photos.
+    """
+
+
 def _classes() -> dict[str, type]:
     from .composite import CompositeEngine
     from .fashn import FashnEngine

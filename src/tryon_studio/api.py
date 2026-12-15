@@ -31,7 +31,7 @@ from PIL import Image
 
 from .agent import TryOnAgent
 from .contracts import Category, GarmentPhotoType, TryOnRequest
-from .engines.base import EngineFailed, EngineUnavailable, available_engines
+from .engines.base import EngineBusy, EngineFailed, EngineUnavailable, available_engines
 from .queue_render import RenderQueue, SpaceBackend
 from .safety import SafetyError
 
@@ -521,12 +521,15 @@ async def tryon(
     )
     try:
         report = TryOnAgent(engine_name=engine).run(request)
-    except (SafetyError, EngineUnavailable, EngineFailed) as exc:
+    except (SafetyError, EngineUnavailable, EngineBusy, EngineFailed) as exc:
         # A visitor should never meet a third-party queue as the product. When the
         # engine is merely busy, show a real sample render and say plainly that
         # their photos were not processed. The engine's own words still travel in
         # fallback_reason, for the log.
-        sample = _busy_sample(slot) if _is_busy(str(exc)) else None
+        # The engine's own type decides; the wording is only a fallback for
+        # engines that have not been given a busy case yet.
+        busy = isinstance(exc, EngineBusy) or _is_busy(str(exc))
+        sample = _busy_sample(slot) if busy else None
         if sample is not None:
             buffer = io.BytesIO()
             sample.save(buffer, format="PNG")

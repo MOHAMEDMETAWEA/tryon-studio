@@ -21,7 +21,36 @@ import tempfile
 import time
 
 from ..contracts import Category, TryOnRequest, TryOnResult
-from .base import EngineFailed
+from .base import EngineBusy, EngineFailed
+
+# The Space's own words for "the shared GPU is not available to us right now".
+# A quota, a queue, a paused or unreachable Space: none of these is the caller's
+# photo, and none of them should be reported as a failed try-on.
+_BUSY_MARKERS = (
+    "quota",
+    "runs limit",
+    "no gpu was available",
+    "queue",
+    "busy",
+    "retry later",
+    "invalid state",
+    "paused",
+    "temporarily",
+    "aborted",
+    "connection",
+    "timeout",
+    "timed out",
+    "502",
+    "503",
+    "504",
+)
+
+
+def _is_busy_detail(detail: str) -> bool:
+    """True when the Space is unavailable rather than unable to do this pair."""
+    low = detail.lower()
+    return any(marker in low for marker in _BUSY_MARKERS)
+
 
 DEFAULT_SPACE = os.environ.get("TRYON_IDM_SPACE", "yisol/IDM-VTON")
 DESCRIPTIONS = {
@@ -103,9 +132,11 @@ class IdmVtonEngine:
                 # on a real run. Carry the Space's own words through, and name
                 # the quota and queue cases, which are the ones a user hits.
                 detail = getattr(exc, "message", None) or str(exc) or repr(exc)
-                lowered = detail.lower()
-                if "quota" in lowered or "no gpu was available" in lowered:
-                    detail = f"{detail} (the Space's free GPU quota or queue, not this app)"
+                if _is_busy_detail(detail):
+                    raise EngineBusy(
+                        "IDM-VTON space call failed: "
+                        f"{detail} (the Space's free GPU quota, queue or state, not this app)"
+                    ) from exc
                 raise EngineFailed(f"IDM-VTON space call failed: {detail}") from exc
         image_path = out[0] if isinstance(out, (list, tuple)) else out
         if isinstance(image_path, dict):
