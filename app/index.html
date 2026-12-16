@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -98,6 +99,13 @@
   <div class="gallery">
 <!--GALLERY-->
   </div>
+
+  <p class="note" id="gallery-evidence">
+    <strong>What these ten renders are.</strong> They were produced on FASHN's public
+    Space, which runs their pipeline including the human parser it ships with, so they
+    show what the engine does and they are evidence, not product output. FASHN VTON
+    v1.5's own weights are Apache-2.0; the parser bundled with them is not.
+  </p>
   <table class="times">
     <caption>Measured render times, FASHN v1.5, 30 steps, guidance 1.5, seed 42, <!--RES-->, on a shared ZeroGPU</caption>
     <thead><tr><th>Garment</th><th>Category</th><th>Input</th><th>Wall clock</th></tr></thead>
@@ -122,7 +130,13 @@
   </p>
 
   <h2 class="h2">Try it</h2>
-  <p class="sub">Two methods, and every result says which one made it. IDM-VTON is the engine behind the renders above: open weights on a shared GPU, 30 to 60 seconds per image, and it is busy sometimes, in which case it says so instead of pretending. The CPU baseline is the older composite: seconds instead of a minute, no GPU needed, and visibly a paste rather than a render.</p>
+  <p class="sub">Two methods, and every result says which one made it. The renders above were made by FASHN VTON v1.5 on a shared GPU. The live box below runs IDM-VTON, whose licence is CC BY-NC-SA 4.0: non-commercial, so it is a demo engine here and nothing it makes may be sold. It takes 30 to 60 seconds per image and is busy sometimes, in which case it says so instead of pretending. The CPU baseline is the older composite: seconds instead of a minute, no GPU needed, and visibly a paste rather than a render.</p>
+
+  <p class="note" id="engine-status">
+    <strong>The engine running this box is a demo engine.</strong> The engine we will sell is our
+    own, FASHN VTON v1.5 with our own parser replacement, and it goes live on our own host on
+    30 December 2026.
+  </p>
 
   <form id="f" novalidate>
     <div class="step">
@@ -190,7 +204,7 @@
       <div>
         <label for="engine">Method</label>
         <select id="engine" name="engine">
-          <option value="idm-vton" selected>IDM-VTON - the engine behind the renders above; open weights on a shared GPU, 30-60 s, and it can be busy</option>
+          <option value="idm-vton" selected>IDM-VTON - demo only: CC BY-NC-SA 4.0, non-commercial; 30-60 s on a shared GPU, and it can be busy</option>
           <option value="composite">CPU baseline - seconds, visibly a composite</option>
           <option value="fashn" disabled>FASHN VTON v1.5 - needs the weights and a GPU, so it is not run on this free instance</option>
         </select>

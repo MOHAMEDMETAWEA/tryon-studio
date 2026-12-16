@@ -1,3 +1,4 @@
+
 # tryon-studio
 
 Virtual try-on that runs on open weights only. Give it a photo of a person and a
@@ -11,7 +12,9 @@ sleeps when idle: the first request of the day can take most of a minute to wake
 it. Once awake, the interactive box defaults to IDM-VTON, the quality engine, and
 a try-on there takes 30 to 60 seconds of engine time, queue included; the measured
 renders on the page came back in 28.9 to 40.3 s. The CPU composite is the fallback
-button under it, and the result says which engine made it.
+button under it, and the result says which engine made it. IDM-VTON's licence is
+CC BY-NC-SA 4.0, non-commercial: it is a demo engine here, and nothing it makes may
+be sold. Which engine can be sold is set out under Licences below.
 
 The renders in the gallery below were made by FASHN VTON v1.5 on a GPU runner. Its
 weights are not installed on the deployed free instance - `/engines` reports
@@ -49,6 +52,28 @@ Tops, shirts, sweatshirts and jackets. Trousers, skirts and dresses are refused 
 the engine, not by the interface: IDM-VTON is an upper-body model, and a trousers
 request comes back as a jacket on the chest (measured 2026-12-09). The page no
 longer offers those categories as live choices.
+
+## Licences, and which engine can be sold
+
+Read at the source on 2026-12-15, not from memory.
+
+- **FASHN VTON v1.5**, the quality engine: Apache-2.0 for the weights and the code
+  (`huggingface.co/fashn-ai/fashn-vton-1.5`, License section; and the Apache 2.0
+  LICENSE file in `fashn-AI/fashn-vton-1.5`). Apache 2.0 places no condition on the
+  outputs.
+- **DWPose**: Apache-2.0, per the same model card.
+- **FASHN Human Parser**: the upstream pipeline imports it and calls `predict` on
+  every render, before the masking switch, so `segmentation_free` does not escape it.
+  Its licence is the NVIDIA Source Code License for SegFormer, and section 3.3 says
+  the work "only may be used or intended for use non-commercially", which it defines
+  as "research or evaluation purposes only". This repository never loads it:
+  `src/tryon_studio/engines/own_parser.py` answers those imports with our own
+  segmenter, installed before `fashn_vton` is imported.
+- **IDM-VTON**, the engine behind the live demo box: CC BY-NC-SA 4.0, non-commercial.
+  A demo engine, and the page now says so.
+- **The ten gallery renders** were produced on FASHN's public Space, which runs the
+  upstream pipeline including that parser, so they are evidence of what the engine
+  does, not product output.
 
 The free instance sleeps after fifteen minutes idle, and a sleeping instance is a
 blank screen for the first visitor. `.github/workflows/keepalive.yml` pings
