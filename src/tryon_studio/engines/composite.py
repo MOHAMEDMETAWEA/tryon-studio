@@ -12,6 +12,7 @@ import time
 
 import cv2
 import numpy as np
+from PIL import Image
 
 from ..contracts import TryOnRequest, TryOnResult
 from ..imageops import to_np, to_pil
@@ -24,6 +25,7 @@ from ..postprocess import (
     shade_like_person,
 )
 from ..preprocess import (
+    Box,
     detect_faces,
     garment_crotch_fraction,
     garment_cutout,
@@ -40,6 +42,62 @@ from .base import EngineFailed
 # separable ones sit at 47-58% of the box, the white shirt on a pale gradient
 # at 4%.
 MASK_MIN_BOX_COVERAGE = 0.20
+
+
+def _background_corner(rgb: np.ndarray, mask: np.ndarray) -> bool:
+    """Detect a block of source backdrop that the cut-out would actually paste."""
+    # Measure backdrop-coloured pixels carried in two adjacent straight source
+    # borders and the square inside their corner. A high-coverage garment alone
+    # does not trigger this: both wall edges and the corner must survive masking.
+    small = cv2.resize(rgb, (128, 128), interpolation=cv2.INTER_AREA)
+    active = cv2.resize(mask, (128, 128), interpolation=cv2.INTER_NEAREST) > 127
+    lab = cv2.cvtColor(small, cv2.COLOR_RGB2LAB).astype(np.float32)
+    border = np.concatenate((lab[0], lab[-1], lab[:, 0], lab[:, -1]))
+    backdrop = np.linalg.norm(lab - np.median(border, axis=0), axis=2) <= 12
+    kept = active & backdrop
+    for corner in (kept, kept[::-1, :], kept[:, ::-1], kept[::-1, ::-1]):
+        if (
+            float(corner[0, :64].mean()) >= 0.90
+            and float(corner[:64, 0].mean()) >= 0.90
+            and float(corner[:24, :24].mean()) >= 0.85
+        ):
+            return True
+    return False
+
+
+def _upper_face(person: Image.Image, full_frame_face: Box | None) -> Box | None:
+    if full_frame_face is not None and full_frame_face.bottom <= person.height * 0.44:
+        return full_frame_face
+    # A second look at the upper half keeps lower-body false detections out of
+    # the exclusion mask without changing how the garment is placed.
+    upper = person.crop((0, 0, person.width, round(person.height * 0.50)))
+    return next((face for face in detect_faces(upper) if face.h <= person.height * 0.35), None)
+
+
+def _check_composition(
+    composed: np.ndarray,
+    base: np.ndarray,
+    alpha: np.ndarray,
+    face: Box | None,
+    top: float,
+    bottom: float,
+) -> None:
+    h, w = alpha.shape
+    # Count pixels that visibly changed AND carry the warped garment. An input
+    # pose never triggers this check on its own. The inner face and the strip
+    # just under the chin exclude most shoulder pixels and the clothing collar.
+    changed = (np.max(np.abs(composed - base), axis=2) >= 18) & (alpha >= 0.5)
+    if face is not None:
+        x0, x1 = max(0, int(face.cx - 0.28 * face.w)), min(w, int(face.cx + 0.28 * face.w))
+        y0 = max(0, face.y + round(0.25 * face.h))
+        y1 = min(h, face.bottom + round(0.16 * face.h))
+        protected = changed[y0:y1, x0:x1]
+        if protected.size and float(protected.mean()) >= 0.16:
+            raise EngineFailed("the composed garment covers the face or neck")
+    # Degenerate placement is an output-area test, not a requirement to detect
+    # a face. It also keeps the geometric fallback usable on clean crops.
+    if bottom - top < 0.08 * h or float((alpha >= 0.5).mean()) < 0.012:
+        raise EngineFailed("the composed garment does not cover a plausible body region")
 
 
 class CompositeEngine:
@@ -83,6 +141,8 @@ class CompositeEngine:
                 "background, or the quality engine (fashn)."
             )
         garment_rgb = to_np(request.garment.convert("RGB"))
+        if request.garment_photo_type.value == "flat-lay" and _background_corner(garment_rgb, mask):
+            raise EngineFailed("the composed garment would carry a rectangle of source background")
         crop_rgb = garment_rgb[gbox.y : gbox.y + gbox.h, gbox.x : gbox.x + gbox.w]
         crop_a = mask[gbox.y : gbox.y + gbox.h, gbox.x : gbox.x + gbox.w]
         crop = np.dstack([crop_rgb, crop_a])
@@ -126,6 +186,14 @@ class CompositeEngine:
             out = paste_face(out, base, faces[0])
         out = finish(out)
 
+        _check_composition(
+            out,
+            base,
+            alpha,
+            _upper_face(person, placement.anchors.face),
+            placement.top,
+            placement.bottom,
+        )
         composed = to_pil(out)
         if np.array_equal(to_np(composed), to_np(person)):
             # Nothing landed. Returning this would be a silent no-op sold as a
