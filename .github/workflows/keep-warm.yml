@@ -37,7 +37,11 @@ jobs:
         run: |
           set -u
           url="https://tryon-studio-q9g3.onrender.com/"
-          read -r code secs < <(curl -s -o /dev/null -w '%{http_code} %{time_total}' \
+          # The newline in the format string is load-bearing: GitHub runs a
+          # run: step with `bash -e`, and `read` returns 1 at end of input when
+          # the line has no trailing newline, which killed the step on every
+          # run before this line got its echo out.
+          read -r code secs < <(curl -s -o /dev/null -w '%{http_code} %{time_total}\n' \
             --max-time 120 "$url" || echo "000 0")
           echo "GET / -> $code in ${secs}s"
           # A cold instance answers in about 23 s, a warm one in well under a
