@@ -129,6 +129,43 @@
     lost at that size, and colour drifts on white, black and camel garments.
   </p>
 
+  <h2 class="h2">What is proven, and what is not</h2>
+  <p class="sub">These lines are about the engine we will sell: FASHN VTON v1.5 with our own
+  replacement for the human parser it ships with. They are not about the demo engine in the box
+  below, which is a different model.</p>
+  <ul class="tips">
+    <li><strong>Proven:</strong> navy t-shirt, white formal shirt, camel blazer, olive sweatshirt.
+    The delivery table in <code>docs/benchmarks.md</code> marks all four usable.</li>
+    <li><strong>Renders, but wrong:</strong> charcoal trousers. The colour lands and the person's
+    own jeans are gone, but the legs come out wide and straight and the waistband merges into the
+    tee hem. Usable for colour only, and the colour figure in the table is invalid for this pair
+    because the mask covers 41% of the torso box.</li>
+    <li><strong>Fails:</strong> the black slip dress. The hem cuts off at the hip in a ragged
+    asymmetric flap, and the result reads as a slip worn over leggings.</li>
+    <li><strong>Rendered, never judged:</strong> the blue gingham shirt, the blazer and the
+    t-shirt on a heavyset body, and the t-shirt on a woman's body are in the gallery above as
+    pictures with no verdict behind them.</li>
+    <li><strong>Untested, and not claimed:</strong> skirts, shorts, jumpsuits, children, and every
+    body shape except the one the judged renders use. Nothing on this page says any of those work,
+    because nothing has been measured.</li>
+  </ul>
+  <p class="note">
+    Two documents in the repository disagree about the white formal shirt and the blazer, and the
+    reason is worth a line here so the next reader does not draw the other conclusion.
+    <code>docs/evaluation-fashn.md</code> marks both as colour failures, while the delivery table
+    in <code>docs/benchmarks.md</code> marks them usable. Both are right about their own
+    measurement: the first column is a mean over the changed region, and that document says of
+    itself that a mean is moved a long way by a few background or edge pixels, and that the torso
+    box for bottoms still contains part of the top. Re-scored as a median over the pixels the
+    garment actually reached, the same two pairs come out at 2.3 and 5.4. This page follows the
+    delivery table.
+  </p>
+  <p class="note" id="not-for-sale">
+    <strong>Not for sale as it stands.</strong> Until the engine above is the one serving the box
+    below, the try-it runs IDM-VTON, whose licence is non-commercial. Looking at it to judge the
+    work is fine. Selling on top of it is not.
+  </p>
+
   <h2 class="h2">Try it</h2>
   <p class="sub">Two methods, and every result says which one made it. The renders above were made by FASHN VTON v1.5 on a shared GPU. The live box below runs IDM-VTON, whose licence is CC BY-NC-SA 4.0: non-commercial, so it is a demo engine here and nothing it makes may be sold. It takes 30 to 60 seconds per image and is busy sometimes, in which case it says so instead of pretending. The CPU baseline is the older composite: seconds instead of a minute, no GPU needed, and visibly a paste rather than a render.</p>
 
