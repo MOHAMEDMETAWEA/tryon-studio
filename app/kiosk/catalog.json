@@ -167,6 +167,6 @@
   ],
   "rail_engine": "fashn-vton-1.5",
   "rail_engine_label": "FASHN VTON v1.5",
-  "live_engine": "fashn-space",
-  "live_engine_label": "FASHN VTON v1.5"
+  "live_engine": "idm-vton",
+  "live_engine_label": "IDM-VTON"
 }
