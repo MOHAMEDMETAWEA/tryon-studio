@@ -355,7 +355,7 @@
       fd.append('garment', garment, 'garment.png');
       fd.append('category', it.category);
       fd.append('garment_type', 'flat-lay');
-      fd.append('engine', 'fashn-space');
+      fd.append('engine', 'idm-vton');
       fd.append('consent', 'true');
       fd.append('steps', '30');
       const r = await fetch('/tryon', { method: 'POST', body: fd });
@@ -374,8 +374,7 @@
       $('liveactions').hidden = false;
       const m = $('livemeta');
       m.hidden = false;
-      const _lbl = (rep.engine && CAT && rep.engine === CAT.live_engine && CAT.live_engine_label) ? CAT.live_engine_label : (rep.engine || it.category);
-      m.innerHTML = 'المحرك <b>' + _lbl + '</b> · <b>' + secs + ' ثانية</b> ذهاب وعودة · ' +
+      m.innerHTML = 'المحرك <b>' + (rep.engine || it.category) + '</b> · <b>' + secs + ' ثانية</b> ذهاب وعودة · ' +
         'زمن المحرك <b>' + (rep.elapsed_s != null ? rep.elapsed_s : '؟') + ' ثانية</b> · الصورة المرفوعة ' + (state.crop.dims || '');
       st.className = 'status';
       st.textContent = 'خلصت في ' + secs + ' ثانية. الصورة مش بتتحفظ عندنا.';
