@@ -122,7 +122,7 @@
   </p>
 
   <h2 class="h2">Try it</h2>
-  <p class="sub">Two methods, and every result says which one made it. IDM-VTON is the engine behind the renders above: open weights on a shared GPU, 30 to 60 seconds per image, and it is busy sometimes, in which case it says so instead of pretending. The CPU baseline is the older composite: seconds instead of a minute, no GPU needed, and visibly a paste rather than a render.</p>
+  <p class="sub">Two methods, and every result says which one made it. FASHN VTON v1.5 is the engine behind the renders above and the method this page now calls: open weights under Apache-2.0, run on the official Space's shared GPU, 30 to 60 seconds an image, and it is busy sometimes, in which case it says so instead of pretending. The CPU baseline is the older composite: seconds instead of a minute, no GPU needed, and visibly a paste rather than a render.</p>
 
   <form id="f" novalidate>
     <div class="step">
@@ -190,9 +190,10 @@
       <div>
         <label for="engine">Method</label>
         <select id="engine" name="engine">
-          <option value="idm-vton" selected>IDM-VTON - the engine behind the renders above; open weights on a shared GPU, 30-60 s, and it can be busy</option>
+          <option value="fashn-space" selected>FASHN VTON v1.5 - the engine behind the renders above; Apache-2.0, on the official Space's shared GPU, 30-60 s, and it can be busy</option>
           <option value="composite">CPU baseline - seconds, visibly a composite</option>
-          <option value="fashn" disabled>FASHN VTON v1.5 - needs the weights and a GPU, so it is not run on this free instance</option>
+          <option value="fashn" disabled>FASHN VTON v1.5, local weights - needs the weights and a GPU on this machine, so it is not run on this free instance</option>
+          <option value="idm-vton" disabled>IDM-VTON - retired here: its weights are CC BY-NC-SA, so a render from it cannot be sold</option>
         </select>
       </div>
     </div>
@@ -410,7 +411,7 @@ f.addEventListener('submit', async (e) => {
     progress.innerHTML = what + ' <b>' + secs + 's</b>';
   };
   const engineChoice = (document.getElementById('engine') || {}).value;
-  const renderNote = engineChoice === 'idm-vton'
+  const renderNote = (engineChoice === 'fashn-space' || engineChoice === 'idm-vton')
     ? 'Rendering on the shared GPU. This takes 30-60 seconds, and the queue can make it longer.'
     : 'Rendering on one shared CPU core. This takes 30-60 seconds once the server is awake.';
   say('Sending the photos.');

@@ -43,8 +43,17 @@ def test_unknown_engine_is_refused():
 
 def test_engine_registry_lists_every_registered_engine():
     engines = available_engines()
-    assert set(engines) == {"composite", "fashn", "idm-vton"}
+    assert set(engines) == {"composite", "fashn", "fashn-space", "idm-vton"}
     assert engines["composite"]["available"] is True
+
+
+def test_the_sellable_space_engine_is_registered_without_a_local_gpu():
+    """The kiosk's live path must be able to reach FASHN v1.5 without a GPU on
+    this machine, because the free instance has none. If this engine disappears
+    from the registry the kiosk silently falls back to a non-commercial one."""
+    engines = available_engines()
+    assert "fashn-space" in engines
+    assert engines["fashn-space"]["requires_gpu"] is False
 
 
 def test_fashn_reports_missing_weights_honestly():
