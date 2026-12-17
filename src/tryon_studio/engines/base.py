@@ -31,11 +31,13 @@ class EngineBusy(EngineFailed):
 def _classes() -> dict[str, type]:
     from .composite import CompositeEngine
     from .fashn import FashnEngine
+    from .fashn_space import FashnSpaceEngine
     from .idm_vton import IdmVtonEngine
 
     return {
         "composite": CompositeEngine,
         "fashn": FashnEngine,
+        "fashn-space": FashnSpaceEngine,
         "idm-vton": IdmVtonEngine,
     }
 
