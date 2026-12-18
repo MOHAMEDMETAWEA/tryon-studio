@@ -33,8 +33,9 @@ class FashnEngine:
         # so without the shim a machine that does not have that package looks
         # like it does not have fashn_vton either. Found on a real GPU run.
         from .own_parser import install_shim
+        from .seg_parser import SegmentedPersonParser
 
-        install_shim()
+        install_shim(SegmentedPersonParser)
         try:
             import fashn_vton  # noqa: F401
         except Exception as exc:  # noqa: BLE001 - probe must never raise
@@ -55,8 +56,9 @@ class FashnEngine:
             # imports with our own segmenter, so no NVIDIA weights are
             # downloaded or loaded.
             from .own_parser import install_shim
+            from .seg_parser import SegmentedPersonParser
 
-            install_shim()
+            install_shim(SegmentedPersonParser)
             from fashn_vton import TryOnPipeline
 
             kwargs = {"weights_dir": self.weights_dir}

@@ -139,7 +139,7 @@ class OwnPersonParser:
         return (mask.astype(np.uint8) * label).astype(np.uint8)
 
 
-def build_shim_module() -> types.ModuleType:
+def build_shim_module(parser_class: type | None = None) -> types.ModuleType:
     """A module with the names ``fashn_vton`` imports from the parser package."""
     module = types.ModuleType("fashn_human_parser")
     attributes: dict[str, Any] = {
@@ -150,18 +150,18 @@ def build_shim_module() -> types.ModuleType:
         "LABELS_TO_IDS": LABELS_TO_IDS,
         "IDS_TO_LABELS": IDS_TO_LABELS,
         "IDENTITY_LABELS": IDENTITY_LABELS,
-        "FashnHumanParser": OwnPersonParser,
+        "FashnHumanParser": parser_class or OwnPersonParser,
     }
     for name, value in attributes.items():
         setattr(module, name, value)
     return module
 
 
-def install_shim() -> None:
+def install_shim(parser_class: type | None = None) -> None:
     """Make ``import fashn_vton`` resolve its parser import to this module.
 
     Must run before ``fashn_vton`` is imported. Replacing the entry even when the
     real package is installed is the point: the licence problem is the weights
     being loaded at all, and they load on pipeline construction.
     """
-    sys.modules["fashn_human_parser"] = build_shim_module()
+    sys.modules["fashn_human_parser"] = build_shim_module(parser_class)
