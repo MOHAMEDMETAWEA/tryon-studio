@@ -76,3 +76,16 @@ def _no_rate_limit(monkeypatch):
     monkeypatch.setattr(api, "TRYON_LIMIT", 0, raising=False)
     monkeypatch.setattr(api, "PREVIEW_LIMIT", 0, raising=False)
     api._WINDOW_HITS.clear()
+
+
+@pytest.fixture(autouse=True)
+def _open_the_demo_gate(monkeypatch):
+    """Exercise the engine paths with the demo gate open.
+
+    The gate itself has its own tests in test_demo_gate.py, which set the flag
+    back to closed; everything else here is about what the engine does once a
+    request is allowed through.
+    """
+    from tryon_studio import api
+
+    monkeypatch.setattr(api, "_DEMO_OPEN", True)
