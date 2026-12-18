@@ -263,6 +263,38 @@ async def _validation_error(_request, exc: RequestValidationError) -> JSONRespon
     return JSONResponse(status_code=422, content={"detail": detail})
 
 
+# ---------------------------------------------------------------------------
+# Demo gate
+# ---------------------------------------------------------------------------
+# The live render is made by IDM-VTON, whose weights are CC BY-NC-SA 4.0: a
+# render from it may not be used commercially. Until a commercial engine is
+# cleared, the endpoint is closed unless the operator opens it on purpose, so a
+# stranger who finds the URL cannot produce a render we may not sell.
+_DEMO_OPEN = os.environ.get("TRYON_DEMO_OPEN", "") == "1"
+
+_DEMO_NOTICE = (
+    "Technical demo, not a commercial service. Live renders are made by a "
+    "research-licensed engine (IDM-VTON, CC BY-NC-SA 4.0) and are not for "
+    "commercial use or delivery to a customer."
+)
+
+_DEMO_CLOSED = (
+    "The live try-on is closed. This page is a technical demo and its renders "
+    "come from a research-licensed engine that may not be used commercially. "
+    "Nothing was processed."
+)
+
+
+def _demo_notice_html() -> str:
+    return (
+        '<div role="status" style="margin:0;padding:10px 16px;'
+        'background:#fdf3e7;color:#5a3b12;font:14px/1.5 system-ui,sans-serif;'
+        'border-bottom:1px solid #e8d9c3;text-align:center">'
+        + _DEMO_NOTICE
+        + "</div>"
+    )
+
+
 @app.get("/kiosk", response_class=HTMLResponse)
 def kiosk() -> str:
     """The shop-floor page: a rail of stored renders plus a photo path.
@@ -275,7 +307,8 @@ def kiosk() -> str:
     html = _KIOSK.read_text()
     catalog = json.loads(_KIOSK_CATALOG.read_text())
     block = "<script>window.__CATALOG__ = " + json.dumps(catalog, ensure_ascii=False) + ";</script>"
-    return html.replace("<!--CATALOG-->", block)
+    html = html.replace("<!--CATALOG-->", block)
+    return html.replace("<body>", "<body>" + _demo_notice_html(), 1)
 
 
 # The first Pillow release with the upload-decoder fix this service needs.
@@ -502,6 +535,8 @@ async def tryon(
     steps: int = Form(30),
 ) -> JSONResponse:
     _limit(http_request, "tryon", TRYON_LIMIT, TRYON_WINDOW_S)
+    if not _DEMO_OPEN:
+        raise HTTPException(status_code=403, detail=_DEMO_CLOSED)
     person_img = _decode(person, "person", await person.read())
     garment_img = _decode(garment, "garment", await garment.read())
     try:
