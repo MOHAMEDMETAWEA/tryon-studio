@@ -241,7 +241,7 @@ def index() -> str:
     """The demo page. Same origin, so the form posts to /tryon directly."""
     if not _INDEX.exists():
         return "<h1>tryon-studio</h1><p>app/index.html is missing from this deployment.</p>"
-    return render_index()
+    return render_index().replace("<body>", "<body>" + _demo_notice_html(), 1)
 
 
 @app.exception_handler(RequestValidationError)
