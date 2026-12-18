@@ -25,6 +25,10 @@ fashn = [
     "onnxruntime>=1.14",
     "huggingface_hub>=0.20",
     "tqdm>=4.65",
+    # The licence-clean person parser: Selfie Segmenter and Pose Landmarker,
+    # both Apache-2.0 weights. The task assets are downloaded, not vendored;
+    # run scripts/fetch_mediapipe_models.py once per install.
+    "mediapipe>=1.4",
 ]
 api = ["fastapi>=0.110", "uvicorn>=0.27", "python-multipart>=0.0.9"]
 dev = ["pytest>=8.0", "pytest-timeout>=2.2", "ruff>=0.6", "mypy>=1.10", "fastapi>=0.110", "httpx>=0.27", "python-multipart>=0.0.9"]
