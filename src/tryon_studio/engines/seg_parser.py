@@ -42,7 +42,6 @@ def _default_model(filename: str) -> str:
     return os.path.join(directory, filename)
 
 
-
 @contextlib.contextmanager
 def _quiet_fd1():
     """Silence C++ logging that writes to file descriptor 1 during model load.
@@ -149,17 +148,23 @@ def band_from_keypoints(
     else:
         top = _span(top_pts, height)[0]
     if body == "upper":
-        bottom = _span([keypoints[n] for n in _LOWER], height)[1] if all(
-            n in keypoints for n in _LOWER
-        ) else int(height * 0.62)
+        bottom = (
+            _span([keypoints[n] for n in _LOWER], height)[1]
+            if all(n in keypoints for n in _LOWER)
+            else int(height * 0.62)
+        )
     elif body == "lower":
-        bottom = _span([keypoints[n] for n in _FEET], height)[1] if all(
-            n in keypoints for n in _FEET
-        ) else int(height * 0.98)
+        bottom = (
+            _span([keypoints[n] for n in _FEET], height)[1]
+            if all(n in keypoints for n in _FEET)
+            else int(height * 0.98)
+        )
     else:
-        bottom = _span([keypoints[n] for n in _FEET], height)[1] if all(
-            n in keypoints for n in _FEET
-        ) else int(height * 0.98)
+        bottom = (
+            _span([keypoints[n] for n in _FEET], height)[1]
+            if all(n in keypoints for n in _FEET)
+            else int(height * 0.98)
+        )
     pad_px = int(round(pad * height))
     top = max(0, top - pad_px)
     bottom = min(height, bottom + pad_px)
