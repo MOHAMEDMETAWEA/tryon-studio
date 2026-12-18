@@ -1,60 +1,53 @@
-# Licences: what is safe to ship
+# Licences: what we ship, and what is still open
 
-Checked December 2026. Not legal advice.
+Written 18 December 2026. This is the file to read before claiming any component
+is cleared for commercial use.
 
-## This project
+## The human parser, and why it was replaced
 
-Apache-2.0.
+FASHN VTON v1.5's weights are Apache-2.0. The pipeline it ships imports
+`fashn_human_parser`, which is a SegFormer fine-tune under the NVIDIA Source Code
+License. That licence's own LICENSE file says use is permitted "non-commercially",
+and defines non-commercial as "for research or evaluation purposes only". A
+"segmentation-free" flag on the Space is not evidence that the parser is never
+loaded: the import happens at pipeline construction.
 
-## The quality engine: FASHN VTON v1.5
+The replacement is `src/tryon_studio/engines/seg_parser.py`: MediaPipe Selfie
+Segmenter for the person mask, MediaPipe Pose Landmarker for anatomy, and our own
+rules for which label belongs where.
 
-* Weights and code: Apache-2.0 on the model page. Corrected 7 Dec 2026: "commercial use
-  permitted" was not established for the whole pipeline. The FASHN parser inherits
-  NVIDIA's SegFormer licence (https://github.com/NVlabs/SegFormer/blob/master/LICENSE,
-  section 3.3: non-commercial, research or evaluation only). Our own parser shim
-  replaces it locally, but the page renders came from the hosted Space. Unconfirmed.
-  https://huggingface.co/fashn-ai/fashn-vton-1.5
-  https://github.com/fashn-AI/fashn-vton-1.5
-* Model: 972M-parameter MMDiT, pixel space, mask-free by default. The model card says 576x864
-  output; the pipeline in this repository returns **576x768**, which is the size every render in
-  `app/gallery-real/` and `docs/benchmarks.md` actually is.
-* Documented requirements: ~8 GB VRAM, ~5 s per image on an H100.
-* **The bundled human parser is gone from our path.** Its model card
-  (https://huggingface.co/fashn-ai/fashn-human-parser) declares
-  `license: other`, `license_name: nvidia-segformer`, and its own LICENSE file
-  says the model "inherits the NVIDIA Source Code License for SegFormer". The
-  FASHN pipeline imports it at module import and instantiates it in its
-  constructor, so the default path used to load NVIDIA-inherited weights whether
-  or not masking was on.
-  `src/tryon_studio/engines/own_parser.py` replaces it: the engine installs a
-  module of the same name in `sys.modules` before `fashn_vton` is imported, so
-  the pipeline's `from fashn_human_parser import ...` resolves to our own code,
-  and the parser object it builds is our own background/foreground segmenter.
-  No NVIDIA weights are downloaded, loaded or required, and the parser package
-  does not need to be installed. Two tests hold this: one replaces an installed
-  package with the shim, one proves the engine installs the shim before it
-  imports `fashn_vton`.
-  Still open, and stated as open: the FASHN VTON weights themselves are
-  Apache-2.0, but a rendered image is also the product of its training data, and
-  nothing here is legal advice. Get a lawyer's read before a commercial launch.
+### Evidence for the MediaPipe weights
 
-## Engines we deliberately did not ship
+- Source: https://github.com/google-ai-edge/mediapipe/issues/6404 (opened 13
+  November 2026, closed 3 December 2026). A maintainer answer states: "the
+  MediaPipe Selfie Segmenter models (square and landscape), including the
+  pretrained weights, are released under the Apache License 2.0. You can ship them
+  in a paid, closed-source application, either as the original TFLite files or
+  converted to another format such as ONNX. The only requirements are the standard
+  Apache 2.0 terms: include a copy of the license and keep the attribution/NOTICE."
+- This is a maintainer statement in an issue thread, not a licence file sitting
+  next to the weights. It is good evidence and it is not the same thing as a
+  LICENSE file; if a customer's legal team asks, the thread is the citation.
+- Apache-2.0 obligations we must keep: ship a copy of the licence, and keep the
+  attribution/NOTICE.
 
-| Model | Licence | Why not |
-| --- | --- | --- |
-| IDM-VTON | CC BY-NC-SA 4.0 | non-commercial |
-| CatVTON | CC BY-NC-SA 4.0 | non-commercial |
-| OOTDiffusion | CC BY-NC-SA 4.0 | non-commercial |
-| StableVITON | CC BY-NC-SA 4.0 | non-commercial |
-| Leffa | MIT code, research-only training data | grey area |
-| Qwen-Image-Edit + try-on LoRA | Apache-2.0 | ~20B parameters, needs 40 GB+ VRAM |
+### Open question: training data
 
-Source for the survey: https://fashiolabs.com/blog/open-source-virtual-try-on-compared
-(checked 6 October 2026).
+The Selfie Segmenter model card ("MediaPipe Selfie Segmentation", 6 May 2021)
+says the model was trained on images "including consented images of people using
+a mobile AR application" and that most images came from smartphone cameras. It
+does not name the rest of the training data. That is a provenance question, not a
+licence one, and it is recorded here as open rather than cleared.
 
-## Data
+## Status of the rest of the stack
 
-The example images in `examples/` were generated for this repository. No real
-person appears in them, so there is no consent question. Any photo you add to
-the demo must be your own, generated, licensed, or accompanied by written
-consent.
+- SDXL base 1.0 and SDXL inpainting 0.1: CreativeML Open RAIL++-M. Commercial use
+  permitted; the paragraph 5 use restrictions and Attachment A travel downstream
+  to anyone who receives the weights, and section III requires we pass them on.
+- IP-Adapter (code and weights), DWPose, MediaPipe, diffusers, transformers:
+  Apache-2.0.
+- CLIP ViT-H-14 (laion2B-s32B-b79K): MIT.
+- PyTorch: BSD-3-Clause (GitHub reports the licence as NOASSERTION; the LICENSE
+  file is BSD-3).
+- IDM-VTON: CC BY-NC-SA 4.0, non-commercial. It is the demo engine behind the
+  closed gate, and nothing it produces may be sold.
