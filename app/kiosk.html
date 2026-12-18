@@ -111,6 +111,7 @@
     .card .cap{min-height:0}
   }
   @media (max-width:560px){ .rail-grid{grid-template-columns:1fr 1fr} }
+  .nophoto{display:flex;align-items:center;justify-content:center;aspect-ratio:4/5;background:#f2f1ef;color:#585254;font-size:13px;line-height:1.5;padding:10px;text-align:center}
 </style>
 </head>
 <body>
@@ -193,7 +194,7 @@
     <ul>
       <li>التوبس والجاكيت: مقاسين على رندرات حقيقية، وكل زمن في الرف مقيس من الساعة مش مقدّر.</li>
       <li>البنطلون والفستان: الفستان طلع صح على حالة واحدة، والچينز مش بيثبت حاجة لأن الموديل كان لابس چينز أصلاً. عشان كده الاتنين مقفولين في التجربة الحية، والرسالة بتقول السبب بدل ما تطلّع صورة غلط.</li>
-      <li>صور الرف كلها اتعملت بمحرك FASHN VTON v1.5 قبل ما أوزانه تتشال من النسخة المجانية، والتجربة الحية بتستخدم IDM-VTON. الاتنين أوزان مفتوحة، ومكتوب على كل صورة المحرك اللي عملها. فيه خطة إن الرف كله يتعاد بمحرك IDM-VTON لما الحصة المجانية ترجع.</li>
+      <li>الرف بيعرض صور المنتجات الأصلية، مش رندرات. أي رندر بيتعمل عند الطلب، والتجربة الحية مقفولة دلوقتي لحد ما يبقى فيه محرك مسموح باستخدامه تجارياً. مفيش صورة رندر معروضة على الصفحة.</li>
       <li>التجربة الحية شغالة على وحدة مجانية مشتركة: الحصة اليومية محدودة، ولما تخلص بيظهر كلام المحرك نفسه. الصورة مش بتتحفظ عندنا.</li>
     </ul>
   </footer>
@@ -222,8 +223,8 @@
       b.className = 'card' + (state.sel && state.sel.id === it.id ? ' on' : '');
       b.type = 'button';
       b.innerHTML =
-        '<span class="flag ' + (it.live ? 'ready' : '') + '">' + (it.live ? 'جاهزة' : 'مش متقاس') + '</span>' +
-        '<img src="' + it.result + '" alt="' + it.ar + '">' +
+        '<span class="flag ' + (it.live ? 'ready' : '') + '">' + (it.live ? 'صورة المنتج' : 'مش متقاس') + '</span>' +
+        (it.garment ? '<img src="' + it.garment + '" alt="' + it.ar + '">' : '<span class="nophoto">' + it.ar + '</span>') +
         '<span class="cap">' + it.ar + '</span>' +
         '<span class="cat">' + it.category_ar + '</span>';
       b.onclick = () => select(it.id);
@@ -236,20 +237,18 @@
     const it = state.items.find((x) => x.id === id);
     if (!it) return;
     state.sel = it;
-    $('big').src = it.result;
+    $('big').src = it.garment || '';
     $('big').alt = it.ar;
     $('vtitle').textContent = it.ar;
     const badge = $('vbadge');
     badge.textContent = it.live ? 'متاحة على صورتك' : 'للمعرض بس';
     badge.className = 'badge' + (it.live ? '' : ' off');
-    const railEngine = it.engine_label || CAT.rail_engine_label || '';
-    $('vmeta').innerHTML = 'الصورة دي اتعملت بمحرك <b>' + railEngine + '</b> · الرندر أخد <b>' + fmt(it.seconds) + ' ثانية</b>';
+    $('vmeta').innerHTML = 'دي <b>صورة المنتج</b> زي ما البائع بعتها، مش رندر.';
     $('vspec').innerHTML =
       '<dt>الفئة</dt><dd>' + it.category_ar + '</dd>' +
-      '<dt>زمن الرندر</dt><dd>' + fmt(it.seconds) + ' ثانية، مقيس</dd>' +
-      '<dt>مقاس الصورة</dt><dd>' + it.w + '×' + it.h + '</dd>' +
-      '<dt>محرك الصورة</dt><dd>' + railEngine + '</dd>' +
-      '<dt>التجربة الحية</dt><dd>' + (it.live ? 'على صورتك بمحرك ' + (CAT.live_engine_label || 'IDM-VTON') : 'مقفولة، والسبب مكتوب تحت') + '</dd>';
+      '<dt>الصورة</dt><dd>صورة المنتج الأصلية</dd>' +
+      '<dt>الرندر</dt><dd>بيتعمل عند الطلب</dd>' +
+      '<dt>التجربة الحية</dt><dd>' + (it.live ? 'مقفولة دلوقتي، والسبب تحت' : 'مش مدعومة للقطعة دي، والسبب مكتوب تحت') + '</dd>';
     const note = $('vnote');
     if (it.note_ar) { note.hidden = false; note.textContent = it.note_ar; } else { note.hidden = true; note.textContent = ''; }
     const go = $('golive');
@@ -355,7 +354,7 @@
       fd.append('garment', garment, 'garment.png');
       fd.append('category', it.category);
       fd.append('garment_type', 'flat-lay');
-      fd.append('engine', 'idm-vton');
+      fd.append('engine', 'fashn-space');
       fd.append('consent', 'true');
       fd.append('steps', '30');
       const r = await fetch('/tryon', { method: 'POST', body: fd });
@@ -374,7 +373,8 @@
       $('liveactions').hidden = false;
       const m = $('livemeta');
       m.hidden = false;
-      m.innerHTML = 'المحرك <b>' + (rep.engine || it.category) + '</b> · <b>' + secs + ' ثانية</b> ذهاب وعودة · ' +
+      const _lbl = (rep.engine && CAT && rep.engine === CAT.live_engine && CAT.live_engine_label) ? CAT.live_engine_label : (rep.engine || it.category);
+      m.innerHTML = 'المحرك <b>' + _lbl + '</b> · <b>' + secs + ' ثانية</b> ذهاب وعودة · ' +
         'زمن المحرك <b>' + (rep.elapsed_s != null ? rep.elapsed_s : '؟') + ' ثانية</b> · الصورة المرفوعة ' + (state.crop.dims || '');
       st.className = 'status';
       st.textContent = 'خلصت في ' + secs + ' ثانية. الصورة مش بتتحفظ عندنا.';
@@ -383,7 +383,7 @@
       st.className = 'status err';
       st.textContent = 'المحرك مردّش.\n' + raw + '\n\nدي كلمات المحرك نفسه، مش تفسير مننا. الحصة المجانية بتتجدد، والصورة اللي على الرف شغالة في كل الأحوال.';
       // Never dead-end the kiosk: show the stored render and say plainly that it is not this customer.
-      $('liveimg').src = it.result;
+      $('liveimg').src = it.garment || '';
       $('liveshot').hidden = false;
       $('liveempty').hidden = true;
       $('liveactions').hidden = true;
