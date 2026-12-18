@@ -142,8 +142,8 @@ def test_the_fashn_engine_installs_our_parser_before_importing_fashn(monkeypatch
     import sys
     import types
 
-    from tryon_studio.engines import own_parser
     from tryon_studio.engines.fashn import FashnEngine
+    from tryon_studio.engines.seg_parser import SegmentedPersonParser
 
     seen: dict[str, object] = {}
 
@@ -161,7 +161,7 @@ def test_the_fashn_engine_installs_our_parser_before_importing_fashn(monkeypatch
 
     parser_module = seen["parser_module"]
     assert parser_module is not None
-    assert getattr(parser_module, "FashnHumanParser", None) is own_parser.OwnPersonParser
+    assert getattr(parser_module, "FashnHumanParser", None) is SegmentedPersonParser
 
 
 def test_a_garment_that_covers_the_whole_torso_is_not_a_failure(person, garment):
@@ -225,8 +225,8 @@ def test_available_installs_the_shim_before_it_imports_fashn(monkeypatch, tmp_pa
     """
     import sys
 
-    from tryon_studio.engines import own_parser
     from tryon_studio.engines.fashn import FashnEngine
+    from tryon_studio.engines.seg_parser import SegmentedPersonParser
 
     monkeypatch.delitem(sys.modules, "fashn_human_parser", raising=False)
 
@@ -236,7 +236,7 @@ def test_available_installs_the_shim_before_it_imports_fashn(monkeypatch, tmp_pa
     assert reason
     parser_module = sys.modules.get("fashn_human_parser")
     assert parser_module is not None, "available() imported fashn_vton without the shim"
-    assert getattr(parser_module, "FashnHumanParser", None) is own_parser.OwnPersonParser
+    assert getattr(parser_module, "FashnHumanParser", None) is SegmentedPersonParser
 
 
 def test_face_check_is_unverified_when_the_source_has_no_detectable_face(person, garment):
