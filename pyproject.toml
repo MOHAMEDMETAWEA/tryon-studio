@@ -12,7 +12,10 @@ requires-python = ">=3.11"
 dependencies = [
     "numpy>=1.24",
     "pillow>=13.0.0",
-    "opencv-python-headless>=4.8,<5",
+    # Pinned, not ranged: mypy's verdict on the two type: ignore comments in
+    # inputs.py depends on which cv2 stubs are installed, so a range makes the
+    # type check environment-dependent. Bump deliberately. 19 Dec 2026.
+    "opencv-python-headless==4.14.0.94",
     "scikit-image>=0.22",
 ]
 
