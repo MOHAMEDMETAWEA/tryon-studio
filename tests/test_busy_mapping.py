@@ -122,6 +122,9 @@ def _post(monkeypatch, exc: Exception):
             raise exc
 
     monkeypatch.setattr(api, "TryOnAgent", _Agent)
+    # These tests are about how a busy or failed engine is reported, not about
+    # the gate, so the gate is opened for them on purpose.
+    monkeypatch.setattr(api, "_DEMO_OPEN", True)
     return client.post(
         "/tryon",
         files={

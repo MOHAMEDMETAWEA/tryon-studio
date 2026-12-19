@@ -48,19 +48,20 @@ def test_the_research_engine_stays_closed_by_default(client):
     assert "research-licensed" in detail
 
 
-def test_the_composite_engine_is_served_without_opening_the_research_gate(client):
-    # A 64x96 blank frame fails the input gate, so the answer is a 400 with the
-    # reason in words. What matters here is that it is not the 403: the request
-    # reached the engine with the research gate still shut.
+def test_the_composite_engine_is_closed_too_while_the_fix_is_unverified(client):
+    # Closed on 19 Dec until a live render on the deployed box shows the shoes.
+    # The composite path is the sellable one, so its gate is a separate line and
+    # reopening it must be a deliberate edit, not a side effect.
     response = _post(client)
-    assert response.status_code == 400
-    assert "too small" in response.json()["detail"] or "cut-out" in response.json()["detail"]
+    assert response.status_code == 403
+    assert "closed" in response.json()["detail"]
 
 
 def test_the_page_says_what_you_get_and_what_stays_closed(client):
     body = client.get("/").text
     assert "no third-party model weights" in body
     assert "research-licensed render stays closed" in body
+    assert "closed while a placement fix is verified" in body
     assert "demo artefacts" in body
     assert "not a finished one" in body
     assert "not what you get" in body
