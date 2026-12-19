@@ -243,7 +243,7 @@ class BodyAnchors:
     height: int
 
 
-def body_anchors(person: Image.Image) -> BodyAnchors:
+def _face_anchors(person: Image.Image) -> BodyAnchors:
     """Landmark rows for a standing person, from the largest face.
 
     Without a face the proportions fall back to fractions of the frame, which is
@@ -295,6 +295,73 @@ def body_anchors(person: Image.Image) -> BodyAnchors:
         width=w,
         height=h,
     )
+
+
+# The ratios above are a fallback, not the truth. Measured on
+# examples/person_generated.png (1448 rows, person's own landmarks from MediaPipe
+# Pose): the face box puts the ankle at row 1342 where the ankle is at 1224, so a
+# trouser hem covered the shoes, and the knee at 1044 where the knee is at 960, so
+# a one-piece hem stopped below the knee. Those two rows are the dress-hem and
+# trouser-waistband failures. MediaPipe Pose is already a dependency of the
+# licence-clean parser, so use the person's own landmarks when the model is
+# installed and keep the ratios for when it is not.
+_POSE: Any = None
+
+
+def _pose_impl() -> Any:
+    global _POSE
+    if _POSE is None:
+        from .engines.seg_parser import PoseKeypoints
+
+        _POSE = PoseKeypoints()
+    return _POSE
+
+
+def pose_rows(person: Image.Image) -> dict[str, float]:
+    """Landmark rows in pixels from MediaPipe Pose, or {} when it cannot run.
+
+    An optional model must never fail a render: any failure here, including the
+    model not being installed, returns {} and the caller keeps the face ratios.
+    """
+    try:
+        keypoints = _pose_impl().keypoints(to_np(person))
+    except Exception:  # noqa: BLE001 - see the docstring
+        return {}
+    height = float(person.size[1])
+    rows = {name: float(xy[1]) * height for name, xy in keypoints.items()}
+    needed = ("left_hip", "right_hip", "left_ankle", "right_ankle")
+    if not all(name in rows for name in needed):
+        return {}
+    return rows
+
+
+def _anchored_from_pose(a: BodyAnchors, rows: dict[str, float]) -> BodyAnchors:
+    """Replace the face-ratio rows with the person's own landmarks.
+
+    Hips and ankles are measured; the waist band, crotch and knee are placed off
+    the hip-to-ankle span, which is the segment those garments cover. The
+    horizontal geometry (cx, shoulder width) is untouched, so tops render as they
+    did.
+    """
+    hip = (rows["left_hip"] + rows["right_hip"]) / 2.0
+    ankle = (rows["left_ankle"] + rows["right_ankle"]) / 2.0
+    span = ankle - hip
+    if not (0 < hip < ankle <= a.height) or span < 0.15 * a.height:
+        return a
+    if "left_shoulder" in rows and "right_shoulder" in rows:
+        a.shoulder = (rows["left_shoulder"] + rows["right_shoulder"]) / 2.0
+    a.waist = hip - 0.08 * span
+    a.crotch = hip + 0.10 * span
+    a.knee = hip + 0.50 * span
+    a.ankle = ankle
+    return a
+
+
+def body_anchors(person: Image.Image) -> BodyAnchors:
+    """Where this person's body is: pose landmarks when available, else ratios."""
+    anchors = _face_anchors(person)
+    rows = pose_rows(person)
+    return _anchored_from_pose(anchors, rows) if rows else anchors
 
 
 @dataclass
