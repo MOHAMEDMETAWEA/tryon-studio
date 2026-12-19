@@ -318,15 +318,29 @@ def _pose_impl() -> Any:
     return _POSE
 
 
+# Why the last pose attempt produced nothing, as a short code rather than an
+# exception, so a public status route can say which route placed a garment
+# without leaking internals. Measured cause of the 19 Dec live failure: the demo
+# box had mediapipe installed and no model assets, the exception was swallowed,
+# and every render silently used the face ratios.
+LAST_POSE_ERROR: str | None = None
+
+
 def pose_rows(person: Image.Image) -> dict[str, float]:
     """Landmark rows in pixels from MediaPipe Pose, or {} when it cannot run.
 
     An optional model must never fail a render: any failure here, including the
     model not being installed, returns {} and the caller keeps the face ratios.
     """
+    global LAST_POSE_ERROR
     try:
         keypoints = _pose_impl().keypoints(to_np(person))
-    except Exception:  # noqa: BLE001 - see the docstring
+        LAST_POSE_ERROR = None
+    except Exception as exc:  # noqa: BLE001 - see the docstring
+        message = str(exc)
+        LAST_POSE_ERROR = (
+            "model_missing" if ("No such file" in message or "not found" in message) else "error"
+        )
         return {}
     height = float(person.size[1])
     rows = {name: float(xy[1]) * height for name, xy in keypoints.items()}
