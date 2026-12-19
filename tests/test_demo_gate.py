@@ -1,10 +1,12 @@
-"""The demo gate: a stranger with the URL must not get a sellable-looking render.
+"""What the service serves, and what stays closed.
 
-The live path runs IDM-VTON, whose weights are CC BY-NC-SA 4.0. Until a
-commercial engine is cleared, the endpoint is closed by default and the page
-says what it is. These tests exist so that neither half can be quietly undone:
-opening the gate without saying so, or removing the notice while the gate is
-open, both fail here.
+Two paths live behind /tryon. The composite engine is our own code over BSD, MIT
+and Apache libraries and loads no third-party model weights, so it is the path
+that may be sold. The research engines (IDM-VTON, CC BY-NC-SA 4.0) may not be
+sold, so they stay closed unless the operator opens them on purpose.
+
+These tests exist so neither half can be quietly undone: opening the composite
+path must not open the research one, and the page must keep saying both things.
 """
 
 from __future__ import annotations
@@ -24,32 +26,47 @@ def _png(size=(64, 96), colour="white") -> bytes:
     return buffer.getvalue()
 
 
+def _post(client, **data):
+    return client.post(
+        "/tryon",
+        files={"person": ("p.png", _png(), "image/png"), "garment": ("g.png", _png(), "image/png")},
+        data={"category": "tops", "garment_type": "flat-lay", "consent": "true", **data},
+    )
+
+
 @pytest.fixture()
 def client(monkeypatch):
     monkeypatch.setattr(api, "_DEMO_OPEN", False)
     return TestClient(api.app)
 
 
-def test_the_live_render_is_closed_by_default(client):
-    response = client.post(
-        "/tryon",
-        files={"person": ("p.png", _png(), "image/png"), "garment": ("g.png", _png(), "image/png")},
-        data={"category": "tops", "garment_type": "flat-lay", "consent": "true"},
-    )
+def test_the_research_engine_stays_closed_by_default(client):
+    response = _post(client, engine="idm-vton")
     assert response.status_code == 403
     detail = response.json()["detail"]
     assert "closed" in detail
     assert "research-licensed" in detail
 
 
-def test_the_kiosk_says_it_is_a_demo(client):
-    body = client.get("/kiosk").text
-    assert "Technical demo, not a commercial service" in body
-    assert "CC BY-NC-SA" in body
+def test_the_composite_engine_is_served_without_opening_the_research_gate(client):
+    # A 64x96 blank frame fails the input gate, so the answer is a 400 with the
+    # reason in words. What matters here is that it is not the 403: the request
+    # reached the engine with the research gate still shut.
+    response = _post(client)
+    assert response.status_code == 400
+    assert "too small" in response.json()["detail"] or "cut-out" in response.json()["detail"]
 
 
-def test_opening_the_gate_is_one_flag_and_does_not_remove_the_notice(monkeypatch):
+def test_the_page_says_what_you_get_and_what_stays_closed(client):
+    body = client.get("/").text
+    assert "no third-party model weights" in body
+    assert "research-licensed render stays closed" in body
+    assert "demo artefacts" in body
+    assert "not a finished one" in body
+    assert "not what you get" in body
+
+
+def test_opening_the_research_gate_is_one_flag_and_keeps_the_notice(monkeypatch):
     monkeypatch.setattr(api, "_DEMO_OPEN", True)
     client = TestClient(api.app)
-    # The notice stays on the page even when the operator opens the render.
-    assert "Technical demo" in client.get("/kiosk").text
+    assert "no third-party model weights" in client.get("/").text
