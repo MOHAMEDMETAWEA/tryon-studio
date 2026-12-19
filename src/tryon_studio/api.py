@@ -278,7 +278,8 @@ _DEMO_OPEN = os.environ.get("TRYON_DEMO_OPEN", "") == "1"
 _RESEARCH_ENGINES = frozenset({"idm-vton", "fashn"})
 
 _DEMO_NOTICE = (
-    "What you get here is our own engine: our code over BSD, MIT and Apache "
+    "The try-on is closed while a placement fix is verified on this box. What it "
+    "serves when open is our own engine: our code over BSD, MIT and Apache "
     "libraries, with no third-party model weights. It places the garment "
     "geometrically, so it reads as a panel rather than wrapping the body, and "
     "there is a pale rim at the outer edge. The research-licensed render stays "
@@ -548,8 +549,12 @@ async def tryon(
     steps: int = Form(30),
 ) -> JSONResponse:
     _limit(http_request, "tryon", TRYON_LIMIT, TRYON_WINDOW_S)
-    chosen = (engine or "").strip().lower()
-    if chosen in _RESEARCH_ENGINES and not _DEMO_OPEN:
+    # Closed again on 19 Dec: the landmark placement is committed, but the box
+    # that serves this page does not have the pose model installed, so the live
+    # render still puts a trouser hem over the shoes. A door onto a render that
+    # mangles a hem is worse than a closed door; this opens when a live render on
+    # this service shows the shoes.
+    if not _DEMO_OPEN:
         raise HTTPException(status_code=403, detail=_DEMO_CLOSED)
     person_img = _decode(person, "person", await person.read())
     garment_img = _decode(garment, "garment", await garment.read())
