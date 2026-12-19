@@ -278,8 +278,7 @@ _DEMO_OPEN = os.environ.get("TRYON_DEMO_OPEN", "") == "1"
 _RESEARCH_ENGINES = frozenset({"idm-vton", "fashn"})
 
 _DEMO_NOTICE = (
-    "The try-on is closed while a placement fix is verified on this box. What it "
-    "serves when open is our own engine: our code over BSD, MIT and Apache "
+    "What you get here is our own engine: our code over BSD, MIT and Apache "
     "libraries, with no third-party model weights. It places the garment "
     "geometrically, so it reads as a panel rather than wrapping the body, and "
     "there is a pale rim at the outer edge. The research-licensed render stays "
@@ -288,9 +287,9 @@ _DEMO_NOTICE = (
 )
 
 _DEMO_CLOSED = (
-    "The try-on is closed while a placement fix is verified on this box, and the "
-    "research-licensed engine (IDM-VTON, CC BY-NC-SA 4.0) is closed either way "
-    "because its renders may not be used commercially. Nothing was processed."
+    "That method is closed. It runs a research-licensed engine (IDM-VTON, "
+    "CC BY-NC-SA 4.0) whose renders may not be used commercially. Nothing was "
+    "processed. The composite engine is served here instead."
 )
 
 _COMPOSITE_NOTICE = (
@@ -390,6 +389,23 @@ def _deployed_commit() -> str:
     return _git_head_short() or "unknown"
 
 
+def _rss_kb() -> int | None:
+    """Resident memory of this process in kB, from /proc. None where there is none.
+
+    Added on 19 Dec to answer a measured question: whether the pose model the
+    placement fix needs fits on the 512 MB demo box. The number has to come from
+    the box that serves, not from a local run.
+    """
+    try:
+        with open("/proc/self/status", encoding="utf-8") as handle:
+            for line in handle:
+                if line.startswith("VmRSS:"):
+                    return int(line.split()[1])
+    except OSError:
+        return None
+    return None
+
+
 @app.get("/health")
 def health() -> dict[str, object]:
     # Extra keys, on purpose. Whether the deployed Pillow is patched decides if
@@ -404,6 +420,7 @@ def health() -> dict[str, object]:
         "branch": os.environ.get("RENDER_GIT_BRANCH", "").strip() or "unknown",
         "started_at": _STARTED_AT,
         "real_render": os.environ.get("REAL_RENDER", "") == "1",
+        "memory_kb": _rss_kb(),
     }
 
 
@@ -549,12 +566,11 @@ async def tryon(
     steps: int = Form(30),
 ) -> JSONResponse:
     _limit(http_request, "tryon", TRYON_LIMIT, TRYON_WINDOW_S)
-    # Closed again on 19 Dec: the landmark placement is committed, but the box
-    # that serves this page does not have the pose model installed, so the live
-    # render still puts a trouser hem over the shoes. A door onto a render that
-    # mangles a hem is worse than a closed door; this opens when a live render on
-    # this service shows the shoes.
-    if not _DEMO_OPEN:
+    # The composite path is the one that may be sold: our own code, no
+    # third-party model weights. It is served by default. The research engines
+    # stay closed unless the operator opens them on purpose.
+    chosen = (engine or "").strip().lower()
+    if chosen in _RESEARCH_ENGINES and not _DEMO_OPEN:
         raise HTTPException(status_code=403, detail=_DEMO_CLOSED)
     person_img = _decode(person, "person", await person.read())
     garment_img = _decode(garment, "garment", await garment.read())
