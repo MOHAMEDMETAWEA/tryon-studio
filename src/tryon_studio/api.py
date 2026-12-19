@@ -278,7 +278,8 @@ _DEMO_OPEN = os.environ.get("TRYON_DEMO_OPEN", "") == "1"
 _RESEARCH_ENGINES = frozenset({"idm-vton", "fashn"})
 
 _DEMO_NOTICE = (
-    "What you get here is our own engine: our code over BSD, MIT and Apache "
+    "The try-on is closed while a placement fix is verified on this box. What it "
+    "serves when open is our own engine: our code over BSD, MIT and Apache "
     "libraries, with no third-party model weights. It places the garment "
     "geometrically, so it reads as a panel rather than wrapping the body, and "
     "there is a pale rim at the outer edge. The research-licensed render stays "
@@ -287,9 +288,10 @@ _DEMO_NOTICE = (
 )
 
 _DEMO_CLOSED = (
-    "That method is closed. It runs a research-licensed engine (IDM-VTON, "
-    "CC BY-NC-SA 4.0) whose renders may not be used commercially. Nothing was "
-    "processed. The composite engine is served here instead."
+    "The try-on is closed while a placement fix is verified on this box, and the "
+    "research-licensed engine (IDM-VTON, "
+    "CC BY-NC-SA 4.0) is closed either way because its renders may not be used "
+    "commercially. Nothing was processed."
 )
 
 _COMPOSITE_NOTICE = (
@@ -566,11 +568,12 @@ async def tryon(
     steps: int = Form(30),
 ) -> JSONResponse:
     _limit(http_request, "tryon", TRYON_LIMIT, TRYON_WINDOW_S)
-    # The composite path is the one that may be sold: our own code, no
-    # third-party model weights. It is served by default. The research engines
-    # stay closed unless the operator opens them on purpose.
-    chosen = (engine or "").strip().lower()
-    if chosen in _RESEARCH_ENGINES and not _DEMO_OPEN:
+    # Closed on 19 Dec: the landmark placement is committed and mediapipe is
+    # installed on this box, but a live render still put the trouser hem over the
+    # shoes, so the placement is not actually landing here. A door onto that is
+    # worse than a closed door. It opens when a live render on this service shows
+    # both shoes.
+    if not _DEMO_OPEN:
         raise HTTPException(status_code=403, detail=_DEMO_CLOSED)
     person_img = _decode(person, "person", await person.read())
     garment_img = _decode(garment, "garment", await garment.read())
