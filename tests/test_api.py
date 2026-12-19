@@ -49,6 +49,9 @@ def test_public_status_keeps_engine_details_private(monkeypatch):
         "branch",
         "started_at",
         "real_render",
+        # Resident memory, added 19 Dec to measure whether the pose model fits on
+        # the 512 MB demo box. A number about this process, not a diagnostic.
+        "memory_kb",
     }
     assert isinstance(body["pillow_patched"], bool)
     assert "internal details" not in str(body)
