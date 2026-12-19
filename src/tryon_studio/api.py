@@ -288,9 +288,9 @@ _DEMO_NOTICE = (
 )
 
 _DEMO_CLOSED = (
-    "That method is closed. It runs a research-licensed engine (IDM-VTON, "
-    "CC BY-NC-SA 4.0) whose renders may not be used commercially. Nothing was "
-    "processed. The composite engine is served here instead."
+    "The try-on is closed while a placement fix is verified on this box, and the "
+    "research-licensed engine (IDM-VTON, CC BY-NC-SA 4.0) is closed either way "
+    "because its renders may not be used commercially. Nothing was processed."
 )
 
 _COMPOSITE_NOTICE = (
@@ -390,6 +390,23 @@ def _deployed_commit() -> str:
     return _git_head_short() or "unknown"
 
 
+def _rss_kb() -> int | None:
+    """Resident memory of this process in kB, from /proc. None where there is none.
+
+    Added on 19 Dec to answer a measured question: whether the pose model the
+    placement fix needs fits on the 512 MB demo box. The number has to come from
+    the box that serves, not from a local run.
+    """
+    try:
+        with open("/proc/self/status", encoding="utf-8") as handle:
+            for line in handle:
+                if line.startswith("VmRSS:"):
+                    return int(line.split()[1])
+    except OSError:
+        return None
+    return None
+
+
 @app.get("/health")
 def health() -> dict[str, object]:
     # Extra keys, on purpose. Whether the deployed Pillow is patched decides if
@@ -404,6 +421,7 @@ def health() -> dict[str, object]:
         "branch": os.environ.get("RENDER_GIT_BRANCH", "").strip() or "unknown",
         "started_at": _STARTED_AT,
         "real_render": os.environ.get("REAL_RENDER", "") == "1",
+        "memory_kb": _rss_kb(),
     }
 
 
