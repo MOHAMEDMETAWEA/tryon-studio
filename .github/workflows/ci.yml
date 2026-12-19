@@ -1,3 +1,18 @@
+# READ THIS FIRST IF THIS FILE IS RED.
+#
+# Three failures sat here for two days explained as "pre-existing, they need
+# example images": two face checks in test_engines.py and the boundary-shape
+# test in test_evaluation.py, plus two mypy "unused type: ignore" warnings in
+# src/tryon_studio/inputs.py. None of that was true. The cause was one version:
+# a machine running opencv 5.x while the project declares opencv < 5. Under the
+# stubs of 5.x the ignores look dead and those three tests fail; under the
+# pinned 4.14.0.94 the warnings vanish and all 166 tests pass.
+#
+# opencv-python-headless is therefore pinned exactly in pyproject.toml and
+# requirements-demo.txt. Bump it deliberately, in both files, and run the suite
+# and mypy in the same commit - a range here makes the type check and the tests
+# depend on which machine ran them. 19 Dec 2026.
+
 name: ci
 
 on:
