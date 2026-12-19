@@ -264,24 +264,39 @@ async def _validation_error(_request, exc: RequestValidationError) -> JSONRespon
 
 
 # ---------------------------------------------------------------------------
-# Demo gate
+# What may be served, and what may not
 # ---------------------------------------------------------------------------
-# The live render is made by IDM-VTON, whose weights are CC BY-NC-SA 4.0: a
-# render from it may not be used commercially. Until a commercial engine is
-# cleared, the endpoint is closed unless the operator opens it on purpose, so a
-# stranger who finds the URL cannot produce a render we may not sell.
+# Two paths live behind /tryon. The composite engine is our own code over BSD,
+# MIT and Apache libraries and loads no third-party model weights, so it is the
+# path that may be sold and it is served by default. The research engines
+# (IDM-VTON, CC BY-NC-SA 4.0, and the FASHN Space behind it) may not be sold, so
+# they stay closed unless the operator opens them on purpose with
+# TRYON_DEMO_OPEN=1. Opening the composite path does not open theirs: a stranger
+# who finds the URL still cannot produce a render we may not sell.
 _DEMO_OPEN = os.environ.get("TRYON_DEMO_OPEN", "") == "1"
 
+_RESEARCH_ENGINES = frozenset({"idm-vton", "fashn"})
+
 _DEMO_NOTICE = (
-    "Technical demo, not a commercial service. Live renders are made by a "
-    "research-licensed engine (IDM-VTON, CC BY-NC-SA 4.0) and are not for "
-    "commercial use or delivery to a customer."
+    "What you get here is our own engine: our code over BSD, MIT and Apache "
+    "libraries, with no third-party model weights. It places the garment "
+    "geometrically, so it reads as a panel rather than wrapping the body, and "
+    "there is a pale rim at the outer edge. The research-licensed render stays "
+    "closed, and the gallery images are demo artefacts, not what you receive. "
+    "It is a working product, not a finished one."
 )
 
 _DEMO_CLOSED = (
-    "The live try-on is closed. This page is a technical demo and its renders "
-    "come from a research-licensed engine that may not be used commercially. "
-    "Nothing was processed."
+    "That method is closed. It runs a research-licensed engine (IDM-VTON, "
+    "CC BY-NC-SA 4.0) whose renders may not be used commercially. Nothing was "
+    "processed. The composite engine is served here instead."
+)
+
+_COMPOSITE_NOTICE = (
+    "Our own engine: no third-party model weights. The garment is placed "
+    "geometrically and pasted as a panel, so it does not wrap the body, folds "
+    "and edges are not modelled, and a pale rim can show at the outer edge. A "
+    "working product, not a finished one."
 )
 
 
@@ -533,7 +548,8 @@ async def tryon(
     steps: int = Form(30),
 ) -> JSONResponse:
     _limit(http_request, "tryon", TRYON_LIMIT, TRYON_WINDOW_S)
-    if not _DEMO_OPEN:
+    chosen = (engine or "").strip().lower()
+    if chosen in _RESEARCH_ENGINES and not _DEMO_OPEN:
         raise HTTPException(status_code=403, detail=_DEMO_CLOSED)
     person_img = _decode(person, "person", await person.read())
     garment_img = _decode(garment, "garment", await garment.read())
@@ -595,12 +611,14 @@ async def tryon(
         raise HTTPException(status_code=422, detail={"report": report.to_dict()})
     buffer = io.BytesIO()
     report.images[0].save(buffer, format="PNG")
-    return JSONResponse(
-        {
-            "report": report.to_dict(),
-            "image_png_base64": base64.b64encode(buffer.getvalue()).decode("ascii"),
-        }
-    )
+    body: dict[str, object] = {
+        "report": report.to_dict(),
+        "image_png_base64": base64.b64encode(buffer.getvalue()).decode("ascii"),
+    }
+    if report.engine == "composite":
+        # The result says what made it, in the response and not only on the page.
+        body["notice"] = _COMPOSITE_NOTICE
+    return JSONResponse(body)
 
 
 # ---------------------------------------------------------------------------
