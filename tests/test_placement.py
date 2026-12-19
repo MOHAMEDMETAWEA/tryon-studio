@@ -5,6 +5,7 @@ can fail, and each one names the failure it is looking for."""
 from __future__ import annotations
 
 import numpy as np
+import pytest
 from PIL import Image
 
 from tryon_studio.postprocess import bleed_edges, shade_like_person, skin_reference
@@ -105,3 +106,54 @@ def test_skin_reference_refuses_a_frame_with_no_skin() -> None:
     from tryon_studio.preprocess import Box
 
     assert skin_reference(person, Box(80, 40, 40, 50)) is None
+
+
+def test_pose_landmarks_override_the_face_ratios() -> None:
+    """The dress hem and the trousers waistband are rows, and rows come from the body.
+
+    Measured on examples/person_generated.png: the face ratios put the ankle 118
+    rows below the person's own ankle, which covered the shoes with a trouser
+    hem. These are the two numbers that fix it, pinned so a later edit cannot
+    quietly put the ratios back in charge.
+    """
+    from PIL import Image
+
+    from tryon_studio.preprocess import _anchored_from_pose, _face_anchors
+
+    person = Image.new("RGB", (600, 1200), "white")
+    base = _face_anchors(person)
+    # pose_rows returns pixel rows, so the test hands over pixel rows.
+    rows = {
+        "left_hip": 540.0,
+        "right_hip": 540.0,
+        "left_ankle": 960.0,
+        "right_ankle": 960.0,
+        "left_shoulder": 240.0,
+        "right_shoulder": 240.0,
+    }
+    a = _anchored_from_pose(base, rows)
+    hip, ankle = 0.45 * 1200, 0.80 * 1200
+    span = ankle - hip
+    assert a.ankle == pytest.approx(ankle)
+    assert a.knee == pytest.approx(hip + 0.5 * span)
+    assert a.crotch == pytest.approx(hip + 0.10 * span)
+    assert a.waist == pytest.approx(hip - 0.08 * span)
+    assert a.shoulder == pytest.approx(0.20 * 1200)
+    assert a.waist < a.crotch < a.knee < a.ankle
+
+
+def test_a_missing_pose_model_leaves_the_ratios_in_charge(monkeypatch) -> None:
+    from PIL import Image
+
+    from tryon_studio import preprocess
+
+    person = Image.new("RGB", (600, 1200), "white")
+    expected = preprocess._face_anchors(person)
+    monkeypatch.setattr(preprocess, "pose_rows", lambda _person: {})
+    a = preprocess.body_anchors(person)
+    assert (a.waist, a.crotch, a.knee, a.ankle) == (
+        expected.waist,
+        expected.crotch,
+        expected.knee,
+        expected.ankle,
+    )
