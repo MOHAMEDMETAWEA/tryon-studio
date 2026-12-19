@@ -74,12 +74,12 @@
 <body>
 <main>
   <h1>tryon-studio</h1>
-  <p class="lede">A person photo and a garment photo in, an image of that person wearing that garment out. Open weights only, no hosted AI API: the weights run on a shared free GPU queue, not a paid endpoint.</p>
+  <p class="lede">A person photo and a garment photo in, an image of that person wearing that garment out. What you get is our own composite engine: our code, no third-party model weights, no GPU. The diffusion renders further down this page are demo material from a research engine that is closed - they are not what a customer receives.</p>
 
   <p class="kiosk-link">Shop floor: <a href="/kiosk">the kiosk page</a> &mdash; a stored rail that answers with no compute, plus a photo path with the waist crop.</p>
 
-  <h2 class="h2">A real result</h2>
-  <p class="sub">FASHN VTON v1.5, open weights (Apache-2.0 on its model page; commercial use not yet confirmed). Rendered on a shared ZeroGPU (RTX Pro 6000 Blackwell, 48 GB), 30 sampling steps, seed 42, 576 &times; 768. Every time below is measured wall clock from call to returned file, queue included, so the warm renders and the queued ones differ. The people and garments are AI-generated test images.</p>
+  <h2 class="h2">A demo render, not what you get</h2>
+  <p class="sub">Demo artefact, not what this service produces. FASHN VTON v1.5, open weights (Apache-2.0 on its model page). Rendered on a shared ZeroGPU (RTX Pro 6000 Blackwell, 48 GB), 30 sampling steps, seed 42, 576 &times; 768. Every time below is measured wall clock from call to returned file, queue included, so the warm renders and the queued ones differ. The people and garments are AI-generated test images.</p>
   <figure class="hero">
 <!--HERO-->
     <dl>
@@ -93,7 +93,7 @@
     <figcaption class="cap">A garment with structure, not a single flat layer. The gallery below is the same engine on the other categories, including a body shape that is not the sample model's.</figcaption>
   </figure>
 
-  <h2 class="h2">What the quality engine produces</h2>
+  <h2 class="h2">Demo renders from the research engine - not what you get</h2>
   <p class="sub"><!--COUNTS--></p>
   <div class="gallery">
 <!--GALLERY-->
@@ -123,9 +123,10 @@
 
 
   <h2 class="h2">What is proven, and what is not</h2>
-  <p class="sub">These lines are about the renders in the gallery above, made by FASHN VTON v1.5
-  on a shared GPU. No engine in our survey is cleared for commercial use yet, so none of this is a
-  claim about what we may sell.</p>
+  <p class="sub">These lines are about the demo renders above, made by FASHN VTON v1.5 on a shared
+  GPU. They are not claims about what we sell. What we sell is the composite engine, whose
+  dependencies are his own code plus BSD, MIT and Apache libraries with no third-party model
+  weights.</p>
   <ul class="tips">
     <li><strong>Proven:</strong> navy t-shirt, white formal shirt, camel blazer, olive sweatshirt.
     The delivery table in <code>docs/benchmarks.md</code> marks all four usable.</li>
