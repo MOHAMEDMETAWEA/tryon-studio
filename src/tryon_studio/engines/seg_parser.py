@@ -137,7 +137,7 @@ def band_from_keypoints(
     body = CATEGORY_TO_BODY_COVERAGE.get(CATEGORY_COVERAGE_ALIASES.get(category, category))
     if body is None:
         raise ValueError(f"unknown category {category!r}")
-    needed = _UPPER if body in ("upper", "full") else ()
+    needed: tuple[str, ...] = _UPPER if body in ("upper", "full") else ()
     if body in ("lower", "full"):
         needed = needed + _LOWER
     if any(name not in keypoints for name in needed):
@@ -316,7 +316,7 @@ class SegmentedPersonParser:
         person = np.asarray(probability).reshape(probability.shape[:2]) >= self.threshold
         if person.mean() >= 0.01:
             keypoints = self._pose_impl().keypoints(rgb)
-            band = band_from_keypoints(keypoints, category, person.shape)
+            band = band_from_keypoints(keypoints, category, (person.shape[0], person.shape[1]))
             if band.any():
                 self.last_route = "person+pose"
                 return labelled_map(person, band, category)
