@@ -5,8 +5,15 @@ services:
     name: tryon-studio
     runtime: python
     plan: free
-    buildCommand: pip install -r requirements-demo.txt && pip install --no-deps -e .
+    # The pose model the placement fix needs is downloaded at build time, not at
+    # the first request: on 19 Dec the package was installed and the weights were
+    # not, the fallback was silent, and the live render still put a trouser hem
+    # over the shoes. TRYON_MEDIAPIPE_MODELS is a repo-relative directory so the
+    # build and the runtime resolve the same path.
+    buildCommand: pip install -r requirements-demo.txt && pip install --no-deps -e . && python scripts/fetch_mediapipe_models.py
     startCommand: uvicorn tryon_studio.api:app --host 0.0.0.0 --port $PORT
     envVars:
       - key: PYTHON_VERSION
         value: "3.11"
+      - key: TRYON_MEDIAPIPE_MODELS
+        value: models
