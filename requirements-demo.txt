@@ -14,3 +14,8 @@ gradio_client>=1.3,<2
 # The pipeline's colour correction and verification import scikit-image at module
 # load, so the demo needs it even though the quality engine does not run here.
 scikit-image>=0.22
+# The placement fix needs the person's own landmarks: MediaPipe Pose, Apache-2.0
+# weights, the same model the licence-clean parser already uses. Added 19 Dec
+# 2026. Without it the composite falls back to the face ratios and puts a trouser
+# hem over the shoes, which is exactly what the live box did.
+mediapipe>=1.4
